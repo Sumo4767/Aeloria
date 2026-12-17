@@ -254,6 +254,7 @@ namespace Aeloria {
         if(!IsMeridianPocket(walker.position)&&!InSolvathCivic(walker.position)&&!InAeloriaHouseInterior(walker.position)){TickAdversary(rival,dt);TickAdversary(scout,dt);TickAdversary(widow,dt);}
         AnimateAeloriaPlayer(dt,animatedSpeed,body.isGrounded);
         TickBladeFeedback(dt);TickDefenseVisuals(dt);TickVaelenEffects(dt);
+        TickMeridianOutposts(dt);
         TickContext(BoundDown(Binding.Interact,k));
         spellTimer=Mathf.Max(0,spellTimer-dt);
         castGlyph.gameObject.SetActive(spellTimer>0);
@@ -403,6 +404,8 @@ namespace Aeloria {
             e.root.gameObject.SetActive(false);
         }else if(e.type==Thread){
             threadDown=true;e.root.gameObject.SetActive(false);StoryNote("The Threadwidow is still. The grove is quiet.");
+        }else if(e.type==MeridianBandit){
+            e.root.gameObject.SetActive(false);
         }else{
             e.root.gameObject.SetActive(false);StoryNote(echo.ScoutName+" falls back into the jungle.");
         }
@@ -518,6 +521,7 @@ namespace Aeloria {
     void ResetAdversaries(){
         foreach(var e in new[]{rival,scout,widow})if(e?.root){e.root.gameObject.SetActive(false);Destroy(e.root.gameObject);}
         rival=scout=widow=null;vaelenHp=vaelenMax=0;
+        ResetMeridianOutposts();
     }
 
     void TickContext(bool e){
@@ -525,7 +529,7 @@ namespace Aeloria {
         Vector3 p=walker.position;
         if(meridianArena==2&&TryArcOneSpiderContext(p,e))return;
         if(TryVeridiaContext(p,e)||TryArcOneOverworldContext(p,e))return;
-        if(TryAeloriaHouseContext(p,e)||TryCharterlightContext(p,e)||TrySchoolMagicContext(p,e)||TryGrimoireChestContext(p,e)||TrySolvathFrontierSettlementContext(p,e)||TryCivicContext(p,e)||TryContextAeloriaHorse(p,e)||TickSolvathJourneyContext(p,e))return;
+        if(TryMeridianOutpostContext(p,e)||TryAeloriaHouseContext(p,e)||TryCharterlightContext(p,e)||TrySchoolMagicContext(p,e)||TryGrimoireChestContext(p,e)||TrySolvathFrontierSettlementContext(p,e)||TryCivicContext(p,e)||TryContextAeloriaHorse(p,e)||TickSolvathJourneyContext(p,e))return;
         if(stage==0&&FlatDistance(p,Core)<5.2f){
             nearbyText=InteractHint("Touch Ashward's broken core");
             if(e)Awaken();

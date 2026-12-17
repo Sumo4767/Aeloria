@@ -120,6 +120,7 @@ namespace Aeloria
             BuildSolvathCivicWorld();BuildCharterlightCampus();
             BuildSolvathFrontier();
             BuildSolvathFrontierSettlements(SolvathFrontierAnchors,SolvathFrontierGround);
+            BuildMeridianOutposts();
             BuildSolSpriteArt();
             BuildAeloriaGrimoireChests();
             AddAeloriaOverworldGrimoireChests();
