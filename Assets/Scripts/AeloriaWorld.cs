@@ -105,6 +105,7 @@ namespace Aeloria
             solvathPaint = new Dictionary<int, Material>();
             ResetAeloriaHouseRegistry();
             BuildSolvathGround();
+            BuildAshwatchShelf();
             BuildSolvathSettlement();
             BuildSolvathForest();
             BuildSolvathRuins();
