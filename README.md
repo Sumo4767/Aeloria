@@ -2,7 +2,7 @@
 
 A playable dark-fantasy game prototype set above a cloud sea. Explore Solvath as a Tether-Walker, follow Vaelen to the Root-Spire, and decide what its seal becomes.
 
-**Current Unity development preview (0.4.0):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down to Veridia, where Kaelen impounds it. Talk to Marrow or take the Directorate route. Veridia currently includes its Ash-Trenches entry and opening choice, not the whole Iron-Spire chapter. **M** opens the larger map and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
+**Current Unity development preview (0.4.1):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down until the Conclave brings it down. In the Ash-Trenches, work with Marrow or take the Directorate route to open the Foundry Ring, its workshops and service walkway. The upper Apex and the rest of the Iron-Spire chapter remain future work. A bridge off Ashwatch adds Vesperglass Reach, with a shrine and clifftop paths. **M** opens the larger map and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
 
 ## Play on Windows
 
@@ -24,6 +24,7 @@ Open **Settings** from the title or pause menu (or press **F10** there) to rebin
 | --- | --- |
 | W, A, S, D | Move |
 | Mouse | Look and orbit |
+| Middle click | Toggle hostile target lock; toggle again for free aim |
 | Left Shift | Sprint on foot; trot on horseback |
 | Space | Directional dash |
 | F | Tap to parry frontal melee; hold to block |
@@ -64,6 +65,7 @@ In an active chronicle, press the backtick key (<code>`</code>) to open the cons
 | `give marks <1-99>` | Add guild marks, with a total balance cap of 99 |
 | `spells`, `learn <name>`, `learn all` | List or learn the existing academy runes |
 | `save` | Save the active chronicle; immunity is never saved |
+| `practice rootwarden`, `practice threadwidow` | Replay a cleared boss without changing your chronicle; leave through the entrance |
 | `clear`, `exit` | Clear console history display or close the panel |
 
 Examples: `goto Charterlight Academy`, `goto Thorncross`, `learn Cinder Dart`.
