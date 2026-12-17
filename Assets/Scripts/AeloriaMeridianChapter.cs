@@ -14,7 +14,7 @@ namespace Aeloria {
     static Vector3 UnderkeepDoor=>UnderkeepFloor+new Vector3(0,.13f,-16);
     static Vector3 VeridiaArrival=>IronDockFloor+new Vector3(0,.13f,-44);
     static readonly Vector3 WatchBellRecord=new(-46,0,142), PilgrimLedgerRecord=new(-28,0,315), FractureRecord=new(11,0,419);
-    const int RecordBell=1,RecordLedger=2,RecordRoot=4,RecordAshwatch=8,RecordAll=15;
+    const int RecordBell=1,RecordLedger=2,RecordRoot=4,RecordAshwatch=8,RecordAll=31;
     MeridianChronicle arcOne=new();
     bool arcOneFlight;int meridianArena;
     float arcOneFlightTime,arcOneFlightSteer;

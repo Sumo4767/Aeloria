@@ -541,7 +541,7 @@ namespace Aeloria {
         if(TryExitBossPractice(p,e))return;
         if(meridianArena==2&&TryArcOneSpiderContext(p,e))return;
         if(TryVeridiaContext(p,e)||TryArcOneOverworldContext(p,e))return;
-        if(TryAshwatchShelfContext(p,e)||TryMeridianOutpostContext(p,e)||TryAeloriaHouseContext(p,e)||TryCharterlightContext(p,e)||TrySchoolMagicContext(p,e)||TryGrimoireChestContext(p,e)||TrySolvathFrontierSettlementContext(p,e)||TryCivicContext(p,e)||TryContextAeloriaHorse(p,e)||TickSolvathJourneyContext(p,e))return;
+        if(TryVesperglassContext(p,e)||TryAshwatchShelfContext(p,e)||TryMeridianOutpostContext(p,e)||TryAeloriaHouseContext(p,e)||TryCharterlightContext(p,e)||TrySchoolMagicContext(p,e)||TryGrimoireChestContext(p,e)||TrySolvathFrontierSettlementContext(p,e)||TryCivicContext(p,e)||TryContextAeloriaHorse(p,e)||TickSolvathJourneyContext(p,e))return;
         if(stage==0&&FlatDistance(p,Core)<5.2f){
             nearbyText=InteractHint("Touch Ashward's broken core");
             if(e)Awaken();

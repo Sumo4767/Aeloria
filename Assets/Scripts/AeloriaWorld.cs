@@ -106,6 +106,7 @@ namespace Aeloria
             ResetAeloriaHouseRegistry();
             BuildSolvathGround();
             BuildAshwatchShelf();
+            BuildVesperglassReach();
             BuildSolvathSettlement();
             BuildSolvathForest();
             BuildSolvathRuins();

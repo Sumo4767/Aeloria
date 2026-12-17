@@ -42,6 +42,8 @@ namespace Aeloria
             if(IsMeridianPocket(old))return old;
             if(old.x>96&&InAshwatchShelfXZ(old.x,old.z))
                 return new Vector3(old.x,AshwatchShelfFloor(old.x,old.z)+.12f,old.z);
+            if(InVesperglassReachXZ(old.x,old.z))
+                return new Vector3(old.x,VesperglassFloor(old.x,old.z)+.12f,old.z);
             if(InCharterlightCampusXZ(old.x,old.z))return RestoreCharterlightPosition(old); if(InSolvathFrontierXZ(old.x,old.z))return RestoreSolvathFrontierPosition(old);
             if(InSolvathCivicXZ(old.x,old.z))return RestoreCivicPosition(old);
             if(version<SolvathTravelVersion)old.z=SolTravelOldZ(old.z);
@@ -52,6 +54,7 @@ namespace Aeloria
         static bool SolvathCanRestore(Vector3 p)
         {
             if(p.x>96&&InAshwatchShelfXZ(p.x,p.z)&&Mathf.Abs(p.y-AshwatchShelfFloor(p.x,p.z))<10)return true;
+            if(InVesperglassReachXZ(p.x,p.z)&&Mathf.Abs(p.y-VesperglassFloor(p.x,p.z))<10)return true;
             if(IsMeridianPocket(p)||InAeloriaHouseInterior(p)||CanRestoreCharterlight(p)||CanRestoreSolvathFrontier(p))return true;
             return !float.IsNaN(p.x)&&!float.IsNaN(p.y)&&!float.IsNaN(p.z)
                 &&((p.x>-SolvathHalfWidth+1&&p.x<(p.z>SolvathDescentSeam?SolvathDescentEast:SolvathHalfWidth)-1
