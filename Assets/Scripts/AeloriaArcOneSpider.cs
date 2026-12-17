@@ -229,8 +229,8 @@ namespace Aeloria
             if(foe==null||foe!=arcOneSpider)return false;
             if(foe.down||!arcOneSpiderFighting||arcOneSpiderDefeated||!InArcOneSpiderChamber(walker.position))return true;
             foe.health=Mathf.Max(0,foe.health-strength);foe.hit=.23f;
-            if(magic==AeloriaEcho.Magic.Unmarked&&strength>0&&foe.root)
-                BossBlood(foe.root.position+Vector3.up*2.15f,foe.root.position-walker.position,true,foe.health<=0);
+            if(magic==AeloriaEcho.Magic.Unmarked&&strength>0&&foe.root&&arcOneSpiderBladePart<0)
+                BossBlood(foe.hurtAnchor?foe.hurtAnchor.position:foe.root.position+Vector3.up*2.15f,foe.root.position-walker.position,true,foe.health<=0);
             if(foe.health>0)return true;
             foe.down=true;arcOneSpiderDefeated=true;arcOneSpiderFighting=false;arcOneSpiderFall=0;
             if(widow==foe)widow=null;
