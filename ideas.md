@@ -4,6 +4,16 @@
 
 **Current development focus:** Solvath only. The Pilgrim Road opens up Cedarfell Bellcourt, Hollowglass Gorge, Lantern Refuge, and the High Lantern Overlook. The north has cool valleys, warm light, weathered shelves, amber trees, and a rideable refuge horse. The clearing is an uninterrupted playable vista. Reedwater terraces, Lamplighter Falls, Lantern Arches, and the outer River Gate court are walkable and rideable. The city has five connected districts and the upper castle court. Outside the western passes a 96 km² streamed frontier has six small cultures, linked roads, and optional monuments and activities. Charterlight teaches seven optional runes; five more come from outdoor grimoires without needing school. The Three Horizons are future work.
 
+## Current Arc I development
+
+Solvath is a floating landmass. The authored windswept edge above the cloud sea is not a wall; before unlocking flight, falling returns the player safely rather than awarding progression. The final cliff silhouette and lower valleys should be visible from the existing lookouts. The shipped v0.3.0 preview remains distinct from this development branch.
+
+**Arc I playable chain:** Ashward’s core awakens the Tether-Walker; Vaelen leads the raid, adapts, and returns. Choose his fate, then Stabilize or Release the Root-Spire. Either choice wakes the Rootwarden, the old keeper of the seal. The Rootwarden’s chamber hints that the roots are containing something; leave the full reveal for Act III. Defeat it, then enter floor one of the Underkeep. The Threadwidow is a separate guardian of the descent and drops the Nightweft Grimoire. The ending takes the player back to the wind-skiff and shows the outcome of the Root-Spire decision. Salvaged bell records, a pilgrim ledger, and outposts add context but do not block the main chain.
+
+**Arc II entry: Veridia, The Iron-Spire.** Use the skiff to descend to the Ash-Trenches below the open sky edge. Inspector Kaelen impounds the skiff. The player can take an inspection writ or slip below through the scrappers’ route; Soul-Stoking evidence can go to Marrow or to the Directorate and is per-chronicle. The Crown of Brass is deliberately vertical: sulfurous Ash-Trenches, the factory and tenements of the Foundry Ring, then the Gilded Apex’s glass observatories and airship docks. The Iron-Spire survived only because its cage and valves support it using the Conclave’s Soul-Stoking furnaces.
+
+**Future Veridia work, not part of the landing:** Directorate promotions, rival engineer scars, the Foundry Rebellion, the Clockwork Gala/Apex Heist, and Grand Artificer Thorne’s finale. The future Veridia choices are Repair for Conclave control, Shatter for the Hollow at the cost of the upper tiers, or Siphon to gain the furnace’s gravity magic. Khar-Vex and the Gale-Spire remain later Arc II routes.
+
 ## The main story
 
 Five continents are anchored by five Meridian Spires. A century ago they cracked together, leaving Aeloria in twilight and distorting gravity, weather, and magic. The player becomes a **Tether-Walker**, able to carry and redirect the power escaping from the Spires.
