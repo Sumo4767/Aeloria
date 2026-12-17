@@ -1,6 +1,8 @@
 # Aeloria: Ashward Basin
 
-A playable dark-fantasy prototype set in the ruins of Solvath. Explore Ashward Basin as a Tether-Walker, discover what wakes beneath the broken spire, and decide what becomes of Vaelen and the Root-Spire. This build contains one playable chapter, not the full Aeloria campaign.
+A playable dark-fantasy game prototype set above a cloud sea. Explore Solvath as a Tether-Walker, follow Vaelen to the Root-Spire, and decide what its seal becomes.
+
+**Current Unity development preview (0.4.0):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down to Veridia, where Kaelen impounds it. Talk to Marrow or take the Directorate route. Veridia currently includes its Ash-Trenches entry and opening choice, not the whole Iron-Spire chapter. **M** opens the larger map and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
 
 ## Play on Windows
 

@@ -446,9 +446,9 @@ namespace Aeloria
                 site.quiet=true;
                 if(id==0)site.released=true;
                 MeridianOutpostReward?.Invoke(id);
-                StoryNote(id==0?"The courier slipped out through the west gap. Briar Toll resolved.":
+                StoryNote((id==0?"The courier slipped out through the west gap. Briar Toll resolved.":
                     id==1?"Both bells are quiet. Hollowglass Bell Camp resolved.":
-                    "You recovered the seal rubbing. Its courier marks point toward the Root-Spire. Sable Ledger resolved.");
+                    "You recovered the seal rubbing. Its courier marks point toward the Root-Spire. Sable Ledger resolved.")+(MeridianOutpostReward!=null?" +3 guild marks.":""));
                 return true;
             }
             return false;

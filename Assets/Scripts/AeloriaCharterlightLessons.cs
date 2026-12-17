@@ -253,11 +253,7 @@ namespace Aeloria
         {
             bool inside=walker&&screen==Screen.Play&&InCharterlightCampusXZ(walker.position.x,walker.position.z);
             if(!inside){charterDartLife=0;return;}
-            if(civic!=null)
-            {
-                civic.hour+=Mathf.Min(dt,.05f)*.051f;
-                if(civic.hour>=21){civic.hour=7;civic.day=Mathf.Min(civic.day+1,99999);}
-            }
+            // The global Civic clock is shared with the ridge; never skip the night here.
             for(int i=0;i<charterPracticePins.Count;i++){
                 charterTargetPulse[i]=Mathf.Max(0,charterTargetPulse[i]-dt);
                 var pin=charterPracticePins[i];
