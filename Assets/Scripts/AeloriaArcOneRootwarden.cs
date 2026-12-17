@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     const int ArcOneRootwardenType=3;
-    const float RootwardenMaxHp=278;
-    enum RootwardenMove { None, StoneSweep, Shackle, RootEruption }
+    const float RootwardenMaxHp=468;
+    enum RootwardenMove { None, StoneSweep, Shackle, RootEruption, BriarCharge, CageBloom, AmberVolley }
     static readonly Color WardGold=new(.95f,.66f,.24f),WardWhite=new(1f,.88f,.57f);
     static readonly Color WardPurple=new(.51f,.34f,.81f),WardBlue=new(.59f,.77f,.86f);
     static readonly Vector3 WardBox=new(32,1,42);
