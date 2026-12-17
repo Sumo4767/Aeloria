@@ -60,15 +60,19 @@ namespace Aeloria
             if(energy<cost){StoryNote("Not enough Tether energy.");return;}
             energy-=cost;
             Vector3 origin=walker.position+Vector3.up*1.17f,aim=TetherDirection();
+            var locked=TargetLockForSpell(origin,false);
+            if(locked!=null)aim=(TetherCenter(locked)-origin).normalized;
             if(magic==AeloriaEcho.Magic.Ember){
-                var assisted=PickTetherVictim(origin,aim,EmberFlight,.978f);
+                var assisted=locked??PickTetherVictim(origin,aim,EmberFlight,.978f);
                 if(assisted!=null)aim=(TetherCenter(assisted)-origin).normalized;
                 tetherFireDir=aim;tetherFirePos=origin;tetherFireLeft=EmberFlight;tetherTravel=0;
                 EnsureTetherArt();
                 DrawTetherBall();
                 return;
             }
-            var target=PickTetherVictim(origin,aim,magic==AeloriaEcho.Magic.Storm?StormReach:10f,.79f);
+            float reach=magic==AeloriaEcho.Magic.Storm?StormReach:10f;
+            var target=locked==null?PickTetherVictim(origin,aim,reach,.79f):
+                (TetherCenter(locked)-origin).sqrMagnitude<=reach*reach?locked:null;
             if(target==null){
                 var miss=origin+aim*5.1f;
                 if(Physics.Raycast(origin,aim,out var wall,5.1f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))

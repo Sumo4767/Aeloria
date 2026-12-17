@@ -258,10 +258,13 @@ namespace Aeloria {
         bool forward=inputHeld[(int)Binding.Forward],back=inputHeld[(int)Binding.Backward];
         int x=(right?1:0)-(left?1:0),z=(forward?1:0)-(back?1:0);
         angled=x!=0||z!=0;
+        if(hostileTargetLock!=null&&screen==Screen.Play)
+            return "["+BoundName(Binding.TargetLock)+"] Release target   /   "+(targetLockClear?(angled?"Target-relative swing":"Neutral swing tracks the target"):"Target behind cover");
         if(!angled){
             if(left||right||forward||back)return "Opposing movement cancels  /  Swing toward camera aim";
-            return "Aim with movement ("+BoundName(Binding.Forward)+"/"+BoundName(Binding.Left)+"/"+
-                BoundName(Binding.Backward)+"/"+BoundName(Binding.Right)+")  ·  Neutral = camera aim";
+            string lockKey=BoundName(Binding.TargetLock);
+            if(lockKey=="Middle mouse")lockKey="MMB";
+            return "Move to steer swing   /   Neutral = camera aim   /   ["+lockKey+"] Lock target";
         }
         string head=z>0?"forward":z<0?"back":"";
         string side=x>0?"right":x<0?"left":"";
@@ -346,7 +349,7 @@ namespace Aeloria {
     void AelHud(){
         if(Event.current.type!=EventType.Repaint)return;
         AelHudBoss();
-        DrawSolvathMiniMap();DrawMeridianBoss();
+        DrawSolvathMiniMap();DrawMeridianBoss();DrawHostileTargetLock();
         AelHudVitals(22,aelH-111);
         if(stage>0)AelHudTethers();
         AelHudSchoolMagic();

@@ -13,13 +13,15 @@ namespace Aeloria
         Vector3 schoolSealPoint,schoolSunPoint,schoolWellPoint,schoolLanternPoint;
         float schoolSealLeft,schoolSunWait,schoolWellLeft,schoolLanternLeft,schoolChainLeft,schoolIronLeft;
         int schoolChainCount;
-        Vector3 SchoolForward=>Quaternion.Euler(0,yaw,0)*Vector3.forward;
+        Vector3 SchoolForward=>TryTargetLockHeading(out var facing)?facing:Quaternion.Euler(0,yaw,0)*Vector3.forward;
         static int schoolLampId=>Shader.PropertyToID("_AelSchoolLantern");
         Adversary SchoolAdversary(int i)=>MeridianCombatEnemy(i);
         static bool SchoolVisible(Vector3 a,Vector3 b)=>!Physics.Linecast(a,b,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
 
         Adversary FindSchoolEnemy(Vector3 from,Vector3 forward,float max,float cone,Adversary omit=null)
         {
+            var locked=omit==null?TargetLockForSpell(from,true):null;
+            if(locked!=null)return (SchoolDartCenter(locked)-from).sqrMagnitude<=max*max?locked:null;
             Adversary best=null;float merit=float.NegativeInfinity;
             for(int i=0;i<MeridianCombatTargetCount;i++)
             {

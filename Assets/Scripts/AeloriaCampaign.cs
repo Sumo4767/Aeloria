@@ -150,6 +150,7 @@ namespace Aeloria {
     }
     void SetStoryScreen(Screen next){
         screen=next;introLensBeat=-1;prologueSoundBeat=-1;
+        OnTargetLockScreen(next);
         if(twilightSky)twilightSky.SetFloat(BelowVistaVisibility,
             next==Screen.Title||next==Screen.Intro||(next==Screen.Settings&&settingsReturn==Screen.Title)?0:1);
         if(next==Screen.Title){ResetDesignerSession();ResetAeloriaHouseRoom();ClearTetherArts();}else if(next!=Screen.Play)HideTetherArt();
@@ -226,7 +227,8 @@ namespace Aeloria {
         if(BoundDown(Binding.Root,k))PickTether(0);if(BoundDown(Binding.SelectEmber,k))PickTether(1);
         if(BoundDown(Binding.Frost,k))PickTether(2);if(BoundDown(Binding.Storm,k))PickTether(3);
         if(!BoundHeld(Binding.Blade,k))heldToRelease=false;
-        if(m!=null){
+        TickHostileTargetLock(BoundDown(Binding.TargetLock,k)&&Cursor.lockState==CursorLockMode.Locked,dt);
+        if(m!=null&&hostileTargetLock==null){
             if(Cursor.lockState==CursorLockMode.Locked){
                 var delta=m.delta.ReadValue();
                 yaw+=delta.x*.118f*lookSensitivity; pitch=Mathf.Clamp(pitch-delta.y*.10f*lookSensitivity*(invertLook?-1:1),4,58);
@@ -305,12 +307,15 @@ namespace Aeloria {
         float k=snap?1:1-Mathf.Exp(-Time.unscaledDeltaTime*18);
         t.position=Vector3.Lerp(t.position,eye,k);
         var aim=look+(screen==Screen.Title||screen==Screen.Intro||screen==Screen.VaelenYield?Vector3.zero:Vector3.up*.52f);
+        aim+=TargetLockCameraLead(k);
         t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(aim-t.position),k);
         if(screen==Screen.Play&&bladeJolt>0)
             t.rotation*=Quaternion.Euler(-.32f*(bladeJolt/.115f)*Mathf.Sin((.115f-bladeJolt)*43f),0,0);
     }
     Vector3 CameraRelativeMove(Keyboard k){
         var axis=new Vector3((BoundHeld(Binding.Right,k)?1:0)-(BoundHeld(Binding.Left,k)?1:0),0,(BoundHeld(Binding.Forward,k)?1:0)-(BoundHeld(Binding.Backward,k)?1:0));
+        if(TryTargetLockHeading(out var toward,false))
+            return Vector3.Cross(Vector3.up,toward)*axis.normalized.x+toward*axis.normalized.z;
         return Quaternion.Euler(0,yaw,0)*axis.normalized;
     }
     float StepWalker(Keyboard k,float dt){
@@ -340,8 +345,12 @@ namespace Aeloria {
         if(dashing&&(flags&CollisionFlags.Sides)!=0){
             dodge=Mathf.Min(dodge,DashDuration*.22f);moveVelocity=Vector3.zero;
         }
-        if(!dashing&&!guardHeld&&guardParryLeft<=0&&walk.sqrMagnitude>.01f&&!(attack>0&&pendingMagic==AeloriaEcho.Magic.Unmarked))
-            walkerArt.rotation=Quaternion.Slerp(walkerArt.rotation,Quaternion.LookRotation(walk),1-Mathf.Exp(-dt*14));
+        if(!dashing&&!(attack>0&&pendingMagic==AeloriaEcho.Magic.Unmarked)){
+            if(TryTargetLockHeading(out var facing,false))
+                walkerArt.rotation=Quaternion.Slerp(walkerArt.rotation,Quaternion.LookRotation(facing),1-Mathf.Exp(-dt*15));
+            else if(!guardHeld&&guardParryLeft<=0&&walk.sqrMagnitude>.01f)
+                walkerArt.rotation=Quaternion.Slerp(walkerArt.rotation,Quaternion.LookRotation(walk),1-Mathf.Exp(-dt*14));
+        }
         if(TryMeridianFallRecovery())return 0;
         if(walker.position.y<-10.5f){ResetDefense(false);ResetAeloriaHorseAfterFall();ClearSchoolEffects();ClearTetherArts();SetWalker(SolvathRespawnPosition());}
         RefreshAeloriaSwimming();

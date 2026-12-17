@@ -91,10 +91,14 @@ namespace Aeloria {
     }
 
     void QueuePlayerBlade(Vector3 heading){
-        if(heading.sqrMagnitude<.01f)heading=Quaternion.Euler(0,yaw,0)*Vector3.forward;
+        bool neutral=heading.sqrMagnitude<.01f,tracking=false;
+        if(neutral){
+            tracking=TryTargetLockHeading(out heading);
+            if(!tracking)heading=Quaternion.Euler(0,yaw,0)*Vector3.forward;
+        }
         if(attack>0){
             if(pendingMagic==AeloriaEcho.Magic.Unmarked&&attack<=BladeFollowWindow&&attack<MeleeSwingDuration*.76f){
-                bladeFollowBuffered=true;bladeFollowHeading=heading;
+                bladeFollowBuffered=true;bladeFollowHeading=tracking?Vector3.zero:heading;
             }
             return;
         }
