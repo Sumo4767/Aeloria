@@ -21,6 +21,7 @@ namespace Aeloria {
     void TickDefense(float dt){
         guardParryLeft=Mathf.Max(0,guardParryLeft-dt);parryFlash=Mathf.Max(0,parryFlash-dt);
         guardBrokenLeft=Mathf.Max(0,guardBrokenLeft-dt);
+        TickParryRiposte(dt);
         guardRegenDelay=Mathf.Max(0,guardRegenDelay-dt);
         blink=Mathf.Max(0,blink-dt);dashCooldownLeft=Mathf.Max(0,dashCooldownLeft-dt);
         if(!guardHeld&&guardBrokenLeft<=0&&guardRegenDelay<=0)
@@ -32,6 +33,7 @@ namespace Aeloria {
             guardHeld=false;return;
         }
         if(pressed){
+            ClearParryRiposte();
             guardParryLeft=GuardWindow;
             walkerArt.rotation=Quaternion.Euler(0,yaw,0);
         }
@@ -42,6 +44,7 @@ namespace Aeloria {
         guardHeld=false;guardParryLeft=parryFlash=dodge=dashCooldownLeft=guardInkTime=0;
         guardNeedsRelease=true;moveVelocity=Vector3.zero;
         if(guardStroke)guardStroke.enabled=false;
+        ClearParryImpact(true);ResetParryRiposte();
         for(int i=0;i<EchoCount;i++){dashEchoLife[i]=0;if(dashEcho[i])dashEcho[i].enabled=false;}
         if(fresh){guardValue=GuardCapacity;guardBrokenLeft=guardRegenDelay=0;}
     }
@@ -51,6 +54,7 @@ namespace Aeloria {
             if(pendingMagic==AeloriaEcho.Magic.Unmarked)CancelBladeForDodge();
             else{attack=0;attacked=true;spellTimer=0;}
         }
+        ClearParryRiposte();
         guardHeld=false;guardParryLeft=parryFlash=0;guardNeedsRelease=true;
         direction.y=0;
         dashDirection=direction.sqrMagnitude>.001f?direction.normalized:Quaternion.Euler(0,yaw,0)*Vector3.forward;
@@ -75,8 +79,7 @@ namespace Aeloria {
             guardParryLeft=0;parryFlash=.19f;landedParries++;
             source.guardStagger=.76f;source.recover=Mathf.Max(source.recover,1.06f);
             source.pending=false;source.warm=0;source.hit=.32f;
-            if(source.ring)source.ring.gameObject.SetActive(false);
-            FlashDefense(2,incoming);
+            StartParryImpact(incoming);OpenParryRiposte(source);
             blocked=true;return 0;
         }
         if(!guardHeld)return damage;
@@ -84,6 +87,7 @@ namespace Aeloria {
         guardRegenDelay=.67f;
         if(guardValue<=cost){
             guardValue=0;guardBrokenLeft=.74f;guardHeld=false;guardNeedsRelease=true;brokenGuards++;
+            ClearParryRiposte();
             FlashDefense(3,incoming);return damage*.75f;
         }
         guardValue-=cost;landedBlocks++;blocked=true;
@@ -95,7 +99,7 @@ namespace Aeloria {
         defenseVoice=group.gameObject.AddComponent<AudioSource>();defenseVoice.playOnAwake=false;
         defenseVoice.spatialBlend=.29f;defenseVoice.minDistance=3.8f;defenseVoice.dopplerLevel=0;
         defenseClips=new AudioClip[4];
-        for(int i=0;i<4;i++)defenseClips[i]=BuildDefenseSound(i);
+        for(int i=0;i<4;i++)if(i!=2)defenseClips[i]=BuildDefenseSound(i);
         var ghostShader=Resources.Load<Shader>("AeloriaDashInk");
         if(ghostShader&&ghostShader.isSupported){
             dodgeInk=new Material(ghostShader);
@@ -113,41 +117,42 @@ namespace Aeloria {
             guardStroke.useWorldSpace=true;guardStroke.positionCount=11;guardStroke.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             guardStroke.numCapVertices=0;guardStroke.enabled=false;
         }
+        InitParryImpact(group);InitParryRiposte(group);
     }
     static AudioClip BuildDefenseSound(int cue){
         const int rate=24000;
-        float length=cue==2?.26f:cue==0?.18f:.21f;
+        float length=cue==0?.18f:.21f;
         var p=new float[Mathf.RoundToInt(rate*length)];var rng=new System.Random(4137+cue*117);
         float bass=0,slow=0,phase=0;
         for(int i=0;i<p.Length;i++){
             float t=i/(float)rate,u=t/length,w=(float)rng.NextDouble()*2-1;
             bass+=(w-bass)*.19f;slow+=(w-slow)*.037f;
             float e=Mathf.Min(1,t*460)*Mathf.Clamp01((1-u)*8.4f);
-            float f=cue==2?722:cue==1?238:cue==3?105:139;
+            float f=cue==1?238:cue==3?105:139;
             phase+=2*Mathf.PI*f*(1+.11f*Mathf.Exp(-t*30))/rate;
             if(cue==0)p[i]=((bass-slow)*.78f+Mathf.Sin(phase)*.16f)*Mathf.Pow(Mathf.Sin(Mathf.PI*u),1.8f)*.85f;
             else{
                 float hit=(bass-slow)*.51f*Mathf.Exp(-54*t);
-                float bend=(Mathf.Sin(phase)*.24f+Mathf.Sin(phase*1.73f)*.105f+Mathf.Sin(phase*2.59f)*.077f)*Mathf.Exp(-(cue==2?13:24)*t);
+                float bend=(Mathf.Sin(phase)*.24f+Mathf.Sin(phase*1.73f)*.105f+Mathf.Sin(phase*2.59f)*.077f)*Mathf.Exp(-24*t);
                 p[i]=(hit+bend)*e*.91f;
             }
         }
-        string label=cue==0?"Cloth dash":cue==1?"Damped block":cue==2?"Clear parry": "Broken guard";
+        string label=cue==0?"Cloth dash":cue==1?"Damped block":"Broken guard";
         var clip=AudioClip.Create("Aeloria / "+label,p.Length,1,rate,false);clip.SetData(p,0);
         return clip;
     }
     void PlayDefenseSound(int cue,Vector3 center){
         if(!defenseVoice||defenseClips==null)return;
-        defenseVoice.transform.position=center;defenseVoice.PlayOneShot(defenseClips[cue],(cue==2?.86f:.71f)*aelEffectsGain);
+        defenseVoice.transform.position=center;defenseVoice.PlayOneShot(defenseClips[cue],.71f*aelEffectsGain);
     }
     Color guardPaint;
     float guardInkSpan;
     void FlashDefense(int cue,Vector3 incoming){
         PlayDefenseSound(cue,walker.position+Vector3.up*1.14f+incoming*.71f);
         if(!guardStroke)return;
-        guardPaint=cue==2?new Color(.94f,.84f,.52f):cue==3?new Color(.96f,.36f,.20f):new Color(.66f,.81f,.91f);
-        guardInkTime=guardInkSpan=cue==2?.195f:.108f;
-        guardStroke.startWidth=cue==2?.092f:.050f;guardStroke.endWidth=.014f;
+        guardPaint=cue==3?new Color(.96f,.36f,.20f):new Color(.66f,.81f,.91f);
+        guardInkTime=guardInkSpan=.108f;
+        guardStroke.startWidth=.050f;guardStroke.endWidth=.014f;
         var center=walker.position+Vector3.up*1.12f+incoming*.68f;
         var side=Vector3.Cross(Vector3.up,incoming);
         for(int i=0;i<guardStroke.positionCount;i++){
@@ -157,6 +162,7 @@ namespace Aeloria {
         guardStroke.enabled=true;
     }
     void TickDefenseVisuals(float dt){
+        TickParryImpact(dt);TickParryRiposteVisuals(dt);
         if(guardStroke&&guardStroke.enabled){
             guardInkTime=Mathf.Max(0,guardInkTime-dt);
             float t=guardInkSpan>0?guardInkTime/guardInkSpan:0;
@@ -183,6 +189,7 @@ namespace Aeloria {
         sr.color=new Color(.62f,.46f,.72f,.34f);dashEchoLife[n]=.14f;sr.enabled=true;
     }
     void DisposeDefenseFeedback(){
+        DisposeParryImpact();
         if(defenseClips!=null)foreach(var clip in defenseClips)if(clip)Destroy(clip);
         if(dodgeInk)Destroy(dodgeInk);
         if(guardInk)Destroy(guardInk);

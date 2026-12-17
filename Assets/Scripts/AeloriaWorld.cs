@@ -25,7 +25,11 @@ namespace Aeloria
             0x39374B, 0x4D485C, 0x645E72, 0x776F80, 0x978A93, 0x574A59, // stone
             0x522B41, 0x773750, 0xA34D60, 0xC77579, 0x1C2334, 0x303C52, // garnet leaves / shade
             0x202032, 0x353041, 0x464154, 0x514858, 0x615460, 0x2C2A38, // cracked flagstones
-            0x563D4A, 0x471D34, 0x67223A                             // rubble, faded red cloth
+            0x563D4A, 0x471D34, 0x67223A, 0x514353,                            // rubble, faded red cloth
+            0x37493C, 0x59604A, 0x727452, 0x414D51, 0x527278, 0x85705B, 0xB18D6B, 0x9E886C, // descent peat, paths
+            0x39454A, 0x525B5A, 0x687273, 0x858483, 0xA38F74, 0xBBA079, 0x747052, 0x9A7850, // valley stone, sandstone
+            0x33596C, 0x54777C, 0x89AFA9, 0xADC2B3, 0x344350, 0x58616A, 0xE5B777, 0x333638, // river, roofs, windows
+            0x31414A, 0x615B4F, 0x788478 // inner gate timbers and bronze
         };
 
         sealed class SolvathMesh
@@ -108,6 +112,11 @@ namespace Aeloria
             BuildSolvathDock();
             BuildSolvathSwarms();
             BuildSolvathWeathering();
+            BuildSolvathJourney();
+            BuildUpperSolvathFinish();
+            BuildSolvathValleyDescent();
+            BuildSolvathWildlands();
+            BuildSolvathCivicWorld();
             BuildSolSpriteArt();
         }
 
@@ -152,6 +161,8 @@ namespace Aeloria
             {
                 float surface = swatch <= 5 ? 0 : swatch <= 11 || swatch == 25 || swatch == 29 || swatch >= 49 ? 1 :
                     swatch <= 17 ? 2 : (swatch is 22 or 23 or 26 or 27 or 28) ? 3 : 4;
+                if (swatch >= 52) surface = swatch <= 59 ? 0 : swatch is 68 or 69 ? 5 :
+                    swatch is 70 or 71 ? 6 : swatch == 74 ? 3 : swatch is 76 or 77 ? 1 : 4;
                 material.SetFloat("_Surface",surface);
             }
             if (material.HasProperty("_Color")) material.SetColor("_Color", color);
@@ -187,54 +198,58 @@ namespace Aeloria
             item.transform.position = center;
             item.AddComponent<BoxCollider>().size = size;
         }
-        static float SolHeight(float x, float z)
-        {
-            // Shared encounter corridor, settlement and dock use a flat y=0 datum.
-            float edges = Mathf.InverseLerp(13, 62, Mathf.Abs(x));
-            float rise = .35f + Mathf.PerlinNoise((x + 105f) * .057f, (z + 99) * .046f) * 2.7f;
-            float arenaDistance = Vector2.Distance(new Vector2(x,z), new Vector2(27,68));
-            float trail = x >= 6 && x <= 28 ? Mathf.InverseLerp(3.3f,6f,Mathf.Abs(z-Mathf.Lerp(64,68,(x-6f)/22f))) : 1f;
-            return edges * rise * Mathf.InverseLerp(12,18,arenaDistance) * trail;
-        }
+        static float SolHeight(float x,float z)=>SolvathWildlandsSurface(x,z,SolvathJourneyHeight(x,z));
+
         void BuildSolvathGround()
         {
-            var land = new SolvathMesh();
-            const int n = 4;
-            for (int z = -60; z < 152; z += n)
-            for (int x = -72; x < 72; x += n)
+            const int n=4, tile=48;
+            for(int strip=(int)SolvathSouth;strip<SolvathNorth;strip+=tile)
             {
-                Vector3 A = new(x, SolHeight(x, z), z), B = new(x + n, SolHeight(x + n, z), z);
-                Vector3 C = new(x + n, SolHeight(x + n, z + n), z + n), D = new(x, SolHeight(x, z + n), z + n);
-                float noise = Mathf.PerlinNoise(x * .057f + 4.4f, z * .061f + 9.1f);
-                int color = noise > .63f ? 3 : noise > .46f ? 2 : noise > .31f ? 1 : 0;
-                land.Quad(color, A, D, C, B);
-            }
-            SolRender("Basin floor • solid continuous terrain", land, true);
-            SolSolid("Far west forest edge", new Vector3(-71, 2, 46), new Vector3(1, 12, 210));
-            SolSolid("Far east forest edge", new Vector3(71, 2, 46), new Vector3(1, 12, 210));
-            SolSolid("Beyond the Root-Spire", new Vector3(0, 2, 151), new Vector3(144, 12, 1));
-            SolSolid("South ridge limit", new Vector3(0, 2, -59), new Vector3(144, 12, 1));
-            var roads = new SolvathMesh();
-            SolTrail(roads, new[]{new Vector2(0,-54),new Vector2(1,-34),new Vector2(.2f,-26),new Vector2(-1,-15),new Vector2(0,0),new Vector2(0,17),new Vector2(.8f,31),new Vector2(-1.8f,47),new Vector2(1.4f,66),new Vector2(0,88),new Vector2(0,106),new Vector2(.2f,116)}, 5.6f);
-            SolTrail(roads, new[]{new Vector2(1,96),new Vector2(7,97),new Vector2(11,101),new Vector2(17,104),new Vector2(22,106)}, 3.7f);
-            SolTrail(roads, new[]{new Vector2(-1,-7),new Vector2(-6.5f,-11),new Vector2(-12,-11)}, 3);
-            SolTrail(roads, new[]{new Vector2(0,-8),new Vector2(7,-6.8f),new Vector2(12,-8)}, 3);
-            SolTrail(roads, new[]{new Vector2(0,62),new Vector2(7,64),new Vector2(12,65),new Vector2(17,66),new Vector2(21,67),new Vector2(27,68)}, 3.7f);
-            SolRender("Silt paths • luminous trail edges", roads);
-            var water = new SolvathMesh();
-            foreach (var spot in new[]{new Vector2(-14,44),new Vector2(35,52),new Vector2(-18,78),new Vector2(23,112),new Vector2(-12,-29)})
-            {
-                var p = new Vector3(spot.x, SolHeight(spot.x, spot.y) + .076f, spot.y);
-                float x = Mathf.Abs(spot.x) > 19 ? 8 : 5.2f;
-                water.Disc(12, p, x, 6.6f);
-                water.Disc(13, p + Vector3.up * .01f, x * .8f, 5f);
-                for (int i = 0; i < 12; i++)
+                int end=Mathf.Min(strip+tile,(int)SolvathNorth);
+                var land=new SolvathMesh();
+                for(int z=strip;z<end;z+=n)
+                for(int x=-(int)SolvathHalfWidth;x<SolvathHalfWidth;x+=n)
                 {
-                    var streak = p + new Vector3(SolR(-x * .68f, x * .68f), .021f, SolR(-3.2f, 3.2f));
-                    water.Disc(i % 5 == 0 ? 15 : 14, streak, SolR(.4f, 1.4f), SolR(.013f, .05f), 6);
+                    Vector3 a=new(x,SolHeight(x,z),z),b=new(x+n,SolHeight(x+n,z),z);
+                    Vector3 c=new(x+n,SolHeight(x+n,z+n),z+n),d=new(x,SolHeight(x,z+n),z+n);
+                    float noise=Mathf.PerlinNoise(x*.057f+4.4f,z*.061f+9.1f);
+                    land.Quad(noise>.63f?3:noise>.46f?2:noise>.31f?1:0,a,d,c,b);
+                }
+                SolRender("Solvath terrain / "+strip+" to "+end,land,true);
+            }
+            float length=SolvathNorth-SolvathSouth, middle=(SolvathNorth+SolvathSouth)*.5f;
+            BuildWildlandsWestBoundary(SolvathSouth,SolvathNorth,false);
+            SolSolid("East watershed limit",new Vector3(SolvathHalfWidth-1,2,middle),new Vector3(1,25,length));
+
+            SolSolid("South ridge limit",new Vector3(0,2,SolvathSouth+1),new Vector3(2*SolvathHalfWidth,25,1));
+            var roads=new SolvathMesh();
+            SolTrail(roads,SolvathDensifyPath(SolvathNorthRoad),5.6f);
+            SolTrail(roads,SolvathDensifyPath(SolvathBellTrail),3.2f);
+            SolTrail(roads,SolvathDensifyPath(SolvathRefugeTrail),3.4f);
+            SolTrail(roads,SolvathDensifyPath(SolvathRimTrail),2.9f);
+            SolTrail(roads,SolvathDensifyPath(SolvathOverlookTrail),3.1f);
+            SolTrail(roads,new[]{new Vector2(1,SolTravelOldZ(96)),new Vector2(7,SolTravelOldZ(97)),new Vector2(11,SolTravelOldZ(101)),
+                new Vector2(17,SolTravelOldZ(104)),new Vector2(22,SolTravelOldZ(106))},3.7f);
+            SolTrail(roads,new[]{new Vector2(-1,-7),new Vector2(-6.5f,-11),new Vector2(-12,-11)},3);
+            SolTrail(roads,new[]{new Vector2(0,-8),new Vector2(7,-6.8f),new Vector2(12,-8)},3);
+            SolTrail(roads,new[]{new Vector2(0,SolTravelOldZ(62)),new Vector2(7,SolTravelOldZ(64)),new Vector2(12,SolTravelOldZ(65)),
+                new Vector2(17,SolTravelOldZ(66)),new Vector2(21,SolTravelOldZ(67)),new Vector2(27,SolTravelOldZ(68))},3.7f);
+            SolRender("Ashward silt, pilgrims' road and side trails",roads);
+            var water=new SolvathMesh();
+            foreach(var spot in new[]{new Vector2(-14,44),new Vector2(35,52),new Vector2(-18,78),new Vector2(23,112),new Vector2(-12,-29)})
+            {
+                float z=SolTravelOldZ(spot.y);
+                var p=new Vector3(spot.x,SolHeight(spot.x,z)+.076f,z);
+                float x=Mathf.Abs(spot.x)>19?8:5.2f;
+                water.Disc(12,p,x,6.6f);
+                water.Disc(13,p+Vector3.up*.01f,x*.8f,5);
+                for(int i=0;i<12;i++)
+                {
+                    var streak=p+new Vector3(SolR(-x*.68f,x*.68f),.021f,SolR(-3.2f,3.2f));
+                    water.Disc(i%5==0?15:14,streak,SolR(.4f,1.4f),SolR(.013f,.05f),6);
                 }
             }
-            SolRender("Seep pools • still reflections", water);
+            SolRender("Seep pools / still reflections",water);
         }
         static void SolTrail(SolvathMesh b, Vector2[] path, float width)
         {
@@ -364,6 +379,8 @@ namespace Aeloria
                     if (SolWidowClear(x,z,17) || (z > 91 && z < 118 && x > 0 && x < 34) ||
                         (z > -30 && z < 11 && Mathf.Abs(x) < 22)) continue;
                     float h = row == 0 ? SolR(9,19) : SolR(14,29);
+                    z=SolTravelOldZ(z);
+                    if(SolvathVistaClear(x,z))continue;
                     SolTree(woods, new Vector3(x, SolHeight(x,z), z), h, row == 0 && tree % 3 == band % 3, row == 2);
                 }
                 for (int side = -1; side <= 1; side += 2)
@@ -373,6 +390,8 @@ namespace Aeloria
                     if (SolWidowClear(x,z,13.5f) || (Mathf.Abs(z - 17) < 10 && Mathf.Abs(x) < 11.5f)
                         || (Mathf.Abs(z - 88) < 12 && Mathf.Abs(x) < 12.5f)
                         || (x > 0 && z > 94 && z < 118)) continue;
+                    z=SolTravelOldZ(z);
+                    if(SolvathVistaClear(x,z))continue;
                     var p = new Vector3(x, SolHeight(x,z), z);
                     float radius = SolR(.25f,1.13f);
                     SolAddSprite(p,radius*2.75f,SolR(.42f,1.34f),i%4==0?9:i%3==0?15:7);
@@ -392,7 +411,8 @@ namespace Aeloria
             for (int side = -1; side <= 1; side += 2)
             for (int j = 0; j < 7; j++)
             {
-                float x = side * (30 + 7.4f * j), z = 127 + SolR(3,15);
+                float x = side * (30 + 7.4f * j), z = SolTravelOldZ(127 + SolR(3,15));
+                if(SolvathVistaClear(x,z))continue;
                 var p = new Vector3(x, SolHeight(x, z), z);
                 rear.Gem(41,15,p,new Vector3(SolR(6,12),SolR(14,31),SolR(5,13)), SolR(0,6));
                 SolTree(rear, p, SolR(18,35), j % 5 == 0, true);
@@ -405,9 +425,11 @@ namespace Aeloria
             // Maintain the original trunk collision envelope underneath the camera-facing 2D silhouette.
             if(!faint) SolSolid("Root collision below pixel tree",p+Vector3.up*1.35f,new Vector3(trunk*1.92f,3,trunk*1.92f));
             int art=garnet?3:!faint&&SolR()<.19f?4:(int)SolR(0,2.99f);
-            float width=h*(art<3?.65f:.77f);
+            int canopySeed=(Mathf.RoundToInt(p.x*59f)^Mathf.RoundToInt(p.z*73f))&7;
+            if(p.z>=305 && (garnet||canopySeed<3)) art=p.x<0?16:17;
+            float width=h*(art<3?.65f:art>=16?.87f:.77f);
             SolAddSprite(p,width,h,art);
-            if(!faint && p.z>5 && p.z<109 && !SolWidowClear(p.x,p.z,15)) {
+            if(!faint && p.z>5 && p.z<SolTravelOldZ(109) && !SolWidowClear(p.x,p.z>371?p.z-SolvathJourneyInsert:p.z,15)) {
                 SolAddSprite(p+new Vector3(Mathf.Sign(-p.x)*1.24f,.075f,-.31f),1.6f,.78f,7);
                 SolAddSprite(p+new Vector3(.72f,.08f,-.49f),.93f,.71f,8);
             }
@@ -416,19 +438,20 @@ namespace Aeloria
         {
             var ruins = new SolvathMesh();
             SolRing(ruins, new Vector3(0,0,17), 8.6f, 42,31,34);
-            SolRing(ruins, new Vector3(0,0,88), 10.2f, 45,31,33);
+            SolRing(ruins, new Vector3(0,0,SolvathReturnArena.z), 10.2f, 45,31,33);
             SolArch(ruins, new Vector3(0,0,33), 6.8f, 11.5f, 1.24f, 1.9f, 0f, false);
-            SolArch(ruins, new Vector3(0,0,74), 7.1f, 15.3f, 1.20f, 2.02f, 0f, true);
+            SolArch(ruins, new Vector3(0,0,SolTravelOldZ(74)), 7.1f, 15.3f, 1.20f, 2.02f, 0f, true);
             SolArch(ruins, new Vector3(-15.8f,0,51), 5.2f, 11.2f, .98f, 1.35f, 26f, true);
-            SolArch(ruins, new Vector3(44.8f,0,63), 4.2f, 8.8f, .84f, 1.02f,-14f,false);
+            SolArch(ruins, new Vector3(44.8f,0,SolTravelOldZ(63)), 4.2f, 8.8f, .84f, 1.02f,-14f,false);
             for (int side = -1; side <= 1; side += 2)
             {
                 SolLantern(ruins,new Vector3(side * 5.3f,0,33),true);
-                SolLantern(ruins,new Vector3(side * 7.7f,0,72),true);
+                SolLantern(ruins,new Vector3(side * 7.7f,0,SolTravelOldZ(72)),true);
                 for (int j = 0; j < 4; j++)
                 {
                     float x = side * (13.6f + j * 2.26f), z = 73 + j * .83f;
                     if (SolWidowClear(x,z,13.5f)) continue;
+                    z=SolTravelOldZ(z);
                     var foot = new Vector3(x,SolHeight(x,z),z);
                     ruins.Box(31,foot + Vector3.up * SolR(.5f,1.2f),
                         new Vector3(2.4f,SolR(1.4f,2.4f),1.29f),Quaternion.Euler(0,side * -16f,SolR(-13f,13f)));
@@ -479,7 +502,7 @@ namespace Aeloria
         {
             var spire = new SolvathMesh();
             // The larger root starts behind the arena/interaction point; the walk-through arch stays clear.
-            float z = monumental ? 106f : 0f;
+            float z = monumental ? RootCourt.z : 0f;
             var center = new Vector3(0,0,z);
             float rx = monumental ? 10.2f : 4.98f;
             float top = monumental ? 46f : 9.5f;
@@ -542,7 +565,7 @@ namespace Aeloria
         void BuildSolvathDock()
         {
             var port = new SolvathMesh();
-            var land = new Vector3(22,.13f,106);
+            var land = new Vector3(Dock.x,.13f,Dock.z);
             for (int j = -5; j <= 6; j++)
             {
                 var p = land + new Vector3(j * .82f, .005f * j, .11f * Mathf.Cos(j));
@@ -556,7 +579,7 @@ namespace Aeloria
                 port.Gem(25,27,p+Vector3.up*1.48f,new Vector3(.12f,.178f,.11f));
             }
             SolSolid("Wind-skiff landing • walkable",land + new Vector3(0,-.03f,0),new Vector3(10,.22f,4.32f));
-            var skiff = new Vector3(26.1f, .88f, 111.5f);
+            var skiff = new Vector3(26.1f,.88f,SolTravelOldZ(111.5f));
             Vector3 A = skiff + new Vector3(-2.7f,.75f,0), B = skiff + new Vector3(0,0,-1.17f),
                     C = skiff + new Vector3(4.3f,1.3f,.05f), D = skiff + new Vector3(0,.07f,1.37f),
                     keel = skiff - Vector3.up * .77f;
@@ -591,7 +614,7 @@ namespace Aeloria
                     if (j*j==4 && (row + j + 1) % 4 < 2) continue;
                     if (Mathf.Abs(z-17)<6 || Mathf.Abs(z-88)<8 || Mathf.Abs(z-106)<5) continue;
                     if (j*j==4 && SolR()>.63f) continue;
-                    var p = new Vector3(x,.038f,z + SolR(-.12f,.12f));
+                    var p = new Vector3(x,.038f,SolTravelOldZ(z)+SolR(-.12f,.12f));
                     SolFlagstone(stones, p, SolR(.75f,1.08f),SolR(.78f,1.04f),SolR(-8,8),row+j);
                     if ((row+j)%4==0)
                     {
@@ -608,7 +631,7 @@ namespace Aeloria
                 {
                     float r = SolR(radius*.49f,radius*.96f);
                     float a = SolR(0,Mathf.PI*2);
-                    var p = new Vector3(Mathf.Cos(a)*r,.035f,z+Mathf.Sin(a)*r);
+                    var p = new Vector3(Mathf.Cos(a)*r,.035f,SolTravelOldZ(z)+Mathf.Sin(a)*r);
                     SolFlagstone(stones,p,SolR(.42f,.92f),SolR(.54f,1.45f),a*Mathf.Rad2Deg,j);
                 }
             }
@@ -618,27 +641,28 @@ namespace Aeloria
             // Staggered ruin units intentionally frame the main north lane instead of closing it.
             SolBelfry(transept,new Vector3(-15.6f,0,28),18.1f,6f,-8f);
             SolBelfry(transept,new Vector3(18.4f,0,37),24.7f,6.4f,8f);
-            SolBelfry(transept,new Vector3(-19.7f,0,67),21.2f,6.2f,18f);
-            SolBelfry(transept,new Vector3(29.6f,0,121),23.8f,5.6f,-6f);
+            SolBelfry(transept,new Vector3(-19.7f,0,SolTravelOldZ(67)),21.2f,6.2f,18f);
+            SolBelfry(transept,new Vector3(29.6f,0,SolTravelOldZ(121)),23.8f,5.6f,-6f);
 
             for(int side=-1;side<=1;side+=2)
             {
                 SolPilaster(transept,new Vector3(side*7.7f,0,-18.8f),7.3f,.71f,side,false);
                 SolPilaster(transept,new Vector3(side*10.1f,0,13),9f,.89f,-side,true);
                 SolPilaster(transept,new Vector3(side*8.9f,0,42.7f),9.8f,.85f,side,true);
-                SolPilaster(transept,new Vector3(side*12.9f,0,86.2f),8.4f,.77f,side,true);
+                SolPilaster(transept,new Vector3(side*12.9f,0,SolTravelOldZ(86.2f)),8.4f,.77f,side,true);
                 SolRuinSkirt(transept,new Vector3(side*9.5f,0,-11),7.4f,3.2f,side*77);
                 SolRuinSkirt(transept,new Vector3(side*13.2f,0,41),9.1f,4.9f,side*69);
-                SolRuinSkirt(transept,new Vector3(side*11.5f,0,95),7.4f,3.1f,side*39);
+                SolRuinSkirt(transept,new Vector3(side*11.5f,0,SolTravelOldZ(95)),7.4f,3.1f,side*39);
                 SolHangingBanner(transept,new Vector3(side*6.85f,6.08f,-18.8f),3.05f,1.22f,-side);
                 SolHangingBanner(transept,new Vector3(side*8.05f,7.65f,42.7f),3.85f,1.5f,-side);
                 SolCandleReliquary(transept,new Vector3(side*4.9f,0,side<0?-20.3f:-17.5f),side);
                 SolCandleReliquary(transept,new Vector3(side*6.98f,0,side<0?29.7f:34.8f),-side);
-                SolCandleReliquary(transept,new Vector3(side*8.15f,0,73.9f),side);
+                SolCandleReliquary(transept,new Vector3(side*8.15f,0,SolTravelOldZ(73.9f)),side);
                 for(int q=0;q<47;q++)
                 {
                     float z=SolR(-32,121),x=side*SolR(4.51f,15.3f);
                     if (SolWidowClear(x,z,14) || Mathf.Abs(z-17)<7.5f || Mathf.Abs(z-88)<8 || (side>0 && z>95 && z<118)) continue;
+                    z=SolTravelOldZ(z);
                     var p=new Vector3(x,SolHeight(x,z),z);
                     float r=SolR(.21f,1.00f);
                     SolAddSprite(p+Vector3.up*.014f,r*2.18f,r*SolR(.69f,1.17f),q%6==0?15:9);
@@ -652,7 +676,7 @@ namespace Aeloria
             // Hanging moss silhouette cards on visible abbey and Ashward gate faces, plus brush below.
             SolAddSprite(new Vector3(-15.5f,4.4f,25.7f),7.8f,8.3f,6,false);
             SolAddSprite(new Vector3(18.35f,5.2f,34.63f),8.35f,9.2f,6,false);
-            SolAddSprite(new Vector3(-19.76f,4.5f,64.64f),6.8f,6.7f,6,false);
+            SolAddSprite(new Vector3(-19.76f,4.5f,SolTravelOldZ(64.64f)),6.8f,6.7f,6,false);
             SolAddSprite(new Vector3(-9.7f,.88f,-9.42f),4.9f,4.8f,6,false);
             SolAddSprite(new Vector3(9.8f,.65f,40.77f),4.6f,4.3f,6,false);
             SolRender("Shattered abbey, ragged banners and pilgrim reliquaries",transept);
@@ -779,9 +803,9 @@ namespace Aeloria
                     swarm.Gem(j%3==0 ? 21 : 26,j%3==0 ? 23 : 28,xy,new Vector3(r,r,r*.8f),j);
                 }
                 var o = SolRender("Motes / " + (j+1),swarm);
-                o.position = positions[j];
+                o.position=SolTravelOldPoint(positions[j]);
                 solvathSwarms.Add(o);
-                solvathSwarmBases.Add(positions[j]);
+                solvathSwarmBases.Add(o.position);
             }
         }
     }

@@ -35,3 +35,25 @@ Stay on Solvath for this pass. Veridia, Khar-Vex, and the Drift remain roadmap r
 ## Sumo - 2026-12-17
 
 Vaelen's spoken audio is removed. His encounter lines and surrender scene still use timed text, and combat and ambient sound are unchanged.
+
+## Sumo - 2026-12-17
+
+The Pilgrim Road now runs about 466 m from the core to the Root-Spire, with Cedarfell Bellcourt, Hollowglass Gorge, and Lantern Refuge. Existing northbound saves migrate to their corresponding locations. The High Lantern clearing automatically plays a short, skippable Upper Solvath reveal once after Vaelen's final outcome in each chronicle. It briefly dissolves into a detailed illustration, then returns to standard pixel art. This is a vista, not a new playable city.
+
+## Sumo - 2026-12-17
+
+Upper Solvath's playable approach now shares its reveal palette, with autumn canopy, blue-green fog, layered rooftops, and a more broken, planted lookout ledge. Bracken is found near Lantern Refuge; take his reins with Interact and mount nearby or use the configurable horse key (H by default). Ownership, parking, and safe mounted saves stay in each chronicle. The approximately 19-second reveal uses a fine-pixel treatment on the detailed art, with a mounted version when you arrive on horseback and an original felt-piano and strings cue.
+
+## Sumo - 2026-12-17
+
+Removed the automatic High Lantern cinematic; players stay in control at the overlook. Vaelen now has a lantern-bearing pilgrim silhouette, staff thrust and traveling ember steps, and purposeful escort, watch and interception behavior when Bound. Hostile attacks use motion and open marks rather than warning circles. A parry plays a dedicated steel ring and opens one short aimed riposte against the attacker.
+
+## Sumo - 2026-12-17
+
+Finished the route pass with a roughly 287 m peaceful descent from High Lantern through Reedwater and across Lantern Arches to the outer River Gate court. The river and waterfall have original positional ambience. Bracken was redrawn with natural proportions and distinct walk/trot cels; nothing was purchased or imported. Unity verified travel on foot and horseback, return riding, old saves and the physical inner gate. The city interior is future work.
+
+## Sumo - 2026-12-17
+
+Solvath lower wards and Charterlight Academy are now playable. Use Interact at the inner River Gate or the Ashward coach. The wards have 56 walking residents, three family pairs, smith and mage interactions, shops, and an optional academy with a headmaster and three classes. The practice desk teaches Cinder Dart, Bark Ward, and Mend Thread. T cycles and G casts by default; if those keys are already bound, migration preserves your controls and uses free alternatives. Academy and magic progress stay within their chronicle.
+
+The new west route runs about 585 m through Hollowbark Abbey and Alder Mere, with a 179 m overlook trail. River Gate has weathered Gothic masonry. Vaelen stays slightly taller than the player, switches from a broadblade for melee to his staff for magic, and still yields through text. The title picker now includes twelve original recordings, with six new pieces on the second page. No marketplace assets, preview files, or test saves are included. Veridia remains out of this update.

@@ -91,8 +91,10 @@ Shader "Aeloria/WeatheredWorld"
       lamp+=PlaceLamp(w,float3(0,1.45,0),5.1);
       lamp+=PlaceLamp(w,float3(-4.9,1.7,-20.3),5.4)+PlaceLamp(w,float3(4.9,1.7,-17.5),5.3);
       lamp+=PlaceLamp(w,float3(-5.3,1.5,33),6.3)+PlaceLamp(w,float3(5.3,1.5,33),6.3);
-      lamp+=PlaceLamp(w,float3(-8.0,1.65,74.6),6.4)+PlaceLamp(w,float3(9.3,1.4,85.1),4.2);
-      lamp+=PlaceLamp(w,float3(0,2.7,106.6),8.3)+PlaceLamp(w,float3(20,1.2,108),6.2);
+      lamp+=PlaceLamp(w,float3(-8.0,1.65,386.6),6.4)+PlaceLamp(w,float3(9.3,1.4,397.1),4.2);
+      lamp+=PlaceLamp(w,float3(0,2.7,418.6),8.3)+PlaceLamp(w,float3(20,1.2,420),6.2);
+      lamp+=PlaceLamp(w,float3(-28,1.05,315),8.6)+PlaceLamp(w,float3(24,1.8,248),7.8);
+      lamp+=PlaceLamp(w,float3(-35,1.2,118),6.4)+PlaceLamp(w,float3(22,1.3,197),6.1);
       float level=floor(saturate(lamp+.056*seed)*13.0+.5)/13.0;
       if (_Surface < 2.5 || _Surface > 3.5) {
         pigment+=float3(.33,.118,.019)*level*(.47+.42*tooth+.11*wear);
@@ -102,9 +104,58 @@ Shader "Aeloria/WeatheredWorld"
       float veneer=step(.6,wear)*step(.25,n.z)*mural;
       pigment+=cool*veneer*.33;
       // Deep ink drawings still get a visible far layer of rose/lavender haze.
-      float fog=smoothstep(29,150,dist);
+      float upper=smoothstep(284,353,w.z);
+      if(upper>.002 && (_Surface<2.5 || _Surface>3.5)){
+         // The Pilgrim Road comes out of violet twilight into an amber break in the clouds.
+         float2 ground=(floor(w.xz*12)+.5)/12;
+         float canopy=Noise(ground*.21+float2(3.4,11.2))*.62+Noise(ground*.77)*.26+Noise(ground*3.72)*.12;
+         float light=smoothstep(.31,.68,canopy);
+         float3 norm=normalize(i.normal);
+         float rake=max(0,dot(norm,normalize(float3(-.57,.49,.65))));
+         float ledge=smoothstep(.36,.84,n.y);
+         float glint=(.20+.80*light)*(.30+.70*max(rake,ledge*.61));
+         float close=1-smoothstep(112,182,dist);
+         float calcite=step(.54,tooth)*step(.60,chip);
+         float floorColor=smoothstep(.39,.61,large*.61+chip*.39);
+         float leafPatch=smoothstep(.50,.73,Noise(ground*.49+float2(15.3,79.1))*.72+wear*.28);
+         float leaf=step(.74,seed)*leafPatch*ledge;
+         float3 daylight=pigment*float3(1.19,1.03,.73)+float3(.014,.023,.022);
+         if(_Surface<.5||_Surface>3.5){
+            daylight+=float3(.21,.118,.053)*glint*(.50+.50*floorColor+calcite*.23)*close;
+            daylight=lerp(daylight,daylight*.56+float3(.020,.039,.030),leafPatch*.51*(1-light*.48)*ledge);
+            daylight+=float3(.101,.045,.014)*leaf*(.41+.59*light);
+            daylight+=float3(.020,.028,.027)*wet*.57;
+         }else if(_Surface<1.5){
+            daylight+=float3(.143,.083,.036)*glint*(.67+chip*.33);
+         }else{
+            daylight=lerp(daylight,float3(.050,.115,.136),.41);
+            float spec=step(.63,Noise(ground*float2(.78,2.86)))*floorColor;
+            daylight+=float3(.31,.21,.088)*spec*light;
+         }
+         pigment=lerp(pigment,daylight,upper);
+      }
+      float valley=smoothstep(456,485,w.z);
+      if(_Surface>4.5 && _Surface<6.5) {
+         float2 steps=floor(w.xz*11+.5)/11;
+         if(_Surface<5.5) {
+            float wave=Noise(float2(steps.x*.24+_Time.y*.21,steps.y*4.3));
+            float edge=step(.66,wave)*step(.26,Noise(steps*float2(.4,1.41)));
+            float light=Noise(steps*float2(.145,.73))*smoothstep(.34,.58,n.y);
+            pigment=base*(.49+.48*light)+float3(.048,.057,.064)*(edge*.38+wave*.50);
+            pigment+=float3(.141,.099,.037)*step(.69,Noise(steps*float2(.053,.44)))*edge;
+         }else {
+            float tick=floor(_Time.y*8)*.12;
+            float down=Noise(float2(floor(w.x*9)*.36,floor((w.y+tick*2.7)*8)*.09));
+            pigment=base*(.46+.51*floor(down*5)/5)+step(.67,down)*float3(.050,.095,.11);
+         }
+      }
+      float fog=lerp(smoothstep(29,150,dist),smoothstep(36,286,dist),valley);
       float fogBand=.55+.45*Noise(w.xz*.016+3);
       float3 haze=lerp(float3(.036,.020,.038),float3(.073,.033,.055),fogBand);
+      float3 air=lerp(float3(.047,.104,.128),float3(.122,.167,.171),fogBand);
+      air=lerp(air,float3(.237,.172,.108),.36*smoothstep(.38,.98,dot(normalize(-v),normalize(float3(.45,.1,.89)))));
+      air=lerp(air,lerp(float3(.067,.136,.157),float3(.18,.208,.19),smoothstep(.24,.91,w.y/50)),valley*.78);
+      haze=lerp(haze,air,upper);
       pigment=lerp(pigment,haze,fog*(_Surface>2.5 && _Surface<3.5 ? .61 : .97));
       return half4(max(0,pigment),1);
    }

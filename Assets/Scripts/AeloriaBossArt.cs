@@ -20,7 +20,7 @@ namespace Aeloria
 
         sealed class EchoArtWidow
         {
-            public Transform body, eye, ring;
+            public Transform body, eye;
             public readonly Transform[] knees = new Transform[8];
             public readonly Transform[] femurs = new Transform[8];
             public readonly Transform[] stilts = new Transform[8];
@@ -346,9 +346,6 @@ namespace Aeloria
                 art.talons[i] = EchoArtPiece(root, "Tapered foot", Vector3.zero, Vector3.one, red, true);
                 art.veins[i] = EchoArtPiece(root, "Scarlet edge filament", Vector3.zero, Vector3.one, vein, true);
             }
-            art.ring = EchoArtAttach(root, "Amber ground pulse warning", new Vector3(0, .09f, 0), EchoArtRing(), gold);
-            var ringRenderer = art.ring.GetComponent<MeshRenderer>();
-            ringRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             AnimateThreadwidow(root, 0f, 0f, 0f);
             return root;
         }
@@ -360,7 +357,7 @@ namespace Aeloria
             stride = Mathf.Clamp01(stride);
             cue = Mathf.Clamp01(cue);
             float breathing = Mathf.Sin(t * 2.1f) * .10f;
-            float bodyY = 4f + breathing - cue * .49f;
+            float bodyY = 4f + breathing - cue * .84f;
             art.body.localPosition = new Vector3(Mathf.Sin(t * 3.7f) * stride * .095f, bodyY, 0);
             art.body.localRotation = Quaternion.Euler(cue * 7f, 0f, Mathf.Sin(t * 5.8f) * stride * 2f);
             art.eye.localScale = Vector3.one * (1f + cue * (.26f + .075f * Mathf.Sin(t * 22f)));
@@ -387,9 +384,6 @@ namespace Aeloria
                 EchoArtLink(art.veins[i], Vector3.Lerp(knee, heel, .06f) + offset,
                     Vector3.Lerp(knee, heel, .66f) + offset * .55f, .063f, .069f, true);
             }
-            art.ring.gameObject.SetActive(cue > .02f);
-            float radius = Mathf.Lerp(2.75f, 4.20f, cue);
-            art.ring.localScale = new Vector3(radius, 1, radius);
         }
 
         // Call from campaign teardown after despawning actors. No scene assets are owned here.

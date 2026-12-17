@@ -2,7 +2,7 @@
 
 **Current build:** [v0.1.0](https://github.com/Sumo4767/Aeloria/releases/tag/v0.1.0) is the Ashward Basin preview. The later acts, regions, and endings below are plans, not playable features. Full campaign spoilers follow.
 
-**Current development focus:** Solvath only. The Three Horizons remain on the roadmap.
+**Current development focus:** Solvath only. The Pilgrim Road opens up Cedarfell Bellcourt, Hollowglass Gorge, Lantern Refuge, and the High Lantern Overlook. The north has cool valleys, warm light, weathered shelves, amber trees, and a rideable refuge horse. The clearing is an uninterrupted playable vista. Reedwater terraces, Lamplighter Falls, Lantern Arches, and the outer River Gate court are walkable and rideable. The lower city is an optional social district with working trades, roaming families, and Charterlight Academy. The academy teaches three optional runes separately from the core Tethers. Other Solvath districts and the Three Horizons are future work.
 
 ## The main story
 

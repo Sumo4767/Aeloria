@@ -18,6 +18,9 @@ namespace Aeloria {
     void ResetVaelenPresentation(){
         vaelenWarnedFirst=vaelenWarnedReturn=false;
         vaelenYieldBeat=-1;vaelenTalking=-1;vaelenTalkUntil=0;vaelenSettledUntil=0;
+        ClearVaelenSpecial(rival);
+        vaelenCastLife=0;
+        if(vaelenCastArc)vaelenCastArc.gameObject.SetActive(false);
         if(vaelenAnchorRing)vaelenAnchorRing.gameObject.SetActive(false);
     }
     void ShowVaelenDialogue(int index,Adversary v){
@@ -29,6 +32,7 @@ namespace Aeloria {
         if(screen==Screen.VaelenYield||screen==Screen.Choices||echo.stage!=AeloriaEcho.Stage.AwaitingChoice||v==null||!v.root)return;
         var toward=walker.position-v.root.position;toward.y=0;
         if(toward.sqrMagnitude<.1f)toward=Vector3.back;
+        ClearVaelenSpecial(v);
         toward.Normalize();v.root.rotation=Quaternion.LookRotation(toward);
         vaelenCineSide=toward;vaelenYieldAt=Time.unscaledTime;vaelenYieldBeat=-1;
         SetStoryScreen(Screen.VaelenYield);
@@ -54,11 +58,11 @@ namespace Aeloria {
         float cut=vaelenReadingSeconds[2]+.9f;
         float t=age<cut?Mathf.Clamp01(age/cut):Mathf.Clamp01((age-cut)/(vaelenReadingSeconds[3]+.65f));
         if(age<cut){
-            eye=root+vaelenCineSide*Mathf.Lerp(4.8f,3.9f,t)+right*Mathf.Lerp(-2.8f,-1.74f,t)+Vector3.up*2.23f;
-            look=root+Vector3.up*1.44f;
+            eye=root+vaelenCineSide*Mathf.Lerp(4.8f,3.9f,t)+right*Mathf.Lerp(-2.8f,-1.74f,t)+Vector3.up*2.48f;
+            look=root+Vector3.up*1.89f;
         }else{
-            eye=root+vaelenCineSide*Mathf.Lerp(3.55f,3.0f,t)+right*Mathf.Lerp(1.36f,1.04f,t)+Vector3.up*1.82f;
-            look=root+Vector3.up*1.33f;
+            eye=root+vaelenCineSide*Mathf.Lerp(3.55f,3.0f,t)+right*Mathf.Lerp(1.36f,1.04f,t)+Vector3.up*2.16f;
+            look=root+Vector3.up*2.03f;
         }
     }
     void AelVaelenSpeech(bool cinematic){
@@ -78,7 +82,7 @@ namespace Aeloria {
     }
 
     void SpawnTetheredVaelen(){
-        if(rival==null)rival=MakeAdversary(Vaelen,new Vector3(0,.06f,88),true);
+        if(rival==null)rival=MakeAdversary(Vaelen,SolvathReturnArena,true);
         rival.down=true;rival.ally=false;rival.health=0;vaelenHp=0;
         if(!vaelenAnchorRing)vaelenAnchorRing=MakeRing(transform,"Vaelen / restraint seal");
         vaelenAnchorRing.transform.position=rival.root.position+Vector3.up*.065f;
@@ -103,6 +107,10 @@ namespace Aeloria {
         e.guardGap=Mathf.Max(0,e.guardGap-dt);e.manaGap=Mathf.Max(0,e.manaGap-dt);
         e.recover=Mathf.Max(0,e.recover-dt);
         e.poseRelease=Mathf.Max(0,e.poseRelease-dt);
+        var special=VaelenSpecials(e);
+        special.thrustGap=Mathf.Max(0,special.thrustGap-dt);
+        special.emberGap=Mathf.Max(0,special.emberGap-dt);
+        if(!e.pending&&e.poseRelease<=0)special.pose=VaelenSpecial.None;
         float gait=0;
         bool clear=!Physics.Linecast(e.root.position+Vector3.up*1.18f,walker.position+Vector3.up*.95f,
             Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -110,36 +118,35 @@ namespace Aeloria {
             e.root.rotation=Quaternion.Slerp(e.root.rotation,Quaternion.LookRotation(delta),1-Mathf.Exp(-dt*7));
         if(e.pending){
             e.warm-=dt;
-            if(e.warm<=0){
+            if(special.pose!=VaelenSpecial.None){
+                if(e.warm<=0)CompleteVaelenSpecial(e,clear);
+                else VaelenSpecialWarningTick(e,special);
+            }else if(e.warm<=0){
                 e.pending=false;e.recover=e.manaWind?1.36f:e.returning?.84f:1.05f;
                 e.poseRelease=e.manaWind?.57f:.47f;e.poseReleaseMax=e.poseRelease;
-                if(e.ring)e.ring.gameObject.SetActive(false);
                 if(e.manaWind){
                     e.manaGap=e.returning?5.65f:7.35f;
+                    HideVaelenManaMark(e);
                     VaelenManaRelease(e);
-                    if(clear&&FlatDistance(walker.position,e.manaTarget)<=1.72f)
+                    if(clear&&VaelenManaHitsLockedPoint(e.manaTarget,walker.position))
                         ApplyWalkerHarm(e,e.returning?20:14,false);
                 }else if(clear&&distance<=2.44f&&distance>.01f&&Vector3.Dot(e.root.forward,delta/distance)>.22f)
                     HurtWalker(e,e.returning?21:16);
-            }
+            }else if(e.manaWind)TickVaelenManaMark(e);
         }else if(distance<24&&e.recover<=0&&e.guardLeft<=0&&clear){
             if(distance<3.2f&&attack>0&&e.guardGap<=0&&!e.manaWind){
                 e.guardLeft=.57f;e.guardGap=e.returning?3.8f:4.6f;e.recover=.78f;
             }else if(distance>=3.1f&&distance<10.5f&&e.manaGap<=0){
+                special.pose=VaelenSpecial.None;
                 e.pending=true;e.manaWind=true;e.warm=e.windMax=e.returning?.99f:1.15f;
                 e.manaTarget=walker.position;
-                if(e.ring){
-                    e.ring.transform.position=e.manaTarget+Vector3.up*.075f;
-                    e.ring.transform.localScale=Vector3.one*1.72f;
-                    SetRing(e.ring,new Color(.59f,.40f,1f));e.ring.gameObject.SetActive(true);
-                }
+                ShowVaelenManaMark(e);
+            }else if(TryBeginVaelenSpecial(e,distance,delta)){
+                // Position and direction stay locked through the entire warning.
             }else if(distance<2.36f){
+                special.pose=VaelenSpecial.None;
                 e.pending=true;e.manaWind=false;e.warm=e.windMax=e.returning?.59f:.77f;
-                if(e.ring){
-                    e.ring.transform.localPosition=Vector3.zero;
-                    e.ring.transform.localScale=Vector3.one*2.44f;
-                    SetRing(e.ring,ember);e.ring.gameObject.SetActive(true);
-                }
+                // Vaelen's planted wind-up and lantern swing are the entire close-range warning.
             }
         }
         if(!e.pending&&e.guardLeft<=0&&e.recover<.31f&&distance>1.86f&&distance<24f&&distance>.1f){
@@ -158,8 +165,8 @@ namespace Aeloria {
     LineRenderer vaelenCastArc;
     float vaelenCastLife;
     void VaelenManaRelease(Adversary e){
-        // This impact lands where the warning ring was drawn, not where the player now stands.
-        if(e.ring){
+        // This impact lands where the warning cross was drawn, not where the player now stands.
+        if(e.root){
             if(!vaelenCastArc){
                 vaelenCastArc=MakeRing(transform,"Vaelen / released mana");
                 vaelenCastArc.positionCount=9;vaelenCastArc.loop=false;vaelenCastArc.useWorldSpace=true;
@@ -178,6 +185,7 @@ namespace Aeloria {
         AeloriaCastSound(3);
     }
     void TickVaelenEffects(float dt){
+        TickVaelenEmberEffects(dt);
         if(vaelenCastLife<=0||!vaelenCastArc)return;
         vaelenCastLife=Mathf.Max(0,vaelenCastLife-dt);
         SetRing(vaelenCastArc,new Color(.73f,.62f,1,vaelenCastLife/.19f));

@@ -15,7 +15,8 @@ namespace Aeloria
         AudioClip[,] aelBootClips;
         AudioClip[] aelMenuClips,aelCastClips,aelCoreClips;
         AudioClip[] aelMenuTracks;
-        readonly bool[] aelMenuFailed=new bool[6];
+        readonly bool[] aelMenuFailed=new bool[aelTrackNames.Length];
+        bool aelAmbienceAttempted,aelWorldAttempted,aelOuterAttempted;
         int aelRequestedTrack,aelActiveTrack;
         Coroutine aelBedLoad;
         int aelFoot;
@@ -70,41 +71,32 @@ namespace Aeloria
             c.SetData(pcm,0);aelSoundAssets.Add(c);return c;
         }
 
+        const int AelNoCue=-1,AelWorldCue=-2,AelOutskirtsCue=-3,AelWindHearth=-4;
+
+        bool AelIsWaitingForTrack(int track)=>track>=0&&aelMenuTracks!=null&&track<aelMenuTracks.Length&&
+            !aelMenuFailed[track]&&!aelMenuTracks[track];
+
+        int AelNextAudioJob()
+        {
+            if(AelIsWaitingForTrack(aelRequestedTrack))return aelRequestedTrack;
+            if(!aelAmbienceAttempted)return AelWindHearth;
+            if(AelIsWaitingForTrack(0))return 0;
+            if(!aelWorldAttempted)return AelWorldCue;
+            for(int i=1;i<AelClassicTrackCount;i++)if(AelIsWaitingForTrack(i))return i;
+            return !aelOuterAttempted?AelOutskirtsCue:AelNoCue;
+        }
+
         IEnumerator AelFinishBeds()
         {
-            // Start with the loved title theme (or the remembered selection), then
-            // prepare other entries one at a time, with only one raw PCM buffer in flight.
-            int first=aelRequestedTrack;
-            int[] order={first,0,6,1,2,3,4,5,7};
-            var done=new bool[8];
-            foreach(int track in order)
+            // Only one raw buffer in flight. A new menu choice gets priority over
+            // the existing background warm-up, but never blocks the editor/game thread.
+            while(aelSoundRoot)
             {
-                if(done[track])continue;
-                done[track]=true;
-                int motif=track==6?4:track==7?7:track>=4?track+1:track;
-                var job=Task.Run(()=>AelComposeMenuScore(motif));
-                while(!job.IsCompleted)yield return null;
-                if(!aelSoundRoot)yield break;
-                if(job.IsFaulted||job.IsCanceled)
+                int slot=AelNextAudioJob();
+                if(slot==AelNoCue)break;
+                if(slot==AelWindHearth)
                 {
-                    if(track<aelMenuFailed.Length)aelMenuFailed[track]=true;
-                    Debug.LogWarning("Aeloria music track "+track+" could not be prepared: "+job.Exception?.GetBaseException().Message);
-                    continue;
-                }
-                var pcm=job.Result;
-                if(track==6)AelStartLoop(aelExploreVoice,"Paths Through Ash / original score",pcm,2);
-                else if(track==7)AelStartLoop(aelOuterVoice,"Beyond the Last Lantern / original score",pcm,2);
-                else
-                {
-                    aelMenuTracks[track]=AelClip(aelTrackNames[track]+" / original score",pcm,2);
-                    if(!aelTitleVoice.clip&&aelMenuFailed[aelRequestedTrack])aelRequestedTrack=track;
-                    TryApplyAeloriaMenuTrack();
-                }
-                // Do not retain the worker's uncompressed source after transfer.
-                pcm=null;job=null;
-                yield return null;
-                if(track==first)
-                {
+                    aelAmbienceAttempted=true;
                     var ambience=Task.Run(()=>(wind:AelAmbient(false),fire:AelAmbient(true)));
                     while(!ambience.IsCompleted)yield return null;
                     if(!aelSoundRoot)yield break;
@@ -113,22 +105,78 @@ namespace Aeloria
                         AelStartLoop(aelWindVoice,"Basin wind and distant runoff",ambience.Result.wind,2);
                         AelStartLoop(aelFireVoice,"Ashward shrine / quiet hearth",ambience.Result.fire,1);
                     }
-                    else if(ambience.IsFaulted) Debug.LogWarning("Aeloria ambience could not be prepared: "+ambience.Exception?.GetBaseException().Message);
-                    ambience=null;
+                    else if(ambience.IsFaulted)
+                        Debug.LogWarning("Aeloria ambience could not be prepared: "+ambience.Exception?.GetBaseException().Message);
+                    ambience=null;yield return null;continue;
                 }
+
+                if(slot==AelWorldCue)aelWorldAttempted=true;
+                if(slot==AelOutskirtsCue)aelOuterAttempted=true;
+                int classic=slot==AelWorldCue?4:slot==AelOutskirtsCue?7:slot>=4?slot+1:slot;
+                var job=Task.Run(()=>slot>=AelClassicTrackCount?
+                    AelComposeQuietRecording(slot-AelClassicTrackCount):AelComposeMenuScore(classic));
+                while(!job.IsCompleted)yield return null;
+                if(!aelSoundRoot)yield break;
+                if(job.Status!=TaskStatus.RanToCompletion)
+                {
+                    if(slot>=0)
+                    {
+                        aelMenuFailed[slot]=true;
+                        if(slot==aelRequestedTrack)
+                        {
+                            // Keep the song that is actually playing, or fall back
+                            // to the healthy title theme without overriding a saved preference.
+                            aelRequestedTrack=aelTitleVoice.clip?aelActiveTrack:0;
+                            if(aelMenuFailed[aelRequestedTrack])
+                                for(int i=1;i<AelClassicTrackCount;i++)
+                                    if(!aelMenuFailed[i]){aelRequestedTrack=i;break;}
+                        }
+                    }
+                    Debug.LogWarning("Aeloria audio "+slot+" could not be prepared: "+job.Exception?.GetBaseException().Message);
+                }
+                else
+                {
+                    var pcm=job.Result;
+                    if(slot==AelWorldCue)AelStartLoop(aelExploreVoice,"Paths Through Ash / original score",pcm,2);
+                    else if(slot==AelOutskirtsCue)AelStartLoop(aelOuterVoice,"Beyond the Last Lantern / original score",pcm,2);
+                    else if(slot<AelClassicTrackCount||slot==aelRequestedTrack)
+                    {
+                        aelMenuTracks[slot]=AelClip(aelTrackNames[slot]+" / original score",pcm,2);
+                        TryApplyAeloriaMenuTrack();
+                    }
+                    // A superseded extra never allocates a native AudioClip.
+                    pcm=null;
+                }
+                job=null;yield return null;
             }
             aelBedLoad=null;
         }
 
+        void DropInactiveQuietRecordings()
+        {
+            if(aelMenuTracks==null)return;
+            for(int i=AelClassicTrackCount;i<aelMenuTracks.Length;i++)
+            {
+                AudioClip clip=aelMenuTracks[i];
+                if(!clip||i==aelRequestedTrack||clip==aelTitleVoice.clip||clip==aelTitleTail.clip)continue;
+                aelMenuTracks[i]=null;aelSoundAssets.Remove(clip);Destroy(clip);
+            }
+        }
+
         void ChooseAeloriaMenuTrack(int track)
         {
-            if(track<0||track>=aelTrackNames.Length||aelMenuFailed[track])return;
-            if(aelRequestedTrack==track&&aelTitleVoice&&aelTitleVoice.clip)return;
+            if(track<0||track>=aelTrackNames.Length||aelMenuFailed[track]||!aelSoundRoot)return;
+            if(aelRequestedTrack==track)
+            {
+                if(AelIsWaitingForTrack(track)&&aelBedLoad==null)aelBedLoad=StartCoroutine(AelFinishBeds());
+                return;
+            }
             aelRequestedTrack=track;
             PlayerPrefs.SetInt(AelMenuTrackPreference,track);
             PlayerPrefs.Save();
             AeloriaMenuSound(false);
             TryApplyAeloriaMenuTrack();
+            if(AelIsWaitingForTrack(track)&&aelBedLoad==null)aelBedLoad=StartCoroutine(AelFinishBeds());
         }
         void TryApplyAeloriaMenuTrack()
         {
@@ -154,6 +202,8 @@ namespace Aeloria
         {
             if(aelBedLoad!=null)StopCoroutine(aelBedLoad);
             aelBedLoad=null;aelMenuTracks=null;
+            aelAmbienceAttempted=aelWorldAttempted=aelOuterAttempted=false;
+            Array.Clear(aelMenuFailed,0,aelMenuFailed.Length);
             if(aelSoundRoot){aelSoundRoot.SetActive(false);Destroy(aelSoundRoot);}
             aelSoundRoot=null;aelSoundHasPosition=false;aelFootTravel=0;
             foreach(var sound in aelSoundAssets)if(sound)Destroy(sound);
@@ -179,6 +229,7 @@ namespace Aeloria
                 aelTitleTail.volume=Mathf.MoveTowards(aelTitleTail.volume,0,delta*1.5f);
                 if(aelTitleTail.volume<=.001f){aelTitleTail.Stop();aelTitleTail.clip=null;}
             }
+            DropInactiveQuietRecordings();
             float explore=(!title&&!intro?(playing?.49f:.19f):0)*aelMusicGain;
             float outer=walker&&aelOuterVoice.clip?Mathf.SmoothStep(0,1,Mathf.InverseLerp(45f,66f,walker.position.z)):0f;
             aelExploreVoice.volume=Mathf.Lerp(aelExploreVoice.volume,explore*(1-outer),fade);

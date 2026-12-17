@@ -6,7 +6,7 @@ namespace Aeloria
 {
     public sealed partial class AeloriaCampaign : MonoBehaviour
     {
-        const int SolTileWidth=64, SolTileHeight=96, SolAtlasWidth=256, SolAtlasHeight=384;
+        const int SolTileWidth=64, SolTileHeight=96, SolAtlasWidth=256, SolAtlasHeight=480;
         struct SolSprite
         {
             public Vector3 at;
@@ -57,7 +57,7 @@ namespace Aeloria
             }
         }
         static Vector2Int SolPixelSize(int i) {
-            if(i<=4) return new Vector2Int(64,96);
+            if(i<=4||i==16||i==17) return new Vector2Int(64,96);
             if(i==5) return new Vector2Int(28,69);
             if(i==6) return new Vector2Int(52,72);
             if(i==7) return new Vector2Int(45,36);
@@ -66,6 +66,7 @@ namespace Aeloria
             if(i<=12) return new Vector2Int(46,51);
             if(i==13) return new Vector2Int(38,76);
             if(i==14) return new Vector2Int(42,46);
+            if(i==18) return new Vector2Int(45,36);
             return new Vector2Int(40,34);
         }
         void SolAddSprite(Vector3 p,float width,float height,int art,bool facesEye=true) {
@@ -74,8 +75,8 @@ namespace Aeloria
         void BuildSolSpriteArt()
         {
             var pixels=new Color32[SolAtlasWidth*SolAtlasHeight];
-            solAtlasUv=new Rect[16];
-            for(int i=0;i<16;i++) {
+            solAtlasUv=new Rect[19];
+            for(int i=0;i<19;i++) {
                 var size=SolPixelSize(i);
                 var canvas=new PixelCanvas(pixels,i,size.x,size.y);
                 solAtlasUv[i]=new Rect((i%4*SolTileWidth+.01f)/SolAtlasWidth,(i/4*SolTileHeight+.01f)/SolAtlasHeight,(size.x-.02f)/SolAtlasWidth,(size.y-.02f)/SolAtlasHeight);
@@ -88,6 +89,8 @@ namespace Aeloria
                 else if(i==9) SolPaintRubble(canvas);
                 else if(i<=12) SolPaintFire(canvas,i-10);
                 else if(i==13) SolPaintBanner(canvas);
+                else if(i==16||i==17) SolPaintCopperBough(canvas,i==17);
+                else if(i==18) SolPaintAmberBrush(canvas);
                 else SolPaintCandles(canvas);
             }
             var atlas=new Texture2D(SolAtlasWidth,SolAtlasHeight,TextureFormat.RGBA32,false,false) {
@@ -206,6 +209,63 @@ namespace Aeloria
             for(int j=0;j<23;j++) c.Ink(rnd.Next(2,62),rnd.Next(16,56),j%5==0?trim:medium);
             c.Line(29,19,33,35,red?0x914756:0x7e8850);
             c.Rect(27,16,3,2,red?0xb9686a:0x8c9a62);
+        }
+        static void SolPaintCopperBough(PixelCanvas c,bool spread)
+        {
+            var rnd=new System.Random(spread?211204:317506);
+            int ink=0x1d2928,bark=0x3b3028,ring=0x64452c,wood=0x83603c;
+            int shade=spread?0x682d26:0x563e28,amber=spread?0x9f5228:0x926530;
+            int lit=spread?0xd98639:0xc48a40,edge=spread?0xeeb25a:0xdba357;
+            int x=spread?36:29;
+            c.Fill(ink,x-13,0,x-6,12,x-7,30,x-4,55,x+1,79,x+4,94,x+10,90,x+7,61,x+1,42,x+6,15,x+18,0,x+10,1,x+5,3,x+1,0,x-5,4);
+            c.Fill(bark,x-10,1,x-4,12,x-4,37,x+2,57,x+5,88,x+8,78,x+4,54,x-1,33,x+3,15,x+6,2,x+1,4,x,1,x-3,5);
+            c.Line(x-5,2,x-1,21,ring,2);c.Line(x-2,23,x+2,56,ring,2);
+            c.Line(x+2,46,x+5,77,wood,1);c.Line(x+6,63,x+7,82,ring,1);
+            c.Line(x+4,8,x+10,4,ring,2);c.Line(x-8,4,x-13,0,wood,1);
+            for(int i=0;i<9;i++){
+                int tip=i<5?3+rnd.Next(26):42+rnd.Next(21);
+                int y=54+rnd.Next(39),at=32+i*4;
+                int elbow=(tip+x)/2,y0=(y+at)/2-2;
+                c.Line(x+1,at,elbow,y0,ink,5);c.Line(elbow,y0,tip,y,ink,3);
+                c.Line(x+3,at+2,elbow,y0+2,bark,2);c.Line(elbow+1,y0+2,tip,y-1,ring);
+                c.Line(elbow,y0,tip+(i%2==0?-3:3),y-7,bark);
+            }
+            for(int i=0;i<46;i++){
+                int t=rnd.Next(1,63),y=rnd.Next(47,95);
+                float cage=1-Mathf.Abs(t-31f)/35f;
+                if(y>77+cage*20||y<51&&rnd.NextDouble()>.35)continue;
+                int w=rnd.Next(3,11),h=rnd.Next(2,8);
+                c.Fill(i%7==0?ink:shade,t-w,y,t-w+2,y+h-1,t-3,y+h,t-4,y+h+2,
+                    t+2,y+h+3,t+3,y+h+1,t+w-1,y+h-1,t+w,y+2,t+w-3,y-2,t+1,y-2,t-1,y-4,t-4,y-3);
+                c.Fill(amber,t-w+2,y+2,t-w+4,y+h-1,t+1,y+h+2,t+w-3,y+h-1,t+w,y+3,t+6,y+1,t+4,y+2,t-4,y);
+                for(int j=0;j<6;j++){
+                    int u=t+rnd.Next(-Mathf.Max(2,w-2),Mathf.Max(2,w-2)),v=y+rnd.Next(2,h+3);
+                    c.Rect(u,v,j%4==0?3:2,j%3==0?2:1,j%5==0?edge:lit);
+                }
+                c.Rect(t-3,y+h+1,3,1,edge);c.Ink(t-4,y+h-1,edge);
+            }
+            for(int i=0;i<24;i++){
+                int yy=rnd.Next(12,70),xx=rnd.Next(3,62);
+                c.Ink(xx,yy,i%4==0?lit:shade);
+            }
+        }
+
+        static void SolPaintAmberBrush(PixelCanvas c)
+        {
+            var r=new System.Random(61765);
+            for(int i=0;i<20;i++){
+                int root=19+r.Next(-10,12),x=r.Next(2,43),y=r.Next(6,33);
+                int edge=i%3==0?0x6a793e:i%2==0?0xb17732:0xb85f32;
+                c.Line(root,0,x,y,0x382e29);
+                for(int j=4;j<y;j+=3){
+                    int t=(int)Mathf.Lerp(root,x,j/(float)y);
+                    int d=(y-j)/8+2;
+                    c.Line(t,j,t+d,j+2,j%3==0?0x83583b:edge);
+                    c.Line(t,j,t-d,j+1,j%2==0?0x5c5940:0x98552f);
+                    c.Ink(t+d-1,j+1,0xdb9b49);
+                }
+                c.Rect(x-1,y,2,1,0xd38f43);
+            }
         }
         static void SolPaintLantern(PixelCanvas c)
         {

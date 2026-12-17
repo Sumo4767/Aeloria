@@ -39,6 +39,7 @@ namespace Aeloria {
                 case Screen.Settings:AelSettings();break;
                 case Screen.Choices:AelChoices();break;
                 case Screen.SpireDecision:AelSpire();break;
+                case Screen.Civic:DrawSolvathCivic();break;
             }
         }finally{GUI.matrix=old;GUI.depth=depth;}
     }
@@ -139,7 +140,6 @@ namespace Aeloria {
     }
     // UI is redrawn at the same logical scale as the menus; only the HUD uses these tiny ink cels.
     Texture2D aelHudGlyphAtlas;
-    float aelHudParryUntil;
     static readonly Color aelHudIce=new(.52f,.70f,.86f);
     static readonly Color aelHudMint=new(.57f,.87f,.73f);
     static readonly Color aelHudEdge=new(.41f,.34f,.37f,.88f);
@@ -323,15 +323,15 @@ namespace Aeloria {
             AelHudPlate(cx-254,y,508,36,aelHudEdge);
             AelLabel(cx-239,y+2,478,32,notice,13,aelGold,true,TextAnchor.MiddleCenter);
         }
-        if(parryFlash>0)aelHudParryUntil=Time.unscaledTime+.40f;
         bool broken=guardBrokenLeft>0;
-        bool parried=Time.unscaledTime<aelHudParryUntil;
+        bool parried=ParryRiposteAvailable;
         if(broken||parried){
             Color accent=broken?aelBlood:aelHudMint;
             AelHudPlate(cx-118,h-94,236,22,accent);
             AelHudGlyph(broken?9:10,cx-108,h-89,12,accent);
-            AelLabel(cx-89,h-94,200,22,broken?"GUARD BROKEN  /  BACK OFF":"PARRY  /  COUNTER NOW",
+            AelLabel(cx-89,h-94,200,22,broken?"GUARD BROKEN  /  BACK OFF":"RIPOSTE  /  STRIKE NOW",
                 10,accent,true,TextAnchor.MiddleCenter);
+            if(parried&&!broken)AelFill(cx-108,h-74,216*Mathf.Clamp01(ParryRiposteStartSeconds/.4592f),1,accent);
         }
     }
     void AelHud(){
@@ -339,6 +339,7 @@ namespace Aeloria {
         AelHudBoss();
         AelHudVitals(22,aelH-111);
         if(stage>0)AelHudTethers();
+        AelHudSchoolMagic();
         AelHudControls();
         AelHudMessages();
     }

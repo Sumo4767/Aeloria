@@ -60,7 +60,19 @@ Shader "Aeloria/TwilightBackdrop" {
       disc=max(disc,matte.a*relevant);
       float2 fleck=floor(u*420);
       float stellar=step(.9975,hash(fleck))*smoothstep(.20,.61,d.y)*(1-disc)*(1-clouds);
-      return half4(sky+stellar*float3(.31,.23,.27),1);
+      float upper=smoothstep(284,353,GetCameraPositionWS().z);
+      float3 sunAxis=normalize(float3(.37,.18,.93));
+      float solar=dot(d,sunAxis);
+      float bloom=pow(saturate(solar),19);
+      float blaze=pow(saturate(solar),96);
+      float3 daylight=lerp(float3(.29,.24,.195),float3(.059,.130,.159),smoothstep(-.02,.56,d.y));
+      daylight+=float3(.56,.278,.084)*bloom+float3(.39,.20,.078)*blaze;
+      float cloud=smoothstep(.57,.77,bankNoise);
+      float topRim=smoothstep(.54,.68,bankNoise)*(1-smoothstep(.69,.78,bankNoise));
+      daylight=lerp(daylight,float3(.090,.132,.157),cloud*.66);
+      daylight+=float3(.59,.271,.094)*topRim*bloom;
+      daylight+=step(.99937,solar)*float3(.66,.46,.25)*(1-.68*cloud);
+      return half4(lerp(sky+stellar*float3(.31,.23,.27),daylight,upper),1);
    }
    ENDHLSL
   }

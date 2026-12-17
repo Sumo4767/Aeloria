@@ -37,6 +37,14 @@ Shader "Aeloria/PixelDressing"
       float glow=smoothstep(.35,.66,max(paint.r,max(paint.g,paint.b)));
       float grade = .90 + (1-smoothstep(.1,3.5,i.world.y))*.10;
       float3 color = lerp(paint.rgb*grade,float3(.046,.024,.052),mist*(.91-.38*glow));
+      float upper=smoothstep(285,353,i.world.z);
+      float3 rays=normalize(float3(-.55,.18,.81));
+      float hit=max(0,dot(normalize(i.world-GetCameraPositionWS()),rays));
+      float gold=smoothstep(.18,.51,paint.r)*smoothstep(.005,.19,paint.r-paint.b);
+      float3 spring=paint.rgb*(.88+.19*hit)*float3(1.09,1.02,.96)+float3(.012,.027,.021);
+      spring+=float3(.11,.044,.009)*gold;
+      float3 air=lerp(float3(.056,.121,.136),float3(.113,.159,.155),hit*.64);
+      color=lerp(color,lerp(spring,air,mist*.87),upper);
       return half4(color,1);
    }
    ENDHLSL
