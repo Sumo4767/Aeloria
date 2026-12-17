@@ -1,0 +1,32 @@
+# Aeloria: Story, goals, and ideas
+
+**Current build:** [v0.1.0](https://github.com/Sumo4767/Aeloria/releases/tag/v0.1.0) is the Ashward Basin preview. The later acts, regions, and endings below are plans, not playable features. Full campaign spoilers follow.
+
+## The main story
+
+Five continents are anchored by five Meridian Spires. A century ago they cracked together, leaving Aeloria in twilight and distorting gravity, weather, and magic. The player becomes a **Tether-Walker**, able to carry and redirect the power escaping from the Spires.
+
+1. **Solvath / the Root-Spire.** Ashward Basin survives around a miniature Spire. The Sundered Choir raids the settlement; the core awakens the Tether-Walker's power. The raid leader, **Vaelen the Ash-Stained**, returns after his first defeat, scarred by the Basin and resistant to what beat him. The Verdant Hollow wants the Spires broken. Let players explore before awakening the core, hear competing views without being forced to pledge allegiance, and choose what to do with Vaelen and the Root-Spire.
+2. **The Three Horizons.** Open three routes in any order. In **Veridia**, the Iron Conclave rules the Crown of Brass and the Iron-Spire. In **Khar-Vex**, nomadic captains cross a glass desert beneath the shattered Prism-Spire; the vaults hold evidence of what the Spires really are. In **The Drift**, pirate crews fight over wind routes, floating islands, and the Gale-Spire. Each route should stand on its own and contribute distinct evidence, rivals, and allies.
+3. **The True Architect.** Reveal that the ancients built the Spires to imprison the **Hollow Sovereign**, which feeds on light, memory, and time. The prison started failing when it woke. Its power is also responsible for rebuilding fallen rivals through the Tether-Walker's energy; the player's escalating rivalries have been feeding it.
+4. **Nyx-Kael / the Zero-Spire.** Reach the frozen volcanic north and the inverted Zero-Spire. Bound allies can return to help, and the Sovereign can bring back up to five of the player's most consequential nemeses. The finale should draw those characters from the player's own history. Planned endings: **New Cage** (rebuild the prison), **Wild Dawn** (break the Spires and accept the fallout), **Pale God** (merge with the Sovereign to remake the world), and **Severed Thread** (share the burden with a former nemesis instead of taking control alone).
+
+## Gameplay goals
+
+- **Explore by choice.** Make the opening skippable, keep mandatory objectives off the exploration HUD, and let players delay or decline the story without blocking side areas, trade, or building.
+- **Build the Echo Hierarchy gradually.** The preview proves the idea with Vaelen's adapted return and a scout promotion. Expand to named rivals who remember how an encounter ended, develop new scars and resistances, and gain or lose rank. Let the player **Execute**, **Fracture**, or **Bind** rivals when appropriate. Keep every rival, allegiance, discovery, and consequence inside its own save slot.
+- **Make the world worth walking through.** Build distinct routes through a large city and its outskirts, with landmarks that show on a readable map. Long-term ideas include at least 15 settlements or cultures across the world, NPCs with individual dialogue and reputations, trade and recruitment, and a revised building system. None of those counts is a promise about the current build.
+- **Keep combat readable and responsive.** Give the knight a distinct sprint, a clear sword wind-up and follow-through, late recovery that keeps input responsive, and separate audio and effects for a swing versus confirmed contact. Expand with optional bosses and varied encounter spaces.
+- **Keep the menus out of the way.** A compact HUD, inventory grid, and visible item previews in crafting are the targets. Keep crafting, building, and movement controls from fighting for the same key. Early inventory/crafting concepts are not part of the current preview.
+
+## Art and sound goals
+
+- Use original **2D pixel art** for the player, scenery, and distant layers. Use **3D selectively** for traversable terrain, stairs, structures, collision, and depth.
+- Aim for monumental Gothic silhouettes: dark stone against a rose moon, mossy cloisters in cool blue light, and wet indigo ruins lit by small pools of amber. Use contrast to reveal paths and silhouettes rather than making everything uniformly dark.
+- Boss ideas for later include a winged knight, a walking fortress, and a many-eyed monument. The Threadwidow is already an optional encounter in Ashward Basin.
+- Keep the soundtrack melodic and smooth, with piano, chapel organ, and legato strings. The first theme, **Ashward Overture**, is the default on a fresh start. The title has a bottom-right song picker.
+- Use reference images as inspiration for mood, silhouettes, and composition. Do not add the reference files or store assets to the public repository.
+
+## Where to start
+
+Open the Unity scene in the [README](README.md). Use [info.md](info.md) for the first-read repo summary and collaborator updates. If the preview and this document differ, describe the difference instead of assuming a planned feature exists.

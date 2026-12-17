@@ -15,3 +15,7 @@ This is a report, not permission to pull, stage, commit, push, or discard someon
 ## Sumo — 2026-12-17
 
 Aeloria v0.1.0 is the first public Windows preview and contains the playable Ashward Basin chapter. The menu songs keep their original melodies and now use piano, chapel organ, and legato strings. The revised score passed Unity checks for track switching and looping. The [release page](https://github.com/Sumo4767/Aeloria/releases/tag/v0.1.0) has the Windows build.
+
+## Sumo — 2026-12-17
+
+Added [ideas.md](ideas.md) as the starting point for the campaign, creative goals, and future ideas. It separates what is playable in the Ashward Basin preview from the planned campaign. AGENTS.md now points new sessions to both shared files.
