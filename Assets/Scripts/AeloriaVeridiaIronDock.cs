@@ -382,7 +382,12 @@ namespace Aeloria {
         for(int i=0;i<12;i++){
             float a=Mathf.Lerp(-1.05f,1.05f,i/12f);
             float c=Mathf.Lerp(-1.05f,1.05f,(i+1)/12f);
-            Vector3 At(float t,float y)=>new(165f*Mathf.Sin(t),y,27+111f*Mathf.Cos(t));
+            Vector3 At(float t,float y){
+                // The east half bends behind the actual Foundry Ring so no veil
+                // intersects a room as the camera moves. Keep the west sky intact.
+                float beyond=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.89f,t));
+                return new(165f*Mathf.Sin(t)+38f*beyond,y,27+111f*Mathf.Cos(t)+40f*beyond);
+            }
             b.Quad(ViSmog,At(a,-25),At(c,-25),At(c,101),At(a,101));
         }
         VeridiaRender("Cinder veil / distant amber smog behind the Apex",b);

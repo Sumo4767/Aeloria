@@ -12,6 +12,7 @@ namespace Aeloria
         static readonly Vector3 ringRecordAt = new(85.7f, ringY, 104.7f);
         const float ringGateRise = 3.9f, ringUpperY = 15.7f;
         Transform ringGate, ringGaugeNeedle;
+        Material foundryLetterInk;
         bool foundryRingBuilt, foundryFeedBypassed;
 
         // The bounds describe the actual lower platform, not the distant silhouette.
@@ -118,8 +119,8 @@ namespace Aeloria
                 VeridiaYardLight(b, at + new Vector3(-.74f, 0, side * .48f), 2.65f);
             }
             b.Box(ViCopper, ringGateAt + Vector3.up * 4.91f, new(.72f,.40f,7.15f), Quaternion.identity);
-            VeridiaSign("FOUNDRY RING ↑", new Vector3(36.2f,2.45f,39.55f), -90, .082f);
-            VeridiaSign("SHIFT AUTHORIZATION", ringGateAt + new Vector3(-.45f,4.29f,0), -90, .065f);
+            FoundrySign("FOUNDRY RING ↑", new Vector3(36.2f,2.45f,39.55f), 90, .082f);
+            FoundrySign("SHIFT AUTHORIZATION", ringGateAt + new Vector3(-.45f,4.29f,0), 90, .065f);
             VeridiaRender("Foundry Ring / true ramp and inspection hoist", b);
 
             ringGate = new GameObject("Foundry Ring / rising authorization grille").transform;
@@ -245,6 +246,13 @@ namespace Aeloria
                 b.Box(ViIron,at+new Vector3(0,(3.14f+tall)*.5f,z),new(3.18f,tall-3.14f,.53f),Quaternion.identity);
             }
             Front(-hz,true); Front(hz,northDoor);
+            foreach (int side in new[] {-1,1}) foreach (float z in new[] { -hz+.47f, -hz*.41f, hz*.41f, hz-.47f })
+            {
+                var p=at+new Vector3(side*(hx+.287f),tall*.48f,z);
+                b.Box(roofSlope?ViIron:ViCopper,p,new(.29f,tall*.96f,.36f),Quaternion.identity);
+                b.Box(ViSteel,p+Vector3.up*(tall*.43f),new(.40f,.15f,.48f),Quaternion.identity);
+                b.Box(ViRim,p-Vector3.up*(tall*.36f),new(.402f,.32f,.52f),Quaternion.identity);
+            }
             foreach (int wallSide in new[] {-1,1}) for (int j=0;j<3;j++)
             {
                 var p=at + new Vector3(wallSide*(hx+.28f),tall*.61f,(j-1)*longSide*.30f);
@@ -259,9 +267,12 @@ namespace Aeloria
                 b.Quad(ViIron,P(-hx-.44f,tall,-hz-.58f),P(-hx-.44f,tall,hz+.58f),P(0,tall+1.72f,hz+.58f),P(0,tall+1.72f,-hz-.58f));
                 b.Quad(ViSkyIron,P(0,tall+1.72f,-hz-.58f),P(0,tall+1.72f,hz+.58f),P(hx+.44f,tall,hz+.58f),P(hx+.44f,tall,-hz-.58f));
                 b.Box(ViCopper,P(0,tall+1.75f,0),new(.18f,.21f,longSide+1),Quaternion.identity);
+                b.Face(trim,P(-hx,tall,-hz-.02f),P(0,tall+1.71f,-hz-.02f),P(hx,tall,-hz-.02f));
+                b.Face(trim,P(hx,tall,hz+.02f),P(0,tall+1.71f,hz+.02f),P(-hx,tall,hz+.02f));
+                b.Box(ViCopper,P(0,tall+.36f,-hz-.061f),new(3.4f,.096f,.08f),Quaternion.identity);
             }
             else b.Box(ViIron,at+Vector3.up*(tall+.24f),new(wide+.45f,.47f,longSide+.58f),Quaternion.identity);
-            VeridiaSign(label, at+new Vector3(0,3.51f,-hz-.35f),0,.069f);
+            FoundrySign(label, at+new Vector3(0,3.51f,-hz-.35f),0,.069f);
         }
 
         void BuildFoundryGaugeCourt()
@@ -286,7 +297,7 @@ namespace Aeloria
             ringGaugeNeedle.SetParent(veridiaIronDockRoot,false);
             ringGaugeNeedle.localPosition=p0+new Vector3(0,1.62f,-.632f);
             ActorPiece(ringGaugeNeedle,PrimitiveType.Cube,new(0,.12f,0),new(.04f,.28f,.026f),new Color(.81f,.44f,.17f));
-            VeridiaSign("RELIEF  /  MANUAL",p0+new Vector3(0,2.37f,-.67f),0,.054f);
+            FoundrySign("RELIEF  /  MANUAL",p0+new Vector3(0,2.37f,-.67f),0,.054f);
             foreach(float z in new[]{42f,78.6f})
             {
                 VeridiaYardLight(b,new Vector3(101.7f,ringY,z),3.52f);
@@ -319,14 +330,14 @@ namespace Aeloria
             b.Box(ViRim,table+Vector3.up*.117f,new(.55f,.046f,.48f),Quaternion.Euler(0,12,0));
             b.Box(ViCopper,table+new Vector3(.61f,.30f,.13f),new(.23f,.41f,.22f),Quaternion.identity);
             b.Box(ViAmber,table+new Vector3(.61f,.33f,-.001f),new(.14f,.22f,.085f),Quaternion.identity);
-            VeridiaSign("SHIFT ROSTER",table+new Vector3(0,1.4f,-.63f),0,.044f);
+            FoundrySign("SHIFT ROSTER",table+new Vector3(0,1.4f,-.63f),0,.044f);
             foreach(float x in new[]{74,98,123})VeridiaYardLight(b,new Vector3(x,ringY,93.7f),3.42f);
             var vat = new Vector3(112.8f,ringY,87.2f);
             b.Tube(ViIron,ViCopper,vat,vat+Vector3.up*3.27f,3.1f,2.71f,12);
             b.Tube(ViCopper,ViAmber,vat+Vector3.up*3.08f,vat+Vector3.up*3.29f,2.76f,2.73f,12);
             b.Tube(ViIron,ViVerdigris,vat+Vector3.up*3.29f,vat+Vector3.up*5.42f,.44f,.36f,8);
             VeridiaCollider("Visible condensate vat",vat+Vector3.up*1.58f,new(5.43f,3.14f,5.43f));
-            VeridiaSign("SHIFT ROW  ·  NIGHT BUNKS / TOOLS",new(98.4f,ringY+2.52f,96.1f),0,.078f);
+            FoundrySign("SHIFT ROW  ·  NIGHT BUNKS / TOOLS",new(98.4f,ringY+2.52f,96.1f),0,.078f);
             VeridiaRender("Foundry Ring / two entered workshops and condenser lanes",b);
         }
 
@@ -349,8 +360,45 @@ namespace Aeloria
                 VeridiaPier(b,footAt,ringUpperY-ringY-.32f,.33f);
                 VeridiaYardLight(b,new Vector3(x,ringUpperY,80.35f),2.50f);
             }
-            VeridiaSign("MAINTENANCE VISTA  ↑",foot+new Vector3(-2.95f,2.25f,2.1f),180,.061f);
+            FoundrySign("MAINTENANCE VISTA  ↑",foot+new Vector3(-2.95f,2.25f,2.1f),180,.061f);
+
+            // From the new side angle, the old mooring silhouettes need their
+            // under-frame, not another playable Apex platform.
+            foreach (int side in new[] {-1,1})
+            {
+                float x=side*(side>0?27:22),z=90+4*side;
+                for (int j=-1;j<=1;j++)
+                {
+                    var p=new Vector3(x+j*7.35f,-14,z);
+                    VeridiaPier(b,p,27.55f,1.43f);
+                    if(j<1)VeridiaTubeBrace(b,p+Vector3.up*7.1f,p+new Vector3(7.35f,26f,0),.36f);
+                }
+                b.Box(ViIron,new Vector3(x,-5.6f,z),new(19f,.77f,3.5f),Quaternion.identity);
+            }
             VeridiaRender("Foundry Ring / walkable service ramp and raised vista",b);
+        }
+
+
+        void FoundrySign(string text, Vector3 at, float face, float size)
+        {
+            var shader = Resources.Load<Shader>("AeloriaFoundryLettering");
+            if (!shader || !shader.isSupported) return;
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (!font) return;
+            var sign = new GameObject("Foundry lettering / " + text).transform;
+            sign.SetParent(veridiaIronDockRoot,false);sign.localPosition=at;sign.localRotation=Quaternion.Euler(0,face,0);
+            var glyph=sign.gameObject.AddComponent<TextMesh>();
+            glyph.font=font;glyph.text=text;glyph.characterSize=size;glyph.fontSize=43;
+            glyph.anchor=TextAnchor.MiddleCenter;glyph.alignment=TextAlignment.Center;glyph.fontStyle=FontStyle.Bold;
+            glyph.color=new Color(.95f,.72f,.46f);
+            font.RequestCharactersInTexture(text,43,FontStyle.Bold);
+            if(!foundryLetterInk)
+            {
+                foundryLetterInk=new Material(shader){name="Foundry / depth-tested painted letters"};
+                solvathResources.Add(foundryLetterInk);
+            }
+            foundryLetterInk.SetTexture("_MainTex",font.material.mainTexture);
+            sign.GetComponent<MeshRenderer>().sharedMaterial=foundryLetterInk;
         }
 
         void TickFoundryRing(float dt)
