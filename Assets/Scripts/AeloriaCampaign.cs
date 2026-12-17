@@ -414,7 +414,7 @@ namespace Aeloria {
         if(e.type==Vaelen){
             vaelenHp=e.health;
             if(magic==AeloriaEcho.Magic.Unmarked&&guardFactor>=1&&strength>0&&e.root)
-                BossBlood(e.root.position+Vector3.up*1.18f,e.root.position-walker.position,false,e.health<=0);
+                BossBlood(e.root.position+Vector3.up*1.36f,e.root.position-walker.position,false,e.health<=0);
         }
         if(factor<1)StoryNote("His scars resist "+magic+". Try "+echo.CounterMagic+".");
         if(e.health>0)return;
@@ -459,7 +459,7 @@ namespace Aeloria {
         if(type==Thread)e.rig=CreateThreadwidow(e.root);
         else{
             e.rig=new GameObject("Armored silhouette").transform;e.rig.SetParent(e.root,false);
-            e.rig.localScale=type==Vaelen?new Vector3(.94f,returned?1.09f:1.055f,.98f):Vector3.one*(1+echo.scoutRank*.10f);
+            e.rig.localScale=type==Vaelen?new Vector3(1.03f,returned?1.29f:1.25f,.99f):Vector3.one*(1+echo.scoutRank*.10f);
             if(type==Vaelen)BuildVaelenPilgrim(e);
             else HumanArt(e.rig,true,type==Scout,out e.arm,out e.forelimb);
         }

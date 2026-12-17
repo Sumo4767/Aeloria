@@ -58,11 +58,11 @@ namespace Aeloria {
         float cut=vaelenReadingSeconds[2]+.9f;
         float t=age<cut?Mathf.Clamp01(age/cut):Mathf.Clamp01((age-cut)/(vaelenReadingSeconds[3]+.65f));
         if(age<cut){
-            eye=root+vaelenCineSide*Mathf.Lerp(4.8f,3.9f,t)+right*Mathf.Lerp(-2.8f,-1.74f,t)+Vector3.up*2.48f;
-            look=root+Vector3.up*1.89f;
+            eye=root+vaelenCineSide*Mathf.Lerp(5.06f,4.13f,t)+right*Mathf.Lerp(-2.8f,-1.74f,t)+Vector3.up*2.67f;
+            look=root+Vector3.up*2.07f;
         }else{
-            eye=root+vaelenCineSide*Mathf.Lerp(3.55f,3.0f,t)+right*Mathf.Lerp(1.36f,1.04f,t)+Vector3.up*2.16f;
-            look=root+Vector3.up*2.03f;
+            eye=root+vaelenCineSide*Mathf.Lerp(3.83f,3.3f,t)+right*Mathf.Lerp(1.36f,1.04f,t)+Vector3.up*2.35f;
+            look=root+Vector3.up*2.23f;
         }
     }
     void AelVaelenSpeech(bool cinematic){

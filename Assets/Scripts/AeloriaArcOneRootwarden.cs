@@ -134,7 +134,10 @@ namespace Aeloria {
         shell.localRotation=Quaternion.Euler(0,180,0);
         wardBoss=new Adversary{root=shell,type=ArcOneRootwardenType,health=RootwardenMaxHp,max=RootwardenMaxHp};
         widow=wardBoss;
-        BuildWardRelicRig(shell);
+        // The material-form rig is bigger; wardFrom, movement, spell origins and playable reach still use the unscaled shell.
+        var monument=WardPivot(shell,"Rootwarden / enlarged material form",Vector3.zero);
+        monument.localScale=new Vector3(1.07f,1.17f,1f);
+        BuildWardRelicRig(monument);
     }
 
     void ResetArcOneRootwarden(bool defeated){
