@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
-    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory }
+    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map }
     [Serializable] sealed class StorySave {
         public int stage,rootFate,solvathMapVersion,solvathRest;
         public Vector3 position;
@@ -153,7 +153,10 @@ namespace Aeloria {
         bool playing=next==Screen.Play;
         Cursor.lockState=playing?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!playing;
         heldToRelease=BoundHeld(Binding.Blade,Keyboard.current);
-        if(!playing){attack=0;nearbyText="";soundTravelSpeed=0;CancelBladeFeedback();ResetDefense(false);}
+        if(!playing){
+            nearbyText="";soundTravelSpeed=0;
+            if(next!=Screen.Map){attack=0;CancelBladeFeedback();ResetDefense(false);}
+        }
     }
     void ResumeWorld(){if(screen==Screen.Pause)SetStoryScreen(Screen.Play);}
     void ReturnTitle(){if(sessionStarted&&screen!=Screen.Intro)SaveWorld();sessionStarted=false;SetStoryScreen(Screen.Title);confirmFresh=false;}
@@ -177,7 +180,7 @@ namespace Aeloria {
     void Update(){
         TickAeloriaWorld(Time.unscaledTime);
         var k=Keyboard.current;var m=Mouse.current;SampleBoundInput(k);
-        if(TickDesignerInput(k)||TickAeloriaInventory(k))return;
+        if(TickDesignerInput(k)||TickAeloriaBigMap(k)||TickAeloriaInventory(k))return;
         if(!escapePressed)TickCivicClock(Time.deltaTime);
         TickUpperSolvathLight();TickSolvathCivicLight();TickCivicCrowd(Time.deltaTime);
         if(screen==Screen.Civic){if(escapePressed)CloseCivic();return;}

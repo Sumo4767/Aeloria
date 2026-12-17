@@ -36,9 +36,12 @@ Open **Settings** from the title or pause menu (or press **F10** there) to rebin
 | Y | Cycle to the previous known Solvath rune |
 | G | Cast the selected Solvath rune |
 | I | Inventory, equipment preview, and stats (also in the Pause menu) |
+| M | Open the local chart; M or Esc closes it and resumes exploration |
 | F5 | Save the current chronicle |
 | Esc | Pause; skip the opening when it is playing |
 | M on the title screen | Open or close the soundtrack selector; Page Up and Page Down change collections |
+
+The local chart shows a wider view than the minimap, with roads, water, buildings, and named landmarks. It pauses movement, combat, and the city clock. Indoors, the chart marks the building entrance. Rebind **Local chart** in Settings; an older keymap already using M gets a free alternative shown on the minimap.
 
 Click during recovery or soon after a swing to chain **sweep, backhand, and overhead chop**. The first two can catch multiple enemies; the overhead has more reach and a narrower arc.
 

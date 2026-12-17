@@ -42,6 +42,7 @@ namespace Aeloria {
                 case Screen.Civic:DrawSolvathCivic();break;
                 case Screen.Designer:DrawDesigner();break;
                 case Screen.Inventory:DrawAeloriaInventory();break;
+                case Screen.Map:DrawAeloriaBigMap();break;
             }
         }finally{GUI.matrix=old;GUI.depth=depth;}
     }

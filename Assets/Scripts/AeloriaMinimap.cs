@@ -514,9 +514,10 @@ namespace Aeloria
             AelFill(picture.x+4,y-3,1,4,aelDull);
             AelFill(picture.x+3+distance,y-3,1,4,aelDull);
             AelLabel(picture.x+10+distance,y-8,62,16,bar+" m",10,aelDull);
+            AelLabel(picture.xMax-94,y-8,91,16,"Chart ["+BoundName(Binding.Map)+"]",10,aelGold,true,TextAnchor.MiddleRight);
         }
 
-        void DrawMiniLandmarks(Rect picture,Rect view)
+        void DrawMiniLandmarks(Rect picture,Rect view,int labelLimit=4)
         {
             miniLabels.Clear();
             miniLabels.Add(new Rect(picture.center.x-20,picture.center.y-20,40,40));
@@ -531,7 +532,7 @@ namespace Aeloria
                     (s-picture.center).sqrMagnitude<13*13)continue;
                 AelFill(s.x-3,s.y-3,7,7,new Color(.15f,.13f,.17f,.97f));
                 AelFill(s.x-1,s.y-1,3,3,priority==3?aelGold:aelBone);
-                if(placed>=4)continue;
+                if(placed>=labelLimit)continue;
                 float w=Mathf.Min(picture.width-12,spot.name.Length*5.85f+10);
                 var note=new Rect(Mathf.Clamp(s.x-w*.5f,picture.x+4,picture.xMax-w-4),s.y+6,w,14);
                 if(note.yMax>picture.yMax-3)note.y=s.y-20;
