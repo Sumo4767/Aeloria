@@ -24,7 +24,7 @@ namespace Aeloria {
         Mathf.Abs(p.x-center.x)<x&&Mathf.Abs(p.z-center.z)<z&&p.y>center.y-lower&&p.y<center.y+higher;
     static bool InArcOneRootwarden(Vector3 p)=>MeridianWithin(p,RootwardenFloor,28,30,9,22);
     static bool InArcOneUnderkeep(Vector3 p)=>MeridianWithin(p,UnderkeepFloor,24,26,10,21);
-    static bool InVeridiaApproach(Vector3 p)=>MeridianWithin(p,IronDockFloor,94,100,10,95);
+    static bool InVeridiaApproach(Vector3 p)=>MeridianWithin(p,IronDockFloor,94,100,10,95)||InFoundryRing(p);
     static bool IsMeridianPocket(Vector3 p)=>InArcOneRootwarden(p)||InArcOneUnderkeep(p)||InVeridiaApproach(p);
     static bool NearMeridian(Vector3 p,Vector3 spot,float radius=3.3f)=>Mathf.Abs(p.y-spot.y)<3.4f&&FlatDistance(p,spot)<radius;
     static Vector3 SurfaceMeridian(Vector3 location)=>new(location.x,SolHeight(location.x,location.z)+.08f,location.z);
@@ -34,24 +34,32 @@ namespace Aeloria {
         MeridianOutpostReward=CompleteMeridianOutpost;
         MeridianOutpostResolved=MeridianOutpostWasResolved;
         arcOne.records&=RecordAll;arcOne.brassRoute=Mathf.Clamp(arcOne.brassRoute,0,5);
-        arcOne.brassEvidence&=1;arcOne.outposts&=7;meridianArena=0;
+        arcOne.brassEvidence&=3;arcOne.outposts&=7;meridianArena=0;
         if(arcOne.nightweft){arcOne.threadwidow=true;arcOne.rootwarden=true;}
         if(!ArcOneFinished){arcOne.endingSeen=false;arcOne.veridiaUnlocked=false;arcOne.brassRoute=0;}
         arcOneFlight=false;arcOneFlightTime=arcOneFlightSteer=0;meridianWakeAt=-100;
         HideMeridianAmbushInk();
         if(meridianWreck)meridianWreck.gameObject.SetActive(arcOne.veridiaUnlocked);
+        ResetFoundryRingClue();
     }
     Vector3 MeridianRestore(Vector3 p){
         if(InArcOneRootwarden(p))return stage>=2&&rootFate>0?RootwardenDoor:SurfaceMeridian(Dock);
         if(InArcOneUnderkeep(p))return arcOne.rootwarden?UnderkeepDoor:SurfaceMeridian(Dock);
-        if(InVeridiaApproach(p))return arcOne.veridiaUnlocked?VeridiaArrival:SurfaceMeridian(Dock);
+        if(InVeridiaApproach(p)){
+            if(!arcOne.veridiaUnlocked)return SurfaceMeridian(Dock);
+            if(FoundryRingAdmitted&&TryFoundryRingSurface(p,out var foundry))return foundry;
+            return VeridiaArrival;
+        }
         return p;
     }
     Vector3 MeridianSavePosition(Vector3 p){
         if(arcOneFlight)return SurfaceMeridian(Dock);
         if(InArcOneRootwarden(p))return RootwardenDoor;
         if(InArcOneUnderkeep(p))return UnderkeepDoor;
-        if(InVeridiaApproach(p))return VeridiaArrival;
+        if(InVeridiaApproach(p)){
+            if(FoundryRingAdmitted&&TryFoundryRingSurface(p,out var foundry))return foundry;
+            return VeridiaArrival;
+        }
         return p;
     }
     // Encounters sit beyond ordinary combat and streaming. Build the actual floor
@@ -151,7 +159,7 @@ namespace Aeloria {
         else if(meridianArena==2){
             TickArcOneSpider(dt);
             if(ArcOneSpiderDefeated&&!arcOne.threadwidow)OnArcOneSpiderDefeated();
-        }
+        }else if(meridianArena==3)TickFoundryRing(dt);
     }
     void DrawMeridianBoss(){
         if(meridianArena==1){DrawArcOneRootwardenHud();return;}

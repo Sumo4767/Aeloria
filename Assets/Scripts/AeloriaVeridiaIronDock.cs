@@ -30,6 +30,7 @@ namespace Aeloria {
         BuildVeridiaInspection();
         BuildVeridiaScrappers();
         BuildVeridiaFoundryGalleries();
+        BuildFoundryRing();
         BuildVeridiaApexDocks();
         BuildVeridiaCinderVeil();
     }

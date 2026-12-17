@@ -25,6 +25,12 @@ namespace Aeloria {
         MiniChartAddLandmark("Pump Yard",MiniXZ(BrassLedger),2);
         MiniChartAddLandmark("Marrow",MiniXZ(BrassMarrow),3);
         MiniChartAddFootprint(MiniXZ(BrassMarrow+Vector3.forward*2),new Vector2(12,13),0,2);
+        MiniChartAddOutdoor(FoundryRingBounds,"VERIDIA / FOUNDRY RING",FoundryRingFloor);
+        MiniChartAddRoute(new[]{BrassForeman,BrassSite(25,38),FoundryRingEntry,FoundryRingWorld(64,42),FoundryRingWorld(76,48),FoundryRingPumpHouse},4.2f);
+        MiniChartAddRoute(new[]{FoundryRingWorld(70,57),FoundryRingWorld(75,75),FoundryRingWorld(89,82),FoundryRingShiftRow,FoundryRingWorld(113,118),FoundryRingWorld(131,110),FoundryRingWorld(130,87)},3f);
+        MiniChartAddLandmark("Foundry Hoist",MiniXZ(FoundryRingEntry),2);
+        MiniChartAddLandmark("Gauge Court",MiniXZ(FoundryRingPumpHouse),3);
+        MiniChartAddLandmark("Shift Row",MiniXZ(FoundryRingShiftRow),2);
     }
 
     Material meridianSky,previousMeridianSky;
@@ -201,7 +207,7 @@ namespace Aeloria {
             }
             return true;
         }
-        return false;
+        return TryFoundryRingContext(p,pressed);
     }
     void DrawBrassDialogue(){
         AelDialog(770,451,out float x,out float y);
