@@ -33,7 +33,8 @@ namespace Aeloria {
             switch(screen){
                 case Screen.Title:AelTitle();break;
                 case Screen.Intro:AelIntro();break;
-                case Screen.Play:AelHud();break;
+                case Screen.Play:AelHud();AelVaelenSpeech(false);break;
+                case Screen.VaelenYield:AelVaelenYield();break;
                 case Screen.Pause:AelPause();break;
                 case Screen.Choices:AelChoices();break;
                 case Screen.SpireDecision:AelSpire();break;
@@ -158,6 +159,12 @@ namespace Aeloria {
         AelLabel(35,y+4,204,20,"VITALITY  "+Mathf.CeilToInt(hp)+"     /     TETHER  "+Mathf.FloorToInt(energy),12,aelBone,true);
         AelMeasure(35,y+30,101,hp/100f,aelBlood);AelMeasure(147,y+30,96,energy/100f,aelGold);
         AelLabel(35,y+42,204,15,echo.HasBoundAlly?"Bound ally nearby":"Ashward Basin   /   Act I",10,aelDull);
+        if(guardHeld||guardValue<GuardCapacity-1||guardBrokenLeft>0){
+            float gY=y-32;
+            AelFrame(22,gY,234,27,aelPlate);
+            AelLabel(33,gY+2,76,23,guardBrokenLeft>0?"BROKEN":parryFlash>0?"PARRY":"GUARD",10,aelBone,true);
+            AelMeasure(115,gY+11,128,guardValue/GuardCapacity,guardBrokenLeft>0?aelBlood:aelGold);
+        }
         float mx=(aelW-475)*.5f;
         if(!string.IsNullOrEmpty(nearbyText)){
             AelFrame(mx,y-66,475,45,aelPlate);
@@ -201,10 +208,10 @@ namespace Aeloria {
         if(AelDecisionLine(x+28,y+198,708,"Execute","End this fight without binding the Tether.")){
             ResolveChoice(AeloriaEcho.Choice.Execute);return;
         }
-        if(AelDecisionLine(x+28,y+284,708,"Fracture","Break the present Tether. Leave the next meeting unwritten.")){
-            ResolveChoice(AeloriaEcho.Choice.Fracture);return;
+        if(AelDecisionLine(x+28,y+284,708,"Tether","Restrain him at the Root-Spire. He lives, but he will not join you.")){
+            ResolveChoice(AeloriaEcho.Choice.Tether);return;
         }
-        if(AelDecisionLine(x+28,y+370,708,"Bind","Take a dangerous bond instead of ending it.")){
+        if(AelDecisionLine(x+28,y+370,708,"Bind","Make a pact with him. He follows you and fights at your side.")){
             ResolveChoice(AeloriaEcho.Choice.Bind);
         }
     }

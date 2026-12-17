@@ -11,11 +11,11 @@ namespace Aeloria
         const int AelSoundRate = 24000;
         readonly List<AudioClip> aelSoundAssets = new();
         GameObject aelSoundRoot;
-        AudioSource aelTitleVoice,aelTitleTail,aelExploreVoice,aelWindVoice,aelFireVoice,aelUiVoice,aelTetherVoice,aelBootVoice;
+        AudioSource aelTitleVoice,aelTitleTail,aelExploreVoice,aelOuterVoice,aelWindVoice,aelFireVoice,aelUiVoice,aelTetherVoice,aelBootVoice;
         AudioClip[,] aelBootClips;
         AudioClip[] aelMenuClips,aelCastClips,aelCoreClips;
         AudioClip[] aelMenuTracks;
-        readonly bool[] aelMenuFailed=new bool[4];
+        readonly bool[] aelMenuFailed=new bool[6];
         int aelRequestedTrack,aelActiveTrack;
         Coroutine aelBedLoad;
         int aelFoot;
@@ -34,6 +34,7 @@ namespace Aeloria
             aelTitleVoice=AelVoice("Title music deck A",0,0,182);
             aelTitleTail=AelVoice("Title music deck B",0,0,182);
             aelExploreVoice=AelVoice("Paths Through Ash",0,0,256-79);
+            aelOuterVoice=AelVoice("Beyond the Last Lantern",0,0,256-79);
             aelWindVoice=AelVoice("Basin wind and water",0,0,210);
             aelFireVoice=AelVoice("Shrine fire ring",.75f,0,195);
             aelFireVoice.transform.position=new Vector3(-8.2f,.62f,-5.1f);
@@ -74,23 +75,25 @@ namespace Aeloria
             // Start with the loved title theme (or the remembered selection), then
             // prepare other entries one at a time, with only one raw PCM buffer in flight.
             int first=aelRequestedTrack;
-            int[] order={first,0,4,1,2,3};
-            var done=new bool[5];
+            int[] order={first,0,6,1,2,3,4,5,7};
+            var done=new bool[8];
             foreach(int track in order)
             {
                 if(done[track])continue;
                 done[track]=true;
-                var job=Task.Run(()=>AelComposeMenuScore(track));
+                int motif=track==6?4:track==7?7:track>=4?track+1:track;
+                var job=Task.Run(()=>AelComposeMenuScore(motif));
                 while(!job.IsCompleted)yield return null;
                 if(!aelSoundRoot)yield break;
                 if(job.IsFaulted||job.IsCanceled)
                 {
-                    if(track<4)aelMenuFailed[track]=true;
+                    if(track<aelMenuFailed.Length)aelMenuFailed[track]=true;
                     Debug.LogWarning("Aeloria music track "+track+" could not be prepared: "+job.Exception?.GetBaseException().Message);
                     continue;
                 }
                 var pcm=job.Result;
-                if(track==4)AelStartLoop(aelExploreVoice,"Paths Through Ash / original score",pcm,2);
+                if(track==6)AelStartLoop(aelExploreVoice,"Paths Through Ash / original score",pcm,2);
+                else if(track==7)AelStartLoop(aelOuterVoice,"Beyond the Last Lantern / original score",pcm,2);
                 else
                 {
                     aelMenuTracks[track]=AelClip(aelTrackNames[track]+" / original score",pcm,2);
@@ -176,7 +179,10 @@ namespace Aeloria
                 aelTitleTail.volume=Mathf.MoveTowards(aelTitleTail.volume,0,delta*1.5f);
                 if(aelTitleTail.volume<=.001f){aelTitleTail.Stop();aelTitleTail.clip=null;}
             }
-            aelExploreVoice.volume=Mathf.Lerp(aelExploreVoice.volume,(!title&&!intro?(playing?.49f:.19f):0)*aelMusicGain,fade);
+            float explore=(!title&&!intro?(playing?.49f:.19f):0)*aelMusicGain;
+            float outer=walker&&aelOuterVoice.clip?Mathf.SmoothStep(0,1,Mathf.InverseLerp(45f,66f,walker.position.z)):0f;
+            aelExploreVoice.volume=Mathf.Lerp(aelExploreVoice.volume,explore*(1-outer),fade);
+            aelOuterVoice.volume=Mathf.Lerp(aelOuterVoice.volume,explore*outer,fade);
             aelWindVoice.volume=Mathf.Lerp(aelWindVoice.volume,(title?.26f:intro?.38f:playing?.63f:.28f)*aelEffectsGain,fade);
             aelFireVoice.volume=Mathf.Lerp(aelFireVoice.volume,(playing?.67f:0)*aelEffectsGain,fade);
             if(!walker){aelSoundHasPosition=false;return;}

@@ -15,9 +15,9 @@ namespace Aeloria
         public enum Stage
         {
             FirstEncounter = 0, Adapting = 1, ReturnEncounter = 2, AwaitingChoice = 3,
-            Executed = 4, Fractured = 5, Bound = 6
+            Executed = 4, Fractured = 5, Bound = 6, Tethered = 7
         }
-        public enum Choice { Execute = 0, Fracture = 1, Bind = 2 }
+        public enum Choice { Execute = 0, Fracture = 1, Bind = 2, Tether = 3 }
 
         public const string FirstName = "Vaelen of the Sundered Choir";
         public const int MaxScoutRank = 3;
@@ -59,14 +59,16 @@ namespace Aeloria
                 case Choice.Execute: stage = Stage.Executed; return true;
                 case Choice.Fracture: stage = Stage.Fractured; return true;
                 case Choice.Bind: stage = Stage.Bound; return true;
+                case Choice.Tether: stage = Stage.Tethered; return true;
                 default: return false;
             }
         }
 
         public bool HasBoundAlly { get { return stage == Stage.Bound; } }
+        public bool IsTethered { get { return stage == Stage.Tethered; } }
         public bool IsResolved
         {
-            get { return stage == Stage.Executed || stage == Stage.Fractured || stage == Stage.Bound; }
+            get { return stage == Stage.Executed || stage == Stage.Fractured || stage == Stage.Bound || stage == Stage.Tethered; }
         }
 
         // Returns whether the scout earned a new rank. Count actual deaths, not retries.

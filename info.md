@@ -19,3 +19,7 @@ Aeloria v0.1.0 is the first public Windows preview and contains the playable Ash
 ## Sumo — 2026-12-17
 
 Added [ideas.md](ideas.md) as the starting point for the campaign, creative goals, and future ideas. It separates what is playable in the Ashward Basin preview from the planned campaign. AGENTS.md now points new sessions to both shared files.
+
+## Sumo — 2026-12-17
+
+Current source adds the revised sprint and dash, Ctrl parry/block, and Vaelen's distinct melee and mana combat, with a voiced surrender scene and separate Execute, Tether, and Bind outcomes. Threadwidow is no longer an Ashward encounter and is reserved for later. There are two additional title songs and a new exploration track. These changes are on main, not in the older v0.1.0 Windows download.

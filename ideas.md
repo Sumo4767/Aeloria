@@ -16,14 +16,14 @@ Five continents are anchored by five Meridian Spires. A century ago they cracked
 - **Explore by choice.** Make the opening skippable, keep mandatory objectives off the exploration HUD, and let players delay or decline the story without blocking side areas, trade, or building.
 - **Build the Echo Hierarchy gradually.** The preview proves the idea with Vaelen's adapted return and a scout promotion. Expand to named rivals who remember how an encounter ended, develop new scars and resistances, and gain or lose rank. Let the player **Execute**, **Fracture**, or **Bind** rivals when appropriate. Keep every rival, allegiance, discovery, and consequence inside its own save slot.
 - **Make the world worth walking through.** Build distinct routes through a large city and its outskirts, with landmarks that show on a readable map. Long-term ideas include at least 15 settlements or cultures across the world, NPCs with individual dialogue and reputations, trade and recruitment, and a revised building system. None of those counts is a promise about the current build.
-- **Keep combat readable and responsive.** Give the knight a distinct sprint, a clear sword wind-up and follow-through, late recovery that keeps input responsive, and separate audio and effects for a swing versus confirmed contact. Expand with optional bosses and varied encounter spaces.
+- **Keep combat readable and responsive.** Give the knight a distinct sprint and dash, a clear sword wind-up and follow-through, and separate audio and effects for a swing versus confirmed contact. Tap Ctrl to parry or hold it to block frontal melee; guard can break. Vaelen starts hostile, fights with sword and mana, and yields in a voiced scene before the Execute, Tether, or Bind choice on his return. Expand with optional bosses and varied encounter spaces.
 - **Keep the menus out of the way.** A compact HUD, inventory grid, and visible item previews in crafting are the targets. Keep crafting, building, and movement controls from fighting for the same key. Early inventory/crafting concepts are not part of the current preview.
 
 ## Art and sound goals
 
 - Use original **2D pixel art** for the player, scenery, and distant layers. Use **3D selectively** for traversable terrain, stairs, structures, collision, and depth.
 - Aim for monumental Gothic silhouettes: dark stone against a rose moon, mossy cloisters in cool blue light, and wet indigo ruins lit by small pools of amber. Use contrast to reveal paths and silhouettes rather than making everything uniformly dark.
-- Boss ideas for later include a winged knight, a walking fortress, and a many-eyed monument. The Threadwidow is already an optional encounter in Ashward Basin.
+- Boss ideas for later include a winged knight, a walking fortress, and a many-eyed monument. The Threadwidow is reserved as a major boss for a later region and does not spawn in the current Ashward Basin source. An older Windows preview may still show the earlier encounter.
 - Keep the soundtrack melodic and smooth, with piano, chapel organ, and legato strings. The first theme, **Ashward Overture**, is the default on a fresh start. The title has a bottom-right song picker.
 - Use reference images as inspiration for mood, silhouettes, and composition. Do not add the reference files or store assets to the public repository.
 

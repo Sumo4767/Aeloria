@@ -1,0 +1,3 @@
+Vaelen dialogue: original script, generated offline with Carnegie Mellon University's Flite built-in Kal16 American English voice, then independently pitch-shaped, paced, filtered, level-matched, and padded for the cinema timing. No Microsoft voice, engine, voice-bank data, MBROLA voices, or third-party clips are distributed here.
+
+Flite / Kal16 is licensed under Carnegie Mellon University's permissive license. For upstream rights and acknowledgments: https://github.com/festvox/flite/blob/master/COPYING and https://github.com/festvox/flite/blob/master/lang/cmu_us_kal/cmu_us_kal_diphone.c . Carnegie Mellon University does not sponsor or endorse Aeloria.

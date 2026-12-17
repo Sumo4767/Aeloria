@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
-    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision }
+    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield }
     [Serializable] sealed class StorySave {
         public int stage,rootFate;
         public Vector3 position;
@@ -16,12 +16,14 @@ namespace Aeloria {
     }
     sealed class Adversary {
         public Transform root,rig,arm,forelimb; public LineRenderer ring;
-        public float health,max,hit,warm,recover;
+        public float health,max,hit,warm,recover,guardStagger,guardLeft,guardGap,manaGap,windMax,poseRelease,poseReleaseMax;
+        public bool manaWind;
+        public Vector3 manaTarget;
         public int type;
         public bool returning,down,ally,pending;
     }
     const int Vaelen=0,Scout=1,Thread=2;
-    static readonly Vector3 Home=new(0,.10f,-26), Core=new(0,0,0), RootCourt=new(0,0,106), Dock=new(22,0,106), WidowGrove=new(27,0,68);
+    static readonly Vector3 Home=new(0,.10f,-26), Core=new(0,0,0), RootCourt=new(0,0,106), Dock=new(22,0,106);
     static readonly AeloriaEcho.Magic[] artMagic={AeloriaEcho.Magic.Root,AeloriaEcho.Magic.Ember,AeloriaEcho.Magic.Frost,AeloriaEcho.Magic.Storm};
     static readonly Color ember=new(1,.29f,.14f),rootGlow=new(.36f,.87f,.61f),goldVein=new(1,.67f,.26f),cloakCrimson=new(.43f,.048f,.117f);
     readonly Dictionary<string,Material> aeloriaMaterials=new();
@@ -73,14 +75,14 @@ namespace Aeloria {
         walker.gameObject.layer=2;
         body=walker.gameObject.AddComponent<CharacterController>();body.height=1.82f;body.center=new Vector3(0,.91f,0);body.radius=.31f;body.stepOffset=.28f;
         walkerArt=new GameObject("Traveler silhouette").transform;walkerArt.SetParent(walker,false);
-        BuildAeloriaPlayer(walkerArt);InitBladeFeedback();
+        BuildAeloriaPlayer(walkerArt);InitBladeFeedback();InitDefenseFeedback();
         castGlyph=MakeRing(transform,"Tether cast");
         castGlyph.gameObject.SetActive(false);
         Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
         screen=Screen.Title;UpdateStoryCamera(true);
     }
     void OnDestroy(){
-        DisposeAeloriaSound();DisposeBladeFeedback();DisposeAshwardAtlas();DisposeInkPresentation();DisposeAeloriaUI();DisposeAeloriaPlayerArt();DisposeAeloriaBossArt();DisposeAeloriaWorld();
+        DisposeDefenseFeedback();DisposeAeloriaSound();DisposeBladeFeedback();DisposeAshwardAtlas();DisposeInkPresentation();DisposeAeloriaUI();DisposeAeloriaPlayerArt();DisposeAeloriaBossArt();DisposeAeloriaWorld();
         if(twilightSky){if(RenderSettings.skybox==twilightSky)RenderSettings.skybox=null;Destroy(twilightSky);}
         foreach(var mat in aeloriaMaterials.Values)if(mat)Destroy(mat);
         Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
@@ -103,11 +105,11 @@ namespace Aeloria {
         }else if(HasWorld(selectedSlot)&&!confirmFresh){
             confirmFresh=true;StoryNote("This world has a save. Choose New again to replace it when you save.");return;
         }
-        AeloriaMenuSound(true);confirmFresh=false;ResetAdversaries();
+        AeloriaMenuSound(true);confirmFresh=false;ResetAdversaries();ResetVaelenPresentation();
         stage=Mathf.Clamp(state?.stage??0,0,2);rootFate=Mathf.Clamp(state?.rootFate??0,0,2);
         echo=state?.echo??new AeloriaEcho();threadDown=state?.threadDown??false;
         hp=Mathf.Clamp(state?.hp??100,1,100);energy=Mathf.Clamp(state?.energy??100,0,100);
-        yaw=state?.yaw??0;pitch=13;chosenMagic=0;attack=dodge=blink=0;
+        yaw=state?.yaw??0;pitch=13;chosenMagic=0;attack=dodge=blink=0;ResetDefense(true);
         SetWalker(state!=null?state.position:Home);
         sessionStarted=true;nearbyText="";notice="";
         if(load){SetStoryScreen(Screen.Play);RefreshAdversaries();StoryNote("Solvath remembered this world.");}
@@ -129,7 +131,7 @@ namespace Aeloria {
         bool playing=next==Screen.Play;
         Cursor.lockState=playing?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!playing;
         heldToRelease=Mouse.current?.leftButton.isPressed==true;
-        if(!playing){attack=0;nearbyText="";soundTravelSpeed=0;CancelBladeFeedback();}
+        if(!playing){attack=0;nearbyText="";soundTravelSpeed=0;CancelBladeFeedback();ResetDefense(false);}
     }
     void ResumeWorld(){if(screen==Screen.Pause)SetStoryScreen(Screen.Play);}
     void ReturnTitle(){if(sessionStarted&&screen!=Screen.Intro)SaveWorld();sessionStarted=false;SetStoryScreen(Screen.Title);confirmFresh=false;}
@@ -159,6 +161,10 @@ namespace Aeloria {
             else if(k?.enterKey.wasPressedThisFrame==true)AdvanceIntro();
             return;
         }
+        if(screen==Screen.VaelenYield){
+            TickVaelenYield(k?.escapeKey.wasPressedThisFrame==true||k?.enterKey.wasPressedThisFrame==true||k?.eKey.wasPressedThisFrame==true);
+            return;
+        }
         if(k?.escapeKey.wasPressedThisFrame==true){
             if(screen==Screen.Play)SetStoryScreen(Screen.Pause);else SetStoryScreen(Screen.Play);
             return;
@@ -166,7 +172,7 @@ namespace Aeloria {
         if(screen==Screen.Pause&&k?.f5Key.wasPressedThisFrame==true)SaveWorld();
         if(screen!=Screen.Play||k==null)return;
         float dt=Mathf.Min(.045f,Time.deltaTime);
-        combatClock+=dt;energy=Mathf.Min(100,energy+10*dt);
+        combatClock+=dt;energy=Mathf.Min(100,energy+10*dt);TickDefense(dt);
         if(k.f5Key.wasPressedThisFrame)SaveWorld();
         if(k.digit1Key.wasPressedThisFrame)PickTether(0);if(k.digit2Key.wasPressedThisFrame)PickTether(1);
         if(k.digit3Key.wasPressedThisFrame)PickTether(2);if(k.digit4Key.wasPressedThisFrame)PickTether(3);
@@ -175,17 +181,22 @@ namespace Aeloria {
             if(Cursor.lockState==CursorLockMode.Locked){
                 var delta=m.delta.ReadValue();
                 yaw+=delta.x*.118f; pitch=Mathf.Clamp(pitch-delta.y*.10f,4,58);
-                if(!heldToRelease&&m.leftButton.wasPressedThisFrame)QueueStrike(AeloriaEcho.Magic.Unmarked);
+
             }
         }
-        if(k.qKey.wasPressedThisFrame)QueueStrike(artMagic[chosenMagic]);
-        if(k.rKey.wasPressedThisFrame)QueueStrike(AeloriaEcho.Magic.Ember);
+        bool dashTap=k.spaceKey.wasPressedThisFrame&&dodge<=0&&dashCooldownLeft<=0;
+        SetGuardInput(!dashTap&&k.leftCtrlKey.wasPressedThisFrame,!dashTap&&k.leftCtrlKey.isPressed);
+        if(!dashTap&&!heldToRelease&&Cursor.lockState==CursorLockMode.Locked&&m?.leftButton.wasPressedThisFrame==true)
+            QueueStrike(AeloriaEcho.Magic.Unmarked);
+        if(!dashTap&&k.qKey.wasPressedThisFrame)QueueStrike(artMagic[chosenMagic]);
+        if(!dashTap&&k.rKey.wasPressedThisFrame)QueueStrike(AeloriaEcho.Magic.Ember);
         float animatedSpeed=StepWalker(k,dt);soundTravelSpeed=animatedSpeed;
         RefreshAdversaries();
         TickStrike(dt);
+        if(screen!=Screen.Play)return;
         TickAdversary(rival,dt);TickAdversary(scout,dt);TickAdversary(widow,dt);
         AnimateAeloriaPlayer(dt,animatedSpeed,body.isGrounded);
-        TickBladeFeedback(dt);
+        TickBladeFeedback(dt);TickDefenseVisuals(dt);TickVaelenEffects(dt);
         TickContext(k.eKey.wasPressedThisFrame);
         spellTimer=Mathf.Max(0,spellTimer-dt);
         castGlyph.gameObject.SetActive(spellTimer>0);
@@ -211,6 +222,8 @@ namespace Aeloria {
             eye=new Vector3(-9.6f+drift*1.9f,7.7f+drift*.44f,-34.6f);
             look=new Vector3(4.9f,12.7f,42);
             storyCamera.fieldOfView=55;
+        }else if(screen==Screen.VaelenYield&&rival!=null&&rival.root){
+            GetVaelenYieldCamera(out eye,out look);storyCamera.fieldOfView=42;
         }else if(screen==Screen.Intro){
             int beat=IntroCard;
             if(beat!=introLensBeat){introLensBeat=beat;snap=true;}
@@ -219,14 +232,14 @@ namespace Aeloria {
         }else{
             look=walker.position+Vector3.up*1.48f;
             var dir=Quaternion.Euler(pitch,yaw,0)*Vector3.back;
-            float length=7.0f;
+            float length=7.0f+(dodge>0?.29f*Mathf.Sin(Mathf.PI*(1-dodge/DashDuration)):0);
             if(Physics.SphereCast(look,.21f,dir,out var hit,length,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))length=Mathf.Max(.5f,hit.distance-.24f);
             eye=look+dir*length;storyCamera.fieldOfView=58;
         }
         var t=storyCamera.transform;
         float k=snap?1:1-Mathf.Exp(-Time.unscaledDeltaTime*18);
         t.position=Vector3.Lerp(t.position,eye,k);
-        var aim=look+(screen==Screen.Title||screen==Screen.Intro?Vector3.zero:Vector3.up*.52f);
+        var aim=look+(screen==Screen.Title||screen==Screen.Intro||screen==Screen.VaelenYield?Vector3.zero:Vector3.up*.52f);
         t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(aim-t.position),k);
         if(screen==Screen.Play&&bladeJolt>0)
             t.rotation*=Quaternion.Euler(-.32f*(bladeJolt/.115f)*Mathf.Sin((.115f-bladeJolt)*43f),0,0);
@@ -234,18 +247,33 @@ namespace Aeloria {
     float StepWalker(Keyboard k,float dt){
         var axis=new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),0,(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
         var walk=Quaternion.Euler(0,yaw,0)*axis.normalized;
-        if(k.spaceKey.wasPressedThisFrame&&dodge<=0){
-            CancelBladeForDodge();dodge=.34f;blink=.38f;dashDirection=walk.sqrMagnitude>.01f?walk:Quaternion.Euler(0,yaw,0)*Vector3.forward;
+        if(k.spaceKey.wasPressedThisFrame)BeginTetherDash(walk);
+        bool dashing=dodge>0;
+        bool planted=body.isGrounded;
+        fall=planted?-2f:Mathf.Max(-25,fall-22*dt);
+        Vector3 velocity;
+        if(dashing){
+            float phase=Mathf.Clamp01(1-(dodge-dt*.5f)/DashDuration);
+            velocity=dashDirection*DashSpeed(phase);
+            dodge=Mathf.Max(0,dodge-dt);
+            if(dodge<=0)moveVelocity=Vector3.ClampMagnitude(velocity,2.8f);
+        }else{
+            float pace=guardHeld||guardParryLeft>0?2.07f:attack>0?2.48f:k.leftShiftKey.isPressed?5.45f:4.0f;
+            var desired=walk*pace;
+            float accel=walk.sqrMagnitude<.01f?38f:planted?29f:17f;
+            if(moveVelocity.sqrMagnitude>.15f&&Vector3.Dot(moveVelocity,desired)<-.05f)accel=45f;
+            moveVelocity=Vector3.MoveTowards(moveVelocity,desired,accel*dt);
+            velocity=moveVelocity;
         }
-        dodge=Mathf.Max(0,dodge-dt);blink=Mathf.Max(0,blink-dt);
-        var input=dodge>0?dashDirection:walk;
-        fall=body.isGrounded?-2f:Mathf.Max(-25,fall-22*dt);
-        float tempo=dodge>0?9.5f:(attack>0?2.48f:k.leftShiftKey.isPressed?5.45f:4.0f);
-        body.Move((input*tempo+Vector3.up*fall)*dt);
-        if(input.sqrMagnitude>.01f&&!(attack>0&&pendingMagic==AeloriaEcho.Magic.Unmarked))walkerArt.rotation=Quaternion.Slerp(walkerArt.rotation,Quaternion.LookRotation(input),1-Mathf.Exp(-dt*17));
-        if(walker.position.y<-8f)SetWalker(stage>0?new Vector3(0,.12f,-8):Home);
-        Vector3 animatedVelocity=body.velocity;
-        return input.sqrMagnitude>.01f?new Vector2(animatedVelocity.x,animatedVelocity.z).magnitude:0f;
+        var flags=body.Move((velocity+Vector3.up*fall)*dt);
+        if(dashing&&(flags&CollisionFlags.Sides)!=0){
+            dodge=Mathf.Min(dodge,DashDuration*.22f);moveVelocity=Vector3.zero;
+        }
+        if(!dashing&&!guardHeld&&guardParryLeft<=0&&walk.sqrMagnitude>.01f&&!(attack>0&&pendingMagic==AeloriaEcho.Magic.Unmarked))
+            walkerArt.rotation=Quaternion.Slerp(walkerArt.rotation,Quaternion.LookRotation(walk),1-Mathf.Exp(-dt*14));
+        if(walker.position.y<-8f){ResetDefense(false);SetWalker(stage>0?new Vector3(0,.12f,-8):Home);}
+        Vector3 actual=body.velocity;
+        return new Vector2(actual.x,actual.z).magnitude;
     }
 
     void CancelBladeForDodge(){
@@ -253,7 +281,7 @@ namespace Aeloria {
         attack=0;attacked=true;CancelBladeFeedback();
     }
     bool QueueStrike(AeloriaEcho.Magic magic){
-        if(screen!=Screen.Play||attack>0||dodge>.14f)return false;
+        if(screen!=Screen.Play||attack>0||dodge>0||guardHeld||guardParryLeft>0)return false;
         bool art=magic!=AeloriaEcho.Magic.Unmarked;
         if(art&&(stage<1||energy<19)){
             StoryNote(stage<1?"The miniature Spire is still dormant.":"Not enough Tether energy.");return false;
@@ -297,13 +325,15 @@ namespace Aeloria {
     void HitAdversary(Adversary e,AeloriaEcho.Magic magic,float strength){
         if(e==null||e.down||e.ally)return;
         float factor=e.type==Vaelen&&e.returning?echo.DamageMultiplier(magic):1f;
-        e.health=Mathf.Max(0,e.health-strength*factor);e.hit=.22f;
+        float guardFactor=VaelenGuardFactor(e,magic);
+        e.health=Mathf.Max(0,e.health-strength*factor*guardFactor);e.hit=.22f;
+        if(guardFactor<1)StoryNote("Vaelen caught your blade. Change your angle or use a Tether.");
         if(e.type==Vaelen)vaelenHp=e.health;
         if(factor<1)StoryNote("His scars resist "+magic+". Try "+echo.CounterMagic+".");
         if(e.health>0)return;
         e.down=true;e.pending=false;e.warm=0;SetRing(e.ring,Color.clear);
         if(e.type==Vaelen&&e.returning){
-            echo.TryRecordReturnDefeat();StoryNote("Vaelen yields. Approach and press E to decide his fate.");
+            if(echo.TryRecordReturnDefeat())BeginVaelenYield(e);
         }else if(e.type==Vaelen){
             if(echo.TryRecordFirstDefeat(magic)){stage=2;StoryNote("Vaelen falls into the roots. Find the Root-Spire to the north.");}
             e.root.gameObject.SetActive(false);
@@ -326,11 +356,12 @@ namespace Aeloria {
             rival=MakeAdversary(Vaelen,new Vector3(0,.06f,88),true);
             rival.down=true;rival.health=0;vaelenHp=0;
         }
+        if(echo.IsTethered&&rival==null)SpawnTetheredVaelen();
         if(rival==null&&echo.HasBoundAlly){
             rival=MakeAdversary(Vaelen,walker.position+new Vector3(2,0,-3),true);rival.ally=true;
         }
         if(scout==null)scout=MakeAdversary(Scout,new Vector3(-6,.06f,44));
-        if(widow==null&&!threadDown)widow=MakeAdversary(Thread,WidowGrove);
+        // Threadwidow is reserved for a later region; legacy threadDown is only preserved in existing saves.
     }
     Adversary MakeAdversary(int type,Vector3 location,bool returned=false){
         var holder=new GameObject(type==Vaelen?echo.DisplayName:type==Scout?echo.ScoutName:"The Threadwidow");
@@ -345,16 +376,26 @@ namespace Aeloria {
         }
         e.max=e.health=type==Thread?154:type==Vaelen?returned?154:105:48+echo.scoutRank*19;
         e.ring=MakeRing(e.root,"Telegraph");e.ring.gameObject.SetActive(false);
-        if(type==Vaelen){vaelenHp=e.health;vaelenMax=e.max;}
+        if(type==Vaelen){e.guardGap=1.55f;e.manaGap=returned?1.4f:2.25f;vaelenHp=e.health;vaelenMax=e.max;}
         return e;
     }
     void TickAdversary(Adversary e,float dt){
         if(e==null||!e.root||!e.root.gameObject.activeSelf)return;
         if(e.down){
-            e.rig.localRotation=Quaternion.Slerp(e.rig.localRotation,Quaternion.Euler(24,0,-62),1-Mathf.Exp(-dt*6));return;
+            if(e.type==Vaelen)PoseVaelen(e,0,0,false,false,0);
+            else e.rig.localRotation=Quaternion.Slerp(e.rig.localRotation,Quaternion.Euler(24,0,-62),1-Mathf.Exp(-dt*6));
+            return;
         }
         e.hit=Mathf.Max(0,e.hit-dt);
+        if(e.guardStagger>0){
+            e.guardStagger=Mathf.Max(0,e.guardStagger-dt);
+            e.recover=Mathf.Max(0,e.recover-dt);
+            if(e.type==Vaelen)PoseVaelen(e,0,0,false,false,.20f);
+            else if(e.arm)e.arm.localRotation=Quaternion.Slerp(e.arm.localRotation,Quaternion.Euler(17,0,31),1-Mathf.Exp(-dt*18));
+            return;
+        }
         if(e.ally){TickEchoAlly(e,dt);return;}
+        if(e.type==Vaelen){TickVaelenBattle(e,dt);return;}
         var d=walker.position-e.root.position;d.y=0;float distance=d.magnitude;
         float limit=e.type==Thread?15:e.type==Vaelen?24:14;
         float reach=e.type==Thread?4.35f:e.type==Vaelen?2.46f:1.76f;
@@ -397,15 +438,21 @@ namespace Aeloria {
         var fight=scout!=null&&!scout.down&&scout.root&&Vector3.Distance(scout.root.position,walker.position)<14?scout:null;
         Vector3 target=fight!=null?fight.root.position:walker.position-walkerArt.forward*2.2f+walkerArt.right*1.32f;
         Vector3 delta=target-a.root.position;delta.y=0;
-        if(delta.magnitude>1.8f){a.root.position+=delta.normalized*3.8f*dt;a.root.rotation=Quaternion.LookRotation(delta);}
-        else if(fight!=null&&a.recover<=0){a.recover=.86f;HitAdversary(fight,AeloriaEcho.Magic.Root,16);}
+        if(delta.magnitude>1.8f){a.root.position+=delta.normalized*3.8f*dt;a.root.rotation=Quaternion.LookRotation(delta);PoseVaelen(a,.83f,0,false,false,0);}
+        else if(fight!=null&&a.recover<=0){a.recover=.86f;HitAdversary(fight,AeloriaEcho.Magic.Root,16);PoseVaelen(a,0,0,false,false,.18f);}
+        else PoseVaelen(a,0,0,false,false,fight!=null&&a.recover>.39f?Mathf.Clamp01((.86f-a.recover)/.47f):0);
     }
-    void HurtWalker(Adversary source,float amount){
-        if(screen!=Screen.Play||blink>0)return;
-        hp=Mathf.Max(0,hp-amount);blink=.44f;
+    void HurtWalker(Adversary source,float amount){ApplyWalkerHarm(source,amount,true);}
+    void ApplyWalkerHarm(Adversary source,float amount,bool canGuard){
+        if(screen!=Screen.Play||blink>0||DashInvulnerable)return;
+        bool blocked=false;
+        float damage=canGuard?ResolveGuardStrike(source,amount,out blocked):amount;
+        if(damage<=0)return;
+        hp=Mathf.Max(0,hp-damage);
+        if(!blocked)blink=.44f;
         if(hp>0)return;
-        bool promoted=source.type==Scout&&echo.RecordPlayerDeath();
-        hp=100;energy=100;attack=dodge=0;CancelBladeFeedback();SetWalker(stage>0?new Vector3(0,.08f,-7):Home);
+        bool promoted=source!=null&&source.type==Scout&&echo.RecordPlayerDeath();
+        hp=100;energy=100;attack=dodge=0;CancelBladeFeedback();ResetDefense(true);SetWalker(stage>0?new Vector3(0,.08f,-7):Home);
         ResetAdversaries();RefreshAdversaries();
         StoryNote(promoted?"The Choir promotes your killer. Now: "+echo.ScoutName+".":"The Tether pulled you back to Ashward.");
     }
@@ -422,7 +469,10 @@ namespace Aeloria {
             if(e)Awaken();
         }else if(echo.stage==AeloriaEcho.Stage.AwaitingChoice&&rival!=null&&FlatDistance(p,rival.root.position)<4.9f){
             nearbyText="E   Decide Vaelen's fate";
-            if(e)SetStoryScreen(Screen.Choices);
+            if(e)BeginVaelenYield(rival);
+        }else if(echo.IsTethered&&rival!=null&&FlatDistance(p,rival.root.position)<4.9f){
+            nearbyText="E   Speak to tethered Vaelen";
+            if(e)StoryNote("Vaelen: Your seal holds. My loyalty was never yours.");
         }else if(FlatDistance(p,RootCourt)<6.2f){
             nearbyText=rootFate==0?"E   Listen to the Root-Spire":"E   Examine the Root-Spire";
             if(e){
@@ -450,10 +500,13 @@ namespace Aeloria {
         if(screen!=Screen.Choices||!echo.TryResolve(choice))return;
         if(rival!=null){
             if(choice==AeloriaEcho.Choice.Bind){rival.down=false;rival.ally=true;rival.health=rival.max;rival.rig.localRotation=Quaternion.identity;}
+            else if(choice==AeloriaEcho.Choice.Tether)SpawnTetheredVaelen();
             else{rival.down=true;if(rival.root)rival.root.gameObject.SetActive(false);}
         }
         SetStoryScreen(Screen.Play);
-        StoryNote(choice==AeloriaEcho.Choice.Bind?"Vaelen is Tether-bound and follows you.":choice==AeloriaEcho.Choice.Fracture?"Vaelen's title and claim are broken. He retreats.":"Vaelen's Ashward echo goes silent.");
+        StoryNote(choice==AeloriaEcho.Choice.Bind?"Vaelen: My word, not the Choir's. He joins you.":
+            choice==AeloriaEcho.Choice.Tether?"Vaelen: You can hold me here. You cannot make me yours.":
+            choice==AeloriaEcho.Choice.Fracture?"Vaelen retreats without his title.":"Vaelen's Ashward echo goes silent. No pact remains.");
     }
     void ChooseSpire(bool stabilize){
         if(screen!=Screen.SpireDecision||rootFate!=0||!echo.IsResolved)return;

@@ -14,6 +14,9 @@ namespace Aeloria
                 case 2: return AelWriteOrchestra(2,3.00,28,AelCausewayChords,AelCausewayMelody);
                 case 3: return AelWriteOrchestra(3,3.76,24,AelMoonChords,AelMoonMelody);
                 case 4: return AelWriteOrchestra(4,4.20,24,AelPathChords,AelPathMelody);
+                case 5: return AelWriteOrchestra(5,3.70,24,AelBellsBelowChords,AelBellsBelowMelody);
+                case 6: return AelWriteOrchestra(6,3.52,24,AelLetterChords,AelLetterMelody);
+                case 7: return AelWriteOrchestra(7,4.00,24,AelBeyondChords,AelBeyondMelody);
                 default:return AelWriteOrchestra(0,3.72,24,AelOvertureChords,AelOvertureMelody);
             }
         }
@@ -116,13 +119,71 @@ namespace Aeloria
             {74,0,67,0,0},{0,0,0,69,0},{76,0,73,69,0},{74,0,0,0,0}
         };
 
+        // Further Solvath themes. Indexed append only: cue IDs 0–4 keep their arrangements unchanged.
+        static readonly int[,] AelBellsBelowChords =
+        {
+            {38,50,57,60,65},{34,46,53,57,62},{43,50,55,58,62},{33,45,52,60,64},
+            {38,50,57,64,65},{41,53,57,60,67},{34,46,53,57,65},{33,45,52,61,67},
+            {34,46,53,57,62},{36,48,55,62,65},{41,53,57,64,67},{38,50,57,60,65},
+            {35,47,53,58,62},{43,50,55,58,65},{34,46,53,62,65},{33,45,52,61,64},
+            {38,50,57,60,65},{34,46,53,57,62},{43,50,55,58,62},{40,52,55,59,64},
+            {41,53,57,60,65},{34,46,53,57,62},{33,45,52,61,67},{38,50,57,64,65}
+        };
+        static readonly int[,] AelBellsBelowMelody =
+        {
+            {69,0,72,74,77},{76,74,70,0,0},{67,70,74,69,0},{73,0,69,64,0},
+            {65,0,69,72,74},{76,77,81,0,79},{77,74,70,0,69},{67,0,64,61,0},
+            {74,77,81,82,0},{79,0,81,77,76},{84,81,79,77,0},{77,76,74,69,0},
+            {77,0,74,71,70},{74,77,79,82,81},{77,74,72,0,70},{73,0,76,69,0},
+            {69,0,72,74,77},{82,81,77,74,0},{79,77,74,70,0},{71,0,67,64,0},
+            {69,72,77,76,0},{74,0,70,65,0},{67,73,76,69,0},{74,0,0,0,0}
+        };
+
+        static readonly int[,] AelLetterChords =
+        {
+            {39,46,55,58,65},{43,50,55,62,65},{44,51,56,60,67},{41,53,56,60,63},
+            {46,53,58,60,65},{43,50,58,62,67},{36,48,55,58,63},{46,53,57,60,65},
+            {36,48,55,60,63},{44,51,55,60,63},{39,46,55,58,65},{43,50,55,58,62},
+            {44,51,56,60,67},{41,53,56,60,65},{47,54,59,63,65},{46,53,58,62,65},
+            {39,46,55,58,65},{43,50,55,62,65},{44,51,56,60,67},{41,53,56,60,63},
+            {36,48,55,58,63},{44,51,56,60,63},{46,53,58,62,65},{39,46,55,58,63}
+        };
+        static readonly int[,] AelLetterMelody =
+        {
+            {67,70,75,72,70},{74,72,67,65,0},{68,72,77,79,0},{75,72,68,0,65},
+            {70,72,77,74,0},{67,70,74,79,77},{75,72,70,67,0},{69,65,70,0,0},
+            {72,75,79,82,80},{84,79,75,72,0},{70,75,79,82,81},{79,77,74,70,0},
+            {68,72,75,80,79},{77,75,72,68,0},{71,75,78,77,75},{74,70,65,0,0},
+            {67,70,75,72,70},{74,72,67,65,67},{68,72,77,79,80},{84,80,77,75,72},
+            {70,72,75,79,77},{80,79,75,72,68},{70,74,77,70,0},{75,0,70,67,0}
+        };
+
+        static readonly int[,] AelBeyondChords =
+        {
+            {40,47,52,57,66},{38,50,57,62,66},{40,47,54,59,67},{45,52,57,59,64},
+            {40,47,52,57,66},{43,50,55,62,69},{38,50,57,62,64},{40,47,54,57,64},
+            {42,49,54,57,64},{45,52,57,61,66},{40,47,52,59,66},{43,50,55,59,64},
+            {38,50,57,62,66},{45,52,57,61,64},{42,49,54,57,62},{40,47,52,57,64},
+            {40,47,52,57,66},{38,50,57,62,66},{40,47,54,59,67},{45,52,57,59,64},
+            {43,50,55,62,69},{38,50,57,62,66},{45,52,57,59,64},{40,47,52,57,66}
+        };
+        static readonly int[,] AelBeyondMelody =
+        {
+            {66,0,71,0,0},{69,0,0,66,0},{64,0,67,0,0},{0,0,0,69,0},
+            {66,0,71,0,0},{74,0,69,0,0},{66,0,64,62,0},{64,0,0,0,0},
+            {69,0,73,0,0},{76,0,73,69,0},{71,0,0,66,0},{67,0,71,74,0},
+            {69,0,66,0,0},{0,0,0,73,0},{74,0,69,66,0},{64,0,0,0,0},
+            {66,0,71,0,0},{69,0,74,0,0},{76,0,71,67,0},{69,0,0,64,0},
+            {67,0,71,0,0},{66,0,69,74,0},{73,0,71,69,0},{64,0,0,0,0}
+        };
+
         enum AelInstrument { ChapelOrgan,Cello,Violins,Piano }
 
         static float[] AelWriteOrchestra(int mode,double bar,int measures,int[,] harmony,int[,] melody)
         {
             int frames=(int)Math.Round(measures*bar*AelSoundRate);
             var pcm=new float[frames*2];
-            bool sparse=mode==4;
+            bool sparse=mode==4||mode==7;
             AelHoldOrgan(pcm,mode,bar,measures,harmony);
 
             var noteTimes=new System.Collections.Generic.List<double>();
@@ -156,7 +217,7 @@ namespace Aeloria
                 {
                     // Felt piano harmony falls once per phrase instead of alternating beats.
                     double chordTime=at+(mode==3?.12:mode==1?.29:mode==2?.42:.50);
-                    double chordStrength=(mode==1?.048:mode==3?.043:.041)*shape;
+                    double chordStrength=(mode==6?.051:mode==1?.048:mode==3?.043:.041)*shape;
                     for(int i=0;i<3;i++)
                     {
                         int tone=harmony[b,i+1]+(i==2&&mode==2?12:0);
@@ -194,8 +255,8 @@ namespace Aeloria
                 double span=(i+1<notes.Count?noteTimes[i+1]:measures*bar+noteTimes[0])-at;
                 bool middle=b>=8&&b<16, reprise=b>=16, coda=b>=measures-2;
                 double phrase=(coda?.73:middle?1.08:reprise?1:.94)*(beat==0?1:beat==4?.66:.82);
-                double pianoLevel=mode==0?.152:mode==1?.167:mode==2?.121:mode==3?.149:.101;
-                double stringLevel=mode==2?.081:mode==3?.058:mode==1?.047:middle?.072:.038;
+                double pianoLevel=mode==5?.137:mode==6?.179:mode==7?.091:mode==0?.152:mode==1?.167:mode==2?.121:mode==3?.149:.101;
+                double stringLevel=mode==5?.074:mode==6?.048:mode==2?.081:mode==3?.058:mode==1?.047:middle?.072:.038;
                 bool stringLead=!sparse&&(mode==2||middle||reprise&&b%3!=2);
                 AelOrch(pcm,at,Math.Max(2.34,Math.Min(5.2,span+1.08)),key,
                     pianoLevel*phrase,-.12+(key-70)*.0105,AelInstrument.Piano);
@@ -233,7 +294,7 @@ namespace Aeloria
                     if(weights[b]>0)active++;
                 }
                 if(active==0)continue;
-                double gain=mode==4?.82:mode==3?.96:mode==1?.86:mode==2?1.04:1;
+                double gain=mode==5?1.16:mode==6?.81:mode==7?.94:mode==4?.82:mode==3?.96:mode==1?.86:mode==2?1.04:1;
                 if(active==measures)
                 {
                     AelOrch(pcm,-.24,bar*measures+.55,tone,weights[0]*gain,(tone-55)*.008,AelInstrument.ChapelOrgan);
@@ -258,7 +319,7 @@ namespace Aeloria
             var d0=new float[1831];var d1=new float[2221];var d2=new float[2683];var d3=new float[3163];
             int p0=0,p1=0,p2=0,p3=0;
             float f0=0,f1=0,f2=0,f3=0;
-            float wet=mode==3?.36f:mode==4?.32f:.30f;
+            float wet=mode==5?.38f:mode==6?.26f:mode==7?.34f:mode==3?.36f:mode==4?.32f:.30f;
             int total=pcm.Length/2;
             int warm=Math.Min(total-1,AelSoundRate*5);
             for(int frame=-warm;frame<total;frame++)

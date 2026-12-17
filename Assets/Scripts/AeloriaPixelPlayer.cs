@@ -5,7 +5,8 @@ namespace Aeloria
  public sealed partial class AeloriaCampaign : MonoBehaviour
  {
     // Everything in the atlas is drawn by these pixel masks. It is not a rasterized 3D model.
-    const int pixelW=112,pixelH=90,pixelFrames=36,pixelAngles=5,pixelBaseline=81;
+    const int pixelW=112,pixelH=90,pixelFrames=62,pixelAngles=5,pixelBaseline=81;
+    const int pixelAtlasColumns=28,pixelAtlasRows=(pixelFrames+pixelAtlasColumns-1)/pixelAtlasColumns;
     static readonly Color32 pxInk=new Color32(13,13,23,255),pxShadow=new Color32(23,25,40,255),
         pxSteelDark=new Color32(37,46,65,255),pxSteel=new Color32(58,73,94,255),pxCool=new Color32(91,108,130,255),
         pxSilver=new Color32(152,163,174,255),pxGleam=new Color32(213,213,195,255),
@@ -16,16 +17,17 @@ namespace Aeloria
     Material walkerPixelMaterial;
     SpriteRenderer walkerPixelRenderer;
     Sprite[] walkerPixelFrames;
-    float walkerPixelStep,walkerPixelClock;
+    float walkerPixelStep,walkerPixelClock,walkerPixelRunBlend;
     int walkerPixelFrame,walkerPixelLast=-1;
-    bool walkerPixelSprinting;
+    bool walkerPixelSprinting,walkerPixelWasDashing;
 
     sealed class WalkerPixels
     {
         readonly Color32[] atlas;
         readonly int row,col,stride;
         public WalkerPixels(Color32[] data,int direction,int frame)
-        { atlas=data;row=direction*pixelH;col=frame*pixelW;stride=pixelW*pixelFrames; }
+        { atlas=data;row=(direction*pixelAtlasRows+frame/pixelAtlasColumns)*pixelH;
+          col=(frame%pixelAtlasColumns)*pixelW;stride=pixelW*pixelAtlasColumns; }
 
         public void Set(int x,int y,Color32 c)
         {
@@ -57,11 +59,10 @@ namespace Aeloria
     }
 
 
-    const int pxIdleStart=0,pxWalkStart=3,pxSlashStart=9,pxCastStart=19,pxDodgeStart=23,pxHurt=27,pxRunStart=28;
+    const int pxIdleStart=0,pxWalkStart=3,pxSlashStart=9,pxCastStart=19,pxDodgeStart=23,
+        pxHurt=31,pxRunStart=32,pxRunBlendStart=44,pxGuardStart=56,pxParryStart=59;
     static readonly int[] pxWalkFoot={7,3,-2,-7,-4,3},pxWalkLift={0,0,0,1,4,3},
         pxWalkArm={-7,-4,0,6,7,0},pxWalkBob={0,1,1,0,-1,-1},
-        pxRunFoot={13,7,0,-9,-15,-12,-3,8},pxRunLift={0,0,0,1,7,12,10,5},
-        pxRunArm={-11,-7,-1,5,11,7,1,-5},pxRunBob={1,2,3,1,-1,-3,-2,0},
         pxSlashHandX={0,-4,-9,-12,-11,-3,7,11,9,4},pxSlashHandY={-2,-6,-10,-13,-14,-12,-12,-8,-3,-1},
         pxSlashLean={0,-1,-2,-3,-3,0,4,5,4,2},pxSlashBob={0,-1,0,1,2,2,0,2,2,0},
         pxSlashBrace={0,0,0,0,0,5,10,10,10,4},pxSlashLift={0,0,0,0,0,3,0,0,0,1},
@@ -79,8 +80,10 @@ namespace Aeloria
     // Build the blade around the actual closed glove. The attack changes angle, not blade length.
     static void PixelKnightBlade(WalkerPixels p,int x,int y,int kind,int frame,int direction)
     {
-        float degrees=kind==2?pxSlashAngle[frame]:kind==3?-12+22*frame:kind==4?-62:
-            kind==6?-52+9*(frame%4):direction>=3?-22:26;
+        float degrees=kind==2?pxSlashAngle[frame]:kind==3?-12+22*frame:kind==4?pxDashBlade[frame]:
+            kind==6?-108+Mathf.Sin((frame-1)*Mathf.PI/6f)*7:
+            kind==7?(frame==0?-22:frame==1?-38:-36):
+            kind==8?(frame==0?-38:frame==1?27:-24):direction>=3?-22:26;
         float a=degrees*Mathf.Deg2Rad;
         float vx=Mathf.Sin(a),vy=-Mathf.Cos(a),nx=-vy,ny=vx;
         float foreshorten=direction==0||direction==4?.83f:direction==2?1f:.94f;
@@ -162,22 +165,6 @@ namespace Aeloria
     }
 
 
-    static void PixelKnightRunCloth(WalkerPixels p,int x,int y,int frame,int direction)
-    {
-        bool broad=direction>0&&direction<4;
-        int wave=frame%4,span=broad?25:14, hem=x-span-9-wave;
-        int tail=y+13-wave;
-        p.P(pxInk,x+5,y-5,x-8,y-5,x-15,y+2,x-22,y+3,hem,tail-4,hem-4,tail+1,hem+2,tail+4,
-            hem-1,tail+8,hem+7,tail+7,hem+4,tail+12,x-17,y+22,x-13,y+26,x-7,y+19,x-5,y+9,x+6,y+5);
-        p.P(pxRagDark,x+4,y-3,x-8,y-3,x-15,y+3,x-22,y+4,hem,tail-3,hem-3,tail+1,
-            hem+3,tail+4,hem,tail+7,hem+8,tail+7,hem+5,tail+11,x-17,y+21,x-13,y+24,x-8,y+18,x-5,y+8);
-        p.P(pxRag,x-2,y-2,x-8,y,x-14,y+5,hem+3,tail,hem+1,tail+3,hem+6,tail+4,x-13,y+10,x-6,y+5);
-        p.P(pxRag,x-7,y+7,x-13,y+10,hem+7,tail+7,hem+6,tail+10,x-16,y+19,x-12,y+21,x-8,y+15);
-        p.Line(pxRagLight,x+3,y-3,x-7,y-3);p.Line(pxThread,x-7,y-3,x-16,y+2);
-        p.Line(pxRagLight,x-16,y+2,hem+2,tail-1);p.Line(pxRagLight,hem+4,tail+5,x-13,y+13);
-        p.Line(pxRagDark,hem+1,tail+8,hem-4,tail+11);p.Set(hem-2,tail+6,pxThread);
-    }
-
     static void PixelKnightTorso(WalkerPixels p,int x,int y,int profile,bool rear,int torsoTilt)
     {
         int shoulder=profile==2?7:profile==1||profile==3?9:10;
@@ -233,36 +220,240 @@ namespace Aeloria
     }
 
 
+    // Locomotion uses planted contact marks and explicit articulated knees/elbows.
+    // Positions are authored in side-view pixels, then projected for each of the five sprite angles.
+    static readonly int[] pxFastStep={17,10,3,-4,-11,-17,-20,-17,-9,1,10,16},
+        pxFastLift={0,0,0,0,0,2,8,13,15,11,6,2},
+        pxFastPitch={-2,0,0,1,5,9,10,7,3,0,-3,-4},
+        pxFastBob={1,2,2,1,0,-1,1,2,2,1,0,-1},
+        pxFastLeadArm={-9,-9,-6,-2,3,6,8,8,5,1,-4,-8},
+        pxFastShoulder={1,2,2,1,0,-1,-1,-2,-2,-1,0,1};
+    static readonly int[] pxDashBody={-2,2,8,10,9,6,3,0},pxDashBob={7,8,6,6,7,9,5,2},
+        pxDashNearStep={5,9,12,13,18,18,12,6},pxDashFarStep={-5,-10,-18,-21,-15,-12,-8,-4},
+        pxDashNearLift={0,3,9,12,6,0,0,0},pxDashFarLift={0,1,4,7,4,2,0,0},
+        pxDashTrail={8,15,26,30,28,21,14,9},pxDashTailWave={-1,-3,-5,-4,-2,0,3,3},
+        pxDashBlade={24,-19,-66,-81,-75,-54,-23,20};
+    static readonly float[] pxDashBeats={.085f,.165f,.285f,.44f,.62f,.77f,.91f};
+
+    static int PixelDashCel(float progress)
+    {
+        int index=0;
+        while(index<pxDashBeats.Length&&progress>=pxDashBeats[index])index++;
+        return index;
+    }
+
+    readonly struct PxJoint
+    {
+        public readonly int x,y;
+        public PxJoint(int x,int y){this.x=x;this.y=y;}
+    }
+
+    static PxJoint PixelProjectJoint(int x,float h,float forward,float xView,float yView,int lane)
+    {
+        return new PxJoint(x+lane+Mathf.RoundToInt(forward*xView),Mathf.RoundToInt(h+forward*yView));
+    }
+
+    static void PixelJointBar(WalkerPixels p,PxJoint start,PxJoint end,int rootWidth,int endWidth,bool light,bool leather=false)
+    {
+        float dx=end.x-start.x,dy=end.y-start.y;
+        float inv=1f/Mathf.Max(1f,Mathf.Sqrt(dx*dx+dy*dy));
+        float nx=-dy*inv,ny=dx*inv;
+        int X(PxJoint j,int w){return Mathf.RoundToInt(j.x+nx*w);}
+        int Y(PxJoint j,int w){return Mathf.RoundToInt(j.y+ny*w);}
+        p.P(pxInk,X(start,-rootWidth),Y(start,-rootWidth),X(start,rootWidth),Y(start,rootWidth),
+            X(end,endWidth),Y(end,endWidth),X(end,-endWidth),Y(end,-endWidth));
+        p.P(leather?pxHide:light?pxSteel:pxSteelDark,
+            X(start,1-rootWidth),Y(start,1-rootWidth),X(start,rootWidth-1),Y(start,rootWidth-1),
+            X(end,endWidth-1),Y(end,endWidth-1),X(end,1-endWidth),Y(end,1-endWidth));
+        p.Line(light?pxCool:pxSteel,X(start,rootWidth-1),Y(start,rootWidth-1),X(end,endWidth-1),Y(end,endWidth-1));
+    }
+
+    static void PixelMoveFoot(WalkerPixels p,int x,int lane,int hipY,float hipLead,float step,int lift,
+        int toeCurl,float xView,float yView,bool near,bool dash)
+    {
+        float ground=pixelBaseline-lift,ankle=ground-5f;
+        float dz=step-hipLead,dy=ankle-hipY;
+        float dist=Mathf.Max(1,Mathf.Sqrt(dz*dz+dy*dy));
+        float along=Mathf.Min(dist,31f)*.51f;
+        float bend=Mathf.Sqrt(Mathf.Max(1,16f*16f-along*along));
+        // A running knee folds forward while the heel recovers behind it.
+        // Keep the established dash silhouette; it deliberately uses the opposite fold.
+        float fold=dash?1f:-1f;
+        float kneeZ=hipLead+dz/dist*along+dy/dist*bend*fold;
+        float kneeY=hipY+dy/dist*along-dz/dist*bend*fold;
+        PxJoint hip=PixelProjectJoint(x,hipY,hipLead,xView,yView,lane);
+        PxJoint knee=PixelProjectJoint(x,kneeY,kneeZ,xView,yView,lane);
+        PxJoint foot=PixelProjectJoint(x,ankle,step,xView,yView,lane);
+        PixelJointBar(p,hip,knee,near?4:3,3,near,true);
+        PixelJointBar(p,knee,foot,3,2,near);
+        int fwd=Mathf.RoundToInt(6*xView);
+        int pitch=Mathf.RoundToInt(toeCurl*(.3f+.7f*xView)*.53f);
+        // During stance only the toe rolls; the support point stays on the authored ground line.
+        int sole=Mathf.RoundToInt(ground+step*yView);
+        int toe=sole+(lift==0?Mathf.Min(0,pitch):pitch);
+        p.P(pxInk,foot.x-3,foot.y-2,foot.x+2,foot.y-2,foot.x+2+fwd,toe-3,foot.x+2+fwd,toe,
+            foot.x-2,sole,foot.x-4,sole-2);
+        p.P(near?pxSteel:pxSteelDark,foot.x-2,foot.y-1,foot.x+1,foot.y-1,foot.x+1+fwd,toe-3,
+            foot.x+1+fwd,toe-1,foot.x-2,sole-1,foot.x-3,sole-2);
+        p.Line(near?pxCool:pxSteel,knee.x-2,knee.y,knee.x+1,knee.y);
+        p.Set(foot.x+fwd,toe-3,near?pxSilver:pxCool);
+    }
+
+    static void PixelSetArm(WalkerPixels p,PxJoint shoulder,PxJoint elbow,PxJoint grip,bool near)
+    {
+        PixelJointBar(p,shoulder,elbow,4,3,near,true);
+        PixelJointBar(p,elbow,grip,3,2,near);
+        int x=shoulder.x,y=shoulder.y;
+        p.P(pxInk,x-5,y,x-2,y-3,x+3,y-3,x+5,y+2,x+3,y+6,x-5,y+5);
+        p.P(near?pxSteel:pxSteelDark,x-4,y,x-2,y-2,x+2,y-2,x+4,y+2,x+2,y+5,x-4,y+4);
+        p.Line(near?pxCool:pxSteel,x-3,y,x+2,y-2);
+        p.Line(near?pxSteelDark:pxShadow,x-4,y+3,x+3,y+2);
+        if(near)p.Set(x-2,y,pxSilver);
+        p.P(pxHide,grip.x-2,grip.y-2,grip.x+2,grip.y-2,grip.x+2,grip.y+2,grip.x-2,grip.y+3);
+        if(near)p.Set(grip.x+1,grip.y-1,pxCool);
+    }
+
+    static void PixelMotionMantle(WalkerPixels p,int x,int y,int speed,int wave,int direction,bool dash)
+    {
+        bool side=direction>0&&direction<4;
+        int trail=Mathf.RoundToInt(speed*(side?1f:.53f));
+        int tailX=x-18-trail,tailY=y+29-trail/3+wave;
+        // The broad cloth has weight; the torn cord keeps moving one pose after the shoulders.
+        p.P(pxInk,x+4,y-3,x-6,y-4,x-14,y+2,x-22-trail/3,y+9,tailX,tailY-5,tailX+5,tailY-5,
+            tailX+1,tailY+1,tailX+8,tailY-2,tailX+7,tailY+6,tailX+12,tailY+4,x-11,y+29,x-5,y+15,x+4,y+7);
+        p.P(pxRagDark,x+3,y-2,x-7,y-3,x-14,y+3,x-21-trail/3,y+10,tailX+1,tailY-4,tailX+6,tailY-4,
+            tailX+3,tailY,tailX+9,tailY-1,tailX+8,tailY+5,tailX+13,tailY+3,x-11,y+28,x-6,y+14,x+3,y+7);
+        p.P(pxRag,x-8,y-1,x-14,y+3,x-20-trail/3,y+9,tailX+3,tailY-4,tailX+8,tailY-4,tailX+6,tailY,
+            x-18-trail/3,y+13,x-8,y+9);
+        p.P(pxRag,x-9,y+7,x-12,y+13,tailX+11,tailY+2,tailX+9,tailY+5,x-11,y+27,x-5,y+10);
+        p.Line(pxRagLight,x-3,y-2,x-13,y+3);p.Line(pxRagLight,x-13,y+3,x-21-trail/3,y+9);
+        p.Line(pxRagLight,x-18-trail/3,y+11,tailX+6,tailY-2);
+        int stringX=tailX+3-Mathf.Min(trail/5,5),stringY=tailY-9+wave-(dash?2:0);
+        p.Line(pxRagDark,x-6,y-4,x-17,y-2);
+        p.Line(pxThread,x-17,y-2,x-22-trail/3,stringY-2);
+        p.Line(pxRagLight,x-22-trail/3,stringY-2,stringX,stringY);
+        p.Set(stringX+1,stringY-1,pxThread);
+    }
+
+    static void PixelRunMantle(WalkerPixels p,int x,int y,int d,int wave,bool ease)
+    {
+        int spread=d==2?27:d==1||d==3?20:7;
+        int tail=x-spread+wave/2,hem=y+(d==2?24:34)+wave+(ease?4:0);
+        p.P(pxInk,x-8,y-3,x+6,y-4,x+8,y+5,x+4,y+16,tail+8,hem-4,
+            tail+6,hem+1,tail+3,hem-2,tail,hem+4,tail-3,hem-2,tail-7,hem-1,
+            tail-4,hem-7,x-10,y+9);
+        p.P(pxRagDark,x-7,y-2,x+5,y-3,x+7,y+5,x+3,y+15,tail+6,hem-4,
+            tail+5,hem-1,tail+3,hem-3,tail,hem+2,tail-2,hem-4,tail-5,hem-3,
+            tail-3,hem-8,x-9,y+9);
+        p.P(pxRag,x-6,y,x-2,y-1,x-2,y+8,tail+3,hem-7,tail,hem-1,tail-2,hem-7,x-7,y+9);
+        p.Line(pxRagLight,x-6,y+1,x-7,y+8);
+        p.Line(pxRagLight,x-7,y+8,tail-2,hem-8);
+        p.Set(tail,hem-1,pxThread);
+    }
+
+    static void DrawPixelDrive(WalkerPixels p,int direction,int frame,bool dash,bool easer)
+    {
+        bool rear=direction>=3,side=direction==2;
+        float xView=side?1f:direction==1||direction==3?.75f:dash?.20f:.07f;
+        float yView=direction==0?.32f:direction==1?.22f:direction==3?-.22f:direction==4?-.30f:0f;
+        float stretch=easer?.63f:1f;
+        int other=(frame+6)%12;
+        int origin=pixelW/2-3, lane=side?3:5;
+        int bob=dash?pxDashBob[frame]:pxFastBob[frame];
+        int drive=dash?pxDashBody[frame]:Mathf.RoundToInt((7+pxFastShoulder[frame])*stretch);
+        int center=origin+Mathf.RoundToInt(drive*xView);
+        int visualHipY=(dash?57:54)+bob;
+        int shouldersY=(dash?30:31)+bob;
+        float leadingHip=dash?drive*.33f:drive*.20f;
+        float stepNear=dash?pxDashNearStep[frame]:pxFastStep[frame]*stretch;
+        float stepFar=dash?pxDashFarStep[frame]:pxFastStep[other]*stretch;
+        int liftNear=dash?pxDashNearLift[frame]:Mathf.RoundToInt(pxFastLift[frame]*stretch);
+        int liftFar=dash?pxDashFarLift[frame]:Mathf.RoundToInt(pxFastLift[other]*stretch);
+        int toeNear=dash?(frame>=4&&frame<=6?-3:5):pxFastPitch[frame];
+        int toeFar=dash?(frame>=2&&frame<=4?7:2):pxFastPitch[other];
+        int sash=dash?pxDashTrail[frame]:Mathf.RoundToInt(22*stretch);
+        int wave=dash?pxDashTailWave[frame]:
+            Mathf.RoundToInt(Mathf.Sin((frame-1)*Mathf.PI/6f)*4*stretch);
+        // Preserve the wide stride profile without turning the chest/pauldrons into a wider silhouette.
+        int armSpread=side?4:dash?8:6;
+        int pump=dash?0:Mathf.RoundToInt(pxFastLeadArm[frame]*stretch*xView);
+        var nearShoulder=new PxJoint(center+armSpread,shouldersY+2);
+        var farShoulder=new PxJoint(center-armSpread,shouldersY+1);
+        var nearElbow=new PxJoint(nearShoulder.x-5+pump/2,shouldersY+(dash?13:12));
+        var farElbow=new PxJoint(farShoulder.x-3-pump/2,shouldersY+(dash?9:12));
+        var nearGrip=new PxJoint(nearShoulder.x-1+pump,shouldersY+(dash?16:18)-Mathf.Abs(pump)/4);
+        var farGrip=new PxJoint(farShoulder.x+4-pump,shouldersY+(dash?10:15)-Mathf.Abs(pump)/4);
+        if(dash){
+            nearElbow=new PxJoint(nearShoulder.x-Mathf.RoundToInt((frame>=2&&frame<=5?9:4)*xView),shouldersY+11);
+            nearGrip=new PxJoint(nearShoulder.x-Mathf.RoundToInt((frame>=2&&frame<=5?13:4)*xView),shouldersY+16);
+            farGrip=new PxJoint(farShoulder.x+Mathf.RoundToInt((frame>=2&&frame<=5?12:5)*xView),shouldersY+10);
+        }
+        if(!rear){
+            if(dash)PixelMotionMantle(p,center-3,shouldersY+1,sash,wave,direction,true);
+            else PixelRunMantle(p,center-2,shouldersY+1,direction,wave,easer);
+        }
+        if(rear)PixelKnightBlade(p,nearGrip.x,nearGrip.y,dash?4:6,frame,direction);
+        PixelMoveFoot(p,origin,-lane,visualHipY,leadingHip,stepFar,liftFar,toeFar,xView,yView,false,dash);
+        PixelMoveFoot(p,origin,lane,visualHipY,leadingHip,stepNear,liftNear,toeNear,xView,yView,true,dash);
+        PixelSetArm(p,farShoulder,farElbow,farGrip,false);
+        PixelKnightTorso(p,center,shouldersY,direction,rear,Mathf.RoundToInt((drive-leadingHip)*xView));
+        if(rear){
+            if(dash)PixelMotionMantle(p,center+1,shouldersY+1,sash,wave,direction,true);
+            else PixelRunMantle(p,center,shouldersY+1,direction,wave,easer);
+        }
+        PixelKnightHead(p,center+(side?2:1)+Mathf.RoundToInt((dash?4:3)*xView),shouldersY-12+(dash?2:0),direction);
+        if(!rear)PixelKnightBlade(p,nearGrip.x,nearGrip.y,dash?4:6,frame,direction);
+        PixelSetArm(p,nearShoulder,nearElbow,nearGrip,true);
+    }
+
+    static void DrawPixelDefense(WalkerPixels p,int direction,int frame,bool parry)
+    {
+        bool rear=direction>=3,side=direction==2;
+        int x=pixelW/2-4,y=33+(frame==2?1:0),s=side?5:9;
+        int handX=x+(parry&&frame==1?11:4),handY=y+(parry&&frame==1?8:frame==0?12:8);
+        PixelKnightCloth(p,x-2,y+1,parry?6:3,-3,frame,!rear);
+        PixelKnightLeg(p,x-4,y+24,x-7,pixelBaseline,false,side?1:0,false);
+        PixelKnightLeg(p,x+4,y+24,x+8,pixelBaseline,true,side?1:0,false);
+        if(rear)PixelKnightBlade(p,handX,handY,parry?8:7,frame,direction);
+        PixelSetArm(p,new PxJoint(x-s,y+2),new PxJoint(x-s-2,y+12),new PxJoint(handX-4,handY+4),false);
+        PixelKnightTorso(p,x,y,direction,rear,1);
+        if(rear)PixelKnightCloth(p,x+1,y+1,parry?5:2,-4,frame,true);
+        PixelKnightHead(p,x+(side?2:0),y-12,direction);
+        if(!rear)PixelKnightBlade(p,handX,handY,parry?8:7,frame,direction);
+        PixelSetArm(p,new PxJoint(x+s,y+1),new PxJoint(x+s+3,y+11),new PxJoint(handX,handY),true);
+    }
+
     static void DrawPixelWalker(WalkerPixels p,int d,int k)
     {
+        if(k>=pxGuardStart){
+            DrawPixelDefense(p,d,k>=pxParryStart?k-pxParryStart:k-pxGuardStart,k>=pxParryStart);return;
+        }
+        if(k>=pxRunStart){
+            bool ease=k>=pxRunBlendStart;
+            DrawPixelDrive(p,d,k-(ease?pxRunBlendStart:pxRunStart),false,ease);return;
+        }
+        if(k>=pxDodgeStart&&k<pxHurt){DrawPixelDrive(p,d,k-pxDodgeStart,true,false);return;}
         int type,frame;
-        if(k>=pxRunStart){type=6;frame=k-pxRunStart;}
-        else if(k==pxHurt){type=5;frame=0;}
-        else if(k>=pxDodgeStart){type=4;frame=k-pxDodgeStart;}
+        if(k==pxHurt){type=5;frame=0;}
         else if(k>=pxCastStart){type=3;frame=k-pxCastStart;}
         else if(k>=pxSlashStart){type=2;frame=k-pxSlashStart;}
         else if(k>=pxWalkStart){type=1;frame=k-pxWalkStart;}
         else {type=0;frame=k-pxIdleStart;}
-        bool rear=d>=3,side=d==2,run=type==6,slash=type==2;
+        bool rear=d>=3,side=d==2,slash=type==2;
         float horizontal=side?1f:(d==1||d==3)?.79f:.23f;
         int x=pixelW/2-4,y=30;
-        int bob=run?pxRunBob[frame]+2:type==1?pxWalkBob[frame]:slash?pxSlashBob[frame]:
-            type==4?8+frame%2*2:type==5?-2:frame==1?1:0;
-        int lean=run?Mathf.RoundToInt(7*horizontal):slash?pxSlashLean[frame]:type==4?5:0;
-        int hipShift=run?Mathf.RoundToInt(2*horizontal):slash?Mathf.Max(lean-2,0):lean;
-        int nearStep=run?pxRunFoot[frame]:type==1?pxWalkFoot[frame]:slash?pxSlashBrace[frame]:type==4?10-frame*2:0;
-        int farStep=run?pxRunFoot[(frame+4)%8]:type==1?pxWalkFoot[(frame+3)%6]:slash?-3:-nearStep/2;
-        int nearLift=run?pxRunLift[frame]:type==1?pxWalkLift[frame]:slash?pxSlashLift[frame]:0;
-        int farLift=run?pxRunLift[(frame+4)%8]:type==1?pxWalkLift[(frame+3)%6]:0;
-        int flutter=type==1?6:type==4?12:slash?frame>=6?8:3:type==3?4+frame:2+frame;
+        int bob=type==1?pxWalkBob[frame]:slash?pxSlashBob[frame]:type==5?-2:frame==1?1:0;
+        int lean=slash?pxSlashLean[frame]:0;
+        int hipShift=slash?Mathf.Max(lean-2,0):lean;
+        int nearStep=type==1?pxWalkFoot[frame]:slash?pxSlashBrace[frame]:0;
+        int farStep=type==1?pxWalkFoot[(frame+3)%6]:slash?-3:-nearStep/2;
+        int nearLift=type==1?pxWalkLift[frame]:slash?pxSlashLift[frame]:0;
+        int farLift=type==1?pxWalkLift[(frame+3)%6]:0;
+        int flutter=type==1?6:slash?frame>=6?8:3:type==3?4+frame:2+frame;
         int drift=frame%3,cx=x+lean,cy=y+bob;
         int armSpread=side?5:9;
         int nearX=cx+armSpread+2,nearY=cy+23,farX=cx-armSpread,farY=cy+23;
-        if(run){
-            nearX+=Mathf.RoundToInt(pxRunArm[frame]*horizontal);
-            farX-=Mathf.RoundToInt(pxRunArm[frame]*horizontal);
-            nearY-=7+Mathf.Abs(pxRunArm[frame])/3;farY-=7+Mathf.Abs(pxRunArm[frame])/3;
-        }else if(type==1){
+        if(type==1){
             nearX+=Mathf.RoundToInt(pxWalkArm[frame]*horizontal);farX-=Mathf.RoundToInt(pxWalkArm[frame]*horizontal);
             nearY-=Mathf.Abs(pxWalkArm[frame])/2;farY-=Mathf.Abs(pxWalkArm[frame])/2;
         }else if(slash){
@@ -271,23 +462,19 @@ namespace Aeloria
             if(frame==0||frame>=9){farX=cx-armSpread+2;farY=cy+21;}
         }else if(type==3){
             nearX+=pxCastArm[frame];nearY+=pxCastHand[frame];farX-=frame+2;farY-=6;
-        }else if(type==4){nearX-=8;nearY-=7;farX-=5;farY-=8;}
+        }
         int width=side?3:6, forward=side||d==1||d==3?1:0;
-        bool bladeFar=rear?(slash?frame<5:type!=3):type==4;
+        bool bladeFar=rear&&(slash?frame<5:type!=3);
         if(bladeFar)PixelKnightBlade(p,nearX,nearY,type,frame,d);
-        if(run){if(!rear)PixelKnightRunCloth(p,cx-2,cy+1,frame,d);}
-        else PixelKnightCloth(p,cx-2,cy+1,flutter,-3-drift,drift,!rear||d==3);
+        PixelKnightCloth(p,cx-2,cy+1,flutter,-3-drift,drift,!rear||d==3);
         PixelKnightLeg(p,x+hipShift-width,cy+26,x-width+Mathf.RoundToInt(farStep*horizontal),
-            pixelBaseline-farLift,false,forward,run);
+            pixelBaseline-farLift,false,forward,false);
         PixelKnightLeg(p,x+hipShift+width,cy+26,x+width+Mathf.RoundToInt(nearStep*horizontal),
-            pixelBaseline-nearLift,true,forward,run);
+            pixelBaseline-nearLift,true,forward,false);
         PixelKnightArm(p,cx-armSpread,cy+2,farX,farY,false,forward);
         PixelKnightTorso(p,cx,cy,d,rear,lean-hipShift);
-        if(rear){
-            if(run)PixelKnightRunCloth(p,cx+2,cy+1,frame,d);
-            else PixelKnightCloth(p,cx+1,cy+1,flutter,-4-drift,drift,true);
-        }
-        PixelKnightHead(p,cx+(side?2:0)+(run?2:0),cy-13+(type==4?3:0)+(run?2:0),d);
+        if(rear)PixelKnightCloth(p,cx+1,cy+1,flutter,-4-drift,drift,true);
+        PixelKnightHead(p,cx+(side?2:0),cy-13,d);
         if(!bladeFar)PixelKnightBlade(p,nearX,nearY,type,frame,d);
         PixelKnightArm(p,cx+armSpread,cy+1,nearX,nearY,true,forward);
         if(type==3&&frame>=2){
@@ -300,7 +487,7 @@ namespace Aeloria
     {
         var shader=Resources.Load<Shader>("AeloriaPixelPlayer");
         if(!shader||!shader.isSupported){BuildAeloriaPlayer3D(root);return;}
-        int width=pixelW*pixelFrames,height=pixelH*pixelAngles;
+        int width=pixelW*pixelAtlasColumns,height=pixelH*pixelAngles*pixelAtlasRows;
         var colors=new Color32[width*height];
         for(int d=0;d<pixelAngles;d++)for(int f=0;f<pixelFrames;f++)
             DrawPixelWalker(new WalkerPixels(colors,d,f),d,f);
@@ -311,7 +498,7 @@ namespace Aeloria
         walkerPixelAtlas.SetPixels32(colors);walkerPixelAtlas.Apply(false,true);
         walkerPixelFrames=new Sprite[pixelFrames*pixelAngles];
         for(int d=0;d<pixelAngles;d++)for(int f=0;f<pixelFrames;f++){
-            var sprite=Sprite.Create(walkerPixelAtlas,new Rect(pixelW*f,pixelH*d,pixelW,pixelH),
+            var sprite=Sprite.Create(walkerPixelAtlas,new Rect(pixelW*(f%pixelAtlasColumns),pixelH*(d*pixelAtlasRows+f/pixelAtlasColumns),pixelW,pixelH),
                 new Vector2(.5f,1-pixelBaseline/(float)pixelH),37f,0,SpriteMeshType.FullRect);
             sprite.name="Tether-Walker ink cel "+d+"/"+f;walkerPixelFrames[d*pixelFrames+f]=sprite;
         }
@@ -329,20 +516,32 @@ namespace Aeloria
         if(!walkerPixelRenderer){AnimateAeloriaPlayer3D(dt,speed,grounded);return;}
         walkerPixelClock+=dt;
         bool cast=pendingMagic!=AeloriaEcho.Magic.Unmarked;
-        if(dodge>0f)walkerPixelFrame=pxDodgeStart+Mathf.Clamp(Mathf.FloorToInt((1-dodge/.34f)*4),0,3);
-        else if(blink>.28f)walkerPixelFrame=pxHurt;
+        bool dashing=dodge>0f;
+        if(walkerPixelWasDashing&&!dashing)walkerPixelStep=.015f; // match the recovery cel's planted leading boot
+        walkerPixelWasDashing=dashing;
+        if(dashing)walkerPixelFrame=pxDodgeStart+PixelDashCel(Mathf.Clamp01(1-dodge/DashDuration));
+        else if(parryFlash>0f){
+            float phase=Mathf.Clamp01(1f-parryFlash/.19f);
+            walkerPixelFrame=pxParryStart+(phase<.21f?0:phase<.64f?1:2);
+        }else if(blink>.28f)walkerPixelFrame=pxHurt;
         else if(attack>0f){
             float progress=Mathf.Clamp01(1-attack/(cast?.62f:MeleeSwingDuration));
             walkerPixelFrame=cast?pxCastStart+Mathf.Clamp(Mathf.FloorToInt(progress*4),0,3):pxSlashStart+PixelSlashCel(progress);
+        }else if(guardHeld){
+            walkerPixelFrame=pxGuardStart+(guardParryLeft>.10f?0:1+(Mathf.FloorToInt(walkerPixelClock*1.9f)%2));
         }else if(speed>.20f&&grounded){
-            // Keep the same planted foot when the player crosses between the two gait speeds.
             walkerPixelSprinting=walkerPixelSprinting?speed>4.35f:speed>=4.65f;
-            int cels=walkerPixelSprinting?8:6;
-            float gait=Mathf.Clamp(speed*(walkerPixelSprinting?.405f:.352f),.45f,2.35f);
-            walkerPixelStep=Mathf.Repeat(walkerPixelStep+dt*gait,1f);
-            walkerPixelFrame=(walkerPixelSprinting?pxRunStart:pxWalkStart)+Mathf.Min(cels-1,Mathf.FloorToInt(walkerPixelStep*cels));
+            walkerPixelRunBlend=Mathf.MoveTowards(walkerPixelRunBlend,walkerPixelSprinting?1f:0f,dt*5f);
+            // Phase is driven by ground distance; walk, transition and run share their contact marks.
+            float cyclesPerMetre=Mathf.Lerp(.354f,.46f,walkerPixelRunBlend);
+            walkerPixelStep=Mathf.Repeat(walkerPixelStep+dt*speed*cyclesPerMetre,1f);
+            int phase=Mathf.Min(11,Mathf.FloorToInt(walkerPixelStep*12));
+            if(walkerPixelRunBlend>=.72f)walkerPixelFrame=pxRunStart+phase;
+            else if(walkerPixelRunBlend>.19f)walkerPixelFrame=pxRunBlendStart+phase;
+            else walkerPixelFrame=pxWalkStart+phase/2;
         }else{
             walkerPixelSprinting=false;
+            walkerPixelRunBlend=Mathf.MoveTowards(walkerPixelRunBlend,0f,dt*6f);
             walkerPixelFrame=pxIdleStart+Mathf.FloorToInt(Mathf.Repeat(walkerPixelClock*2.4f,3f));
         }
         UpdateAeloriaPixelFacing();
@@ -358,7 +557,8 @@ namespace Aeloria
         if(!storyCamera||!walkerPixelRenderer||!walkerArt)return;
         var cameraTransform=storyCamera.transform;
         Vector3 planar=Vector3.ProjectOnPlane(cameraTransform.position-walkerArt.position,Vector3.up);
-        float direction=Vector3.SignedAngle(walkerArt.forward,planar,Vector3.up);
+        Vector3 facing=dodge>0f&&dashDirection.sqrMagnitude>.01f?dashDirection:walkerArt.forward;
+        float direction=Vector3.SignedAngle(facing,planar,Vector3.up);
         int side=Mathf.Clamp(Mathf.FloorToInt((Mathf.Abs(direction)+22.5f)/45f),0,4);
         int art=side*pixelFrames+walkerPixelFrame;
         if(art!=walkerPixelLast){walkerPixelRenderer.sprite=walkerPixelFrames[art];walkerPixelLast=art;}

@@ -98,8 +98,6 @@ Shader "Aeloria/WeatheredWorld"
         pigment+=float3(.33,.118,.019)*level*(.47+.42*tooth+.11*wear);
         pigment+=float3(.084,.028,.005)*level*step(.63,chip);
       }
-      float bleed=PlaceLamp(w,float3(27,2.3,68),14.8);
-      if(_Surface<2.5||_Surface>3.5) pigment+=float3(.098,.007,.025)*bleed*(.54+.46*chip);
       float mural=(1-saturate(abs(w.y-5)/19))*(.15+.85*Noise(float2(w.x,w.z)*.034));
       float veneer=step(.6,wear)*step(.25,n.z)*mural;
       pigment+=cool*veneer*.33;

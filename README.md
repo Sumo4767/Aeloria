@@ -19,7 +19,8 @@ Download the Windows x64 ZIP from Releases and extract the entire archive. Open 
 | W, A, S, D | Move |
 | Mouse | Look and orbit |
 | Left Shift | Sprint |
-| Space | Dodge |
+| Space | Directional dash |
+| Left Ctrl | Tap to parry frontal melee; hold to block |
 | Left click | Sword attack |
 | E | Interact |
 | 1–4 | Select Root, Ember, Frost or Storm |
@@ -29,10 +30,12 @@ Download the Windows x64 ZIP from Releases and extract the entire archive. Open 
 | Esc | Pause; skip the opening when it is playing |
 | M on the title screen | Open or close the soundtrack selector |
 
-## What's in this build
+## What's on main
+
+The existing v0.1.0 Windows download predates the combat update described below. To try these changes, open the current Unity project.
 
 - Directional pixel animation over 3D scenery, with a skippable opening.
-- Vaelen's adaptive return, choices for resolving his encounter, and the optional Threadwidow fight.
+- Vaelen starts hostile and returns adapted. His surrender scene leads to Execute, Tether, or Bind. Threadwidow is reserved for a later region.
 - Three independent local chronicle slots and an original soundtrack arranged for piano, chapel organ, and strings, plus original sound effects.
 
 Early prototype: keyboard and mouse are the supported controls. Areas beyond Ashward Basin are not playable in this build.

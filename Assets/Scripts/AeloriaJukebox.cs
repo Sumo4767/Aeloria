@@ -3,8 +3,8 @@ using UnityEngine.InputSystem;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign {
-    static readonly string[] aelTrackNames={"Ashward Overture","Where the Lanterns Go","The Silver Causeway","Moon Over Solvath"};
-    static readonly string[] aelTrackBios={"Original title theme","Hearth piano and flute","Harp and processional strings","Moonlit chimes and strings"};
+    static readonly string[] aelTrackNames={"Ashward Overture","Where the Lanterns Go","The Silver Causeway","Moon Over Solvath","The Bells Below","A Letter by Lamplight"};
+    static readonly string[] aelTrackBios={"Original title theme","Hearth piano and flute","Harp and processional strings","Moonlit piano and organ","Chapel organ and piano","Felt piano and warm strings"};
     const string AelMenuTrackPreference="Aeloria.Audio.MenuTrack";
     bool aelMusicPanel;
     int aelListFocus;
@@ -39,7 +39,8 @@ namespace Aeloria {
         const float width=317f,barHeight=52f;
         float x=aelW-width-28f,y=aelH-barHeight-26f;
         Rect closed=new Rect(x,y,width,barHeight);
-        Rect pane=new Rect(x,y-281f,width,272f);
+        float panelHeight=88+aelTrackNames.Length*46;
+        Rect pane=new Rect(x,y-panelHeight-9,width,panelHeight);
         var ev=Event.current;
         if(aelMusicPanel&&ev.type==EventType.MouseDown&&ev.button==0&&!closed.Contains(ev.mousePosition)&&!pane.Contains(ev.mousePosition))
             aelMusicPanel=false;
@@ -76,7 +77,7 @@ namespace Aeloria {
                 aelListFocus=i;ChooseAeloriaMenuTrack(i);
             }
         }
-        AelLabel(pane.x+13,pane.y+231,250,30,"Click a song  /  M to close",11,aelDull);
+        AelLabel(pane.x+13,pane.y+47+aelTrackNames.Length*46,250,30,"Click a song  /  M to close",11,aelDull);
     }
  }
 }

@@ -438,14 +438,8 @@ namespace Aeloria
                     ruins.Gem(26,28,candle + Vector3.up * .104f,new Vector3(.048f,.101f,.047f));
                 }
             }
-            SolRing(ruins,new Vector3(27,0,68),11.6f,44,36,38);
-            for (int j=0; j<11; j++)
-            {
-                float a=j*2.399963f, r=SolR(6.5f,11.3f);
-                var p=new Vector3(27+Mathf.Cos(a)*r,.044f,68+Mathf.Sin(a)*r);
-                var v=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
-                ruins.Face(j%3==0 ? 38 : 36, p-v*SolR(.71f,2.2f),p+new Vector3(.09f,0,.13f),p+v*SolR(.25f,.72f));
-            }
+            // Keep the clearing and its navigation for old saves, but remove the boss arena markings.
+            for(int j=0;j<11;j++){SolR(6.5f,11.3f);SolR(.71f,2.2f);SolR(.25f,.72f);}
             SolRender("Ruin gates • ribbed vault fragments and stone rings",ruins);
         }
         void SolArch(SolvathMesh b, Vector3 center, float half, float high, float radius, float depth, float yaw, bool broken)
