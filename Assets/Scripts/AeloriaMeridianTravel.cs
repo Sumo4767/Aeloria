@@ -53,6 +53,7 @@ namespace Aeloria {
         if(veridiaBuilt)return;
         BuildVeridiaIronDock(IronDockFloor);
         BuildBrassCast();
+        if(arcOne.veridiaUnlocked)ShowMeridianWreck();
         veridiaBuilt=true;
     }
     readonly System.Collections.Generic.List<SpriteRenderer> brassCast=new();
@@ -114,40 +115,44 @@ namespace Aeloria {
         if(!ArcOneFinished||!arcOne.endingSeen||screen!=Screen.Play)return;
         if(HorseMounted&&!DismountAeloriaHorse()){StoryNote("Find level ground before leaving Bracken.");return;}
         EnsureVeridia();BuildMeridianSkiff();ClearSchoolEffects();ClearTetherArts();
-        arcOneFlight=true;arcOneFlightTime=arcOneFlightSteer=0;
+        arcOneFlight=true;arcOneFlightTime=arcOneFlightSteer=0;meridianStrikePlayed=false;
+        HideMeridianAmbushInk();
         meridianSkiff.gameObject.SetActive(true);
         SetStoryScreen(Screen.ArcFlight);UpdateMeridianSkiff();UpdateStoryCamera(true);
     }
     void MarkMeridianFlightDone(bool landed){
         if(!arcOneFlight)return;
-        arcOneFlight=false;
+        arcOneFlight=false;HideMeridianAmbushInk();
         if(meridianSkiff)meridianSkiff.gameObject.SetActive(false);
         SetStoryScreen(Screen.Play);
         if(landed){
-            arcOne.veridiaUnlocked=true;
+            arcOne.veridiaUnlocked=true;ShowMeridianWreck();
             EnterMeridian(VeridiaArrival,0);
             SaveWorld();
-            StoryNote("ARC II / VERIDIA. The Iron Conclave controls this landing. Speak to the auditor.");
+            meridianWakeAt=Time.unscaledTime;
+            StoryNote("ARC II / VERIDIA. You survived the crash. The Iron Conclave has seized the wreck.");
         }else EnterMeridian(SurfaceMeridian(Dock),0);
     }
     bool TickMeridianFlight(Keyboard keys){
         if(screen!=Screen.ArcFlight)return false;
         if(!arcOneFlight){SetStoryScreen(Screen.Play);return true;}
-        if(escapePressed){MarkMeridianFlightDone(false);return true;}
-        float guide=(BoundHeld(Binding.Right,keys)?1:0)-(BoundHeld(Binding.Left,keys)?1:0);
-        arcOneFlightSteer=Mathf.MoveTowards(arcOneFlightSteer,guide*7.5f,Time.unscaledDeltaTime*8.8f);
+        if(escapePressed){MarkMeridianFlightDone(MeridianFlightIsHit);return true;}
+        float guide=MeridianFlightIsHit?0:(BoundHeld(Binding.Right,keys)?1:0)-(BoundHeld(Binding.Left,keys)?1:0);
+        arcOneFlightSteer=Mathf.MoveTowards(arcOneFlightSteer,guide*7.5f,Time.unscaledDeltaTime*(MeridianFlightIsHit?1.05f:8.8f));
         arcOneFlightTime+=Mathf.Min(.05f,Time.unscaledDeltaTime);
-        if(arcOneFlightTime>14f)MarkMeridianFlightDone(true);
-        else UpdateMeridianSkiff();
+        if(arcOneFlightTime>=MeridianCrashFinish)MarkMeridianFlightDone(true);
+        else {UpdateMeridianSkiff();TickMeridianAmbush();}
         return true;
     }
     void UpdateMeridianSkiff(){
         if(!meridianSkiff)return;
-        float t=Mathf.SmoothStep(0,1,Mathf.Clamp01(arcOneFlightTime/14));
-        Vector3 offset=Vector3.Lerp(new Vector3(48,123,-143),new Vector3(0,.52f,-46),t);
-        float cross=Mathf.Sin(t*Mathf.PI)*arcOneFlightSteer;
-        meridianSkiff.SetPositionAndRotation(IronDockFloor+offset+new Vector3(cross,Mathf.Sin(t*14)*.38f,0),
-            Quaternion.Euler(-4+6*t,-25*(1-t),-cross*.95f));
+        float t=Mathf.SmoothStep(0,1,Mathf.Clamp01(arcOneFlightTime/MeridianCrashFinish));
+        float drop=FlightResponse(arcOneFlightTime,MeridianCrashImpact,MeridianCrashFinish);
+        Vector3 offset=Vector3.Lerp(new Vector3(48,123,-143),new Vector3(6.35f,.12f,-43.1f),t);
+        float cross=Mathf.Sin(t*Mathf.PI)*arcOneFlightSteer+Mathf.Sin(drop*Mathf.PI)*7.6f;
+        float jolt=Mathf.Sin((arcOneFlightTime-MeridianCrashImpact)*33)*Mathf.Max(0,.45f-Mathf.Abs(arcOneFlightTime-MeridianCrashImpact))*.44f;
+        meridianSkiff.SetPositionAndRotation(IronDockFloor+offset+new Vector3(cross,Mathf.Sin(t*14)*.38f+jolt,0),
+            Quaternion.Euler(-4+6*t-23*drop,-25*(1-t)+26*drop,-cross*.95f-33*drop));
     }
     void MeridianFlightCamera(out Vector3 eye,out Vector3 look){
         Vector3 p=meridianSkiff?meridianSkiff.position:VeridiaArrival;
@@ -156,9 +161,13 @@ namespace Aeloria {
     }
     void DrawMeridianFlight(){
         AelFill(0,aelH-111,aelW,111,new Color(.017f,.013f,.022f,.85f));
-        AelLabel(38,aelH-96,740,32,"DESCENT   /   THE CROWN OF BRASS",20,aelGold,true);
-        AelLabel(39,aelH-56,820,29,"Steer with your movement keys. Esc returns to Solvath.",16,aelBone);
-        AelHudGauge(aelW-277,aelH-56,234,10,Mathf.Clamp01(arcOneFlightTime/14),aelGold,false);
+        AelLabel(38,aelH-96,740,32,MeridianFlightIsHit?"VERIDIA   /   SKIFF HIT":"DESCENT   /   THE CROWN OF BRASS",20,aelGold,true);
+        string line=MeridianFlightIsHit?"Their shot tore through the lift sail.":MeridianFlightUnderFire?
+            "Shots from the Conclave watchtowers cross the lane.":"Steer with your movement keys. Esc returns to Solvath.";
+        AelLabel(39,aelH-56,820,29,line,16,aelBone);
+        AelHudGauge(aelW-277,aelH-56,234,10,Mathf.Clamp01(arcOneFlightTime/MeridianCrashFinish),aelGold,false);
+        float cover=MeridianFlightCover(arcOneFlightTime);
+        if(cover>.004f)AelFill(0,0,aelW,aelH,new Color(.014f,.014f,.021f,cover));
     }
 
     void OpenBrassDialogue(BrassDialogue topic){
@@ -185,10 +194,10 @@ namespace Aeloria {
             nearbyText=InteractHint("Speak with Marrow");if(pressed)OpenBrassDialogue(BrassDialogue.Marrow);return true;
         }
         if(NearMeridian(p,VeridiaArrival+Vector3.back*1.9f,2.7f)){
-            nearbyText=InteractHint(arcOne.brassRoute>=4?"Take the service cutter back to Solvath":"Inspect the impounded skiff");
+            nearbyText=InteractHint(arcOne.brassRoute>=4?"Take the service cutter back to Solvath":"Inspect the impounded wreck");
             if(pressed){
                 if(arcOne.brassRoute>=4)EnterMeridian(SurfaceMeridian(Dock),180);
-                else StoryNote("A Conclave seal binds the skiff to the pier. Find a way through the inspection gate or into the trenches.");
+                else StoryNote("A Conclave seal binds the wreck to the landing. Find a way through the inspection gate or into the trenches.");
             }
             return true;
         }
@@ -201,7 +210,7 @@ namespace Aeloria {
         switch(topic){
             case BrassDialogue.Kaelen:
                 name="Inspector Kaelen, the Iron Auditor";
-                line="By charter of the Iron Conclave, your skiff is impounded. I can issue a work writ for the Foundry. What you do with it is an accounting question.";
+                line="Our watch brought you down. By Conclave charter, the wreck is impounded. I can issue a work writ for the Foundry. What you do with it is an accounting question.";
                 option=arcOne.brassRoute<2?"Take the inspection writ":"Keep my current route";break;
             case BrassDialogue.TrenchGate:
                 name="Old Ore Chute";line="The union has kept this old tram route open. Yellow marks lead under the inspection gallery and into Marrow’s yard.";

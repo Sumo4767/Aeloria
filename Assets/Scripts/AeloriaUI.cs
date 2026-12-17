@@ -34,7 +34,7 @@ namespace Aeloria {
                 case Screen.Title:AelTitle();break;
                 case Screen.Intro:AelIntro();break;
                 case Screen.ArcOneEnding:DrawArcOneEnding();break;
-                case Screen.Play:AelHud();AelVaelenSpeech(false);break;
+                case Screen.Play:AelHud();AelVaelenSpeech(false);DrawMeridianWakeAfterCrash();break;
                 case Screen.VaelenYield:AelVaelenYield();break;
                 case Screen.Pause:AelPause();break;
                 case Screen.Settings:AelSettings();break;
