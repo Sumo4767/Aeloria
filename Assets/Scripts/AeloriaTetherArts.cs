@@ -63,7 +63,7 @@ namespace Aeloria
             var locked=TargetLockForSpell(origin,false);
             if(locked!=null)aim=(TetherCenter(locked)-origin).normalized;
             if(magic==AeloriaEcho.Magic.Ember){
-                var assisted=locked??PickTetherVictim(origin,aim,EmberFlight,.978f);
+                var assisted=hostileTargetLock==null?PickTetherVictim(origin,aim,EmberFlight,.978f):locked;
                 if(assisted!=null)aim=(TetherCenter(assisted)-origin).normalized;
                 tetherFireDir=aim;tetherFirePos=origin;tetherFireLeft=EmberFlight;tetherTravel=0;
                 EnsureTetherArt();
@@ -71,8 +71,8 @@ namespace Aeloria
                 return;
             }
             float reach=magic==AeloriaEcho.Magic.Storm?StormReach:10f;
-            var target=locked==null?PickTetherVictim(origin,aim,reach,.79f):
-                (TetherCenter(locked)-origin).sqrMagnitude<=reach*reach?locked:null;
+            var target=hostileTargetLock==null?PickTetherVictim(origin,aim,reach,.79f):
+                locked!=null&&(TetherCenter(locked)-origin).sqrMagnitude<=reach*reach?locked:null;
             if(target==null){
                 var miss=origin+aim*5.1f;
                 if(Physics.Raycast(origin,aim,out var wall,5.1f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))

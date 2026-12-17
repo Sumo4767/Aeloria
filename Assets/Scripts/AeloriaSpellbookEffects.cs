@@ -21,7 +21,7 @@ namespace Aeloria
         Adversary FindSchoolEnemy(Vector3 from,Vector3 forward,float max,float cone,Adversary omit=null)
         {
             var locked=omit==null?TargetLockForSpell(from,true):null;
-            if(locked!=null)return (SchoolDartCenter(locked)-from).sqrMagnitude<=max*max?locked:null;
+            if(omit==null&&hostileTargetLock!=null)return locked!=null&&(SchoolDartCenter(locked)-from).sqrMagnitude<=max*max?locked:null;
             Adversary best=null;float merit=float.NegativeInfinity;
             for(int i=0;i<MeridianCombatTargetCount;i++)
             {

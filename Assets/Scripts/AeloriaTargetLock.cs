@@ -100,7 +100,7 @@ namespace Aeloria {
           ||(requireSight&&!targetLockClear))return false;
         Vector3 delta=hostileTargetLock.root.position-walker.position;
         delta.y=0;
-        if(delta.sqrMagnitude<.82f*.82f)return false;
+        if(delta.sqrMagnitude<(requireSight?.06f*.06f:.82f*.82f))return false;
         heading=delta.normalized;
         return true;
     }
