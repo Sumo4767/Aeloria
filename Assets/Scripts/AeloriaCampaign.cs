@@ -94,7 +94,7 @@ namespace Aeloria {
     }
     void OnDestroy(){
         DesignerListen(null);RestoreDisplayPacing();
-        ResetCivicLight();DisposeSchoolMagic();DisposeAeloriaHorse();DisposeSolvathValleyAudio();ResetUpperSolvathLight();DisposeDefenseFeedback();DisposeAeloriaSound();DisposeBladeFeedback();DisposeAshwardAtlas();DisposeInkPresentation();DisposeAeloriaUI();DisposeAeloriaPlayerArt();DisposeAeloriaBossArt();DisposeAeloriaWorld();
+        RestoreMeridianSky();ResetCivicLight();DisposeSchoolMagic();DisposeAeloriaHorse();DisposeSolvathValleyAudio();ResetUpperSolvathLight();DisposeDefenseFeedback();DisposeAeloriaSound();DisposeBladeFeedback();DisposeAshwardAtlas();DisposeInkPresentation();DisposeAeloriaUI();DisposeAeloriaPlayerArt();DisposeAeloriaBossArt();DisposeAeloriaWorld();
         if(twilightSky){if(RenderSettings.skybox==twilightSky)RenderSettings.skybox=null;Destroy(twilightSky);}
         foreach(var mat in aeloriaMaterials.Values)if(mat)Destroy(mat);
         Cursor.lockState=CursorLockMode.None;Cursor.visible=true;

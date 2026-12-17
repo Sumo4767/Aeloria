@@ -13,7 +13,8 @@ namespace Aeloria {
     readonly LineRenderer[] wardStakes=new LineRenderer[WardRoots];
     readonly Vector3[] wardSites=new Vector3[WardRoots];
     readonly Transform[] wardLegs=new Transform[2],wardShoulders=new Transform[2];
-    Transform wardCourt,wardChest,wardJaw,wardGateCore;
+    Transform wardCourt,wardChest,wardJaw,wardGateCore,wardFracture;
+    MaterialPropertyBlock wardBrush;
     Adversary wardBoss;
     LineRenderer wardSweep,wardChain;
     Vector3 wardCenter,wardAxis,wardFrom;
@@ -122,6 +123,12 @@ namespace Aeloria {
         line.enabled=false;line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         return line;
     }
+    void InkWard(LineRenderer stroke,Color tint){
+        wardBrush??=new MaterialPropertyBlock();
+        wardBrush.SetColor("_BaseColor",tint);
+        stroke.SetPropertyBlock(wardBrush);
+        stroke.startColor=stroke.endColor=tint;
+    }
     void WardAttach(Transform anchor,SolvathMesh pieces,string name)=>SolRender(name,pieces).SetParent(anchor,false);
     void WardSpawn(){
         if(widow!=null&&widow.type!=ArcOneRootwardenType)return;
@@ -148,6 +155,24 @@ namespace Aeloria {
         var exposed=ActorPiece(wardChest,PrimitiveType.Cube,new(.014f,.16f,.748f),new(.10f,.85f,.081f),WardGold,true);
         exposed.localRotation=WardR(8,34);
         ActorPiece(wardChest,PrimitiveType.Cube,new(.15f,.16f,.76f),new(.061f,.50f,.072f),WardWhite,true).localRotation=WardR(0,-48);
+        wardFracture=WardPivot(wardChest,"Rootwarden / cracked amber erupts",new(0,.12f,.89f));
+        foreach(int side in new[]{-1,1}){
+            for(int i=0;i<3;i++){
+                var vein=MakeRing(wardFracture,i<2?"Opened lattice / ascending root":"Opened lattice / descending root");
+                vein.useWorldSpace=false;vein.loop=false;vein.positionCount=5;
+                vein.startWidth=.063f-i*.009f;vein.endWidth=.012f;
+                float bend=i==2?-.66f:.30f+i*.39f;
+                vein.SetPosition(0,new Vector3(0,0,0));
+                vein.SetPosition(1,new Vector3(side*.14f,bend*.23f,.043f));
+                vein.SetPosition(2,new Vector3(side*.34f,bend*.48f,-.024f));
+                vein.SetPosition(3,new Vector3(side*.54f,bend*.70f,.019f));
+                vein.SetPosition(4,new Vector3(side*.79f,bend,-.17f));
+                InkWard(vein,Color.Lerp(WardPurple,WardWhite,i*.16f));
+            }
+        }
+        var flare=ActorPiece(wardFracture,PrimitiveType.Cube,Vector3.zero,new(.31f,.54f,.14f),new Color(.79f,.59f,1f),true);
+        flare.localRotation=WardR(11,45);
+        wardFracture.gameObject.SetActive(false);
         wardJaw=WardPivot(wardChest,"Rootwarden / vaulted head",new(0,1.13f,.04f));
         var head=new SolvathMesh();
         head.Gem(30,32,new(-.08f,.32f,.02f),new(.57f,.53f,.44f),.36f);
@@ -221,6 +246,7 @@ namespace Aeloria {
             ClearWardStrokes();
             if(widow==foe)widow=null;
             wardChest.localRotation=Quaternion.Euler(36,0,-8);
+            if(wardFracture)wardFracture.gameObject.SetActive(false);
             if(wardGateCore)wardGateCore.gameObject.SetActive(false);
             AeloriaCoreSound(true);
             StoryNote("The amber goes dark. On the wall: Keep the lock. Do not answer what is below.");
@@ -256,6 +282,7 @@ namespace Aeloria {
         }
         if(!wardSecond&&foe.health<=foe.max*.50f){
             wardSecond=true;AbortWardMove(foe);
+            if(wardFracture)wardFracture.gameObject.SetActive(true);
             wardRecover=.93f;wardSequence=0;
             AeloriaCoreSound(true);
             StoryNote("Amber splits the keystone. Watch the raised roots, then move between them.");
@@ -398,10 +425,14 @@ namespace Aeloria {
                 float u=i/(arc.positionCount-1f);
                 float angle=Mathf.Lerp(-1.273f,1.273f,u);
                 var reach=wardAxis*Mathf.Cos(angle)+side*Mathf.Sin(angle);
-                arc.SetPosition(i,wardFrom+reach*(release?Mathf.Lerp(4.11f,4.75f,t):4.6f)+Vector3.up*(.72f+.51f*u));
+                // Higher toward the shoulder and broken at each edge like the weapon itself,
+                // rather than a floor sector or a complete ring.
+                var lift=1.36f+.52f*Mathf.Sin(u*Mathf.PI)-.32f*u;
+                var reachScale=Mathf.Lerp(.72f,1,Mathf.Sin(u*Mathf.PI)*.82f+.18f);
+                arc.SetPosition(i,wardFrom+reach*reachScale*(release?Mathf.Lerp(4.11f,4.75f,t):4.6f)+Vector3.up*lift);
             }
             arc.startWidth=release?Mathf.Lerp(.17f,0,t):Mathf.Lerp(.023f,.092f,t);arc.endWidth=arc.startWidth*.39f;
-            SetRing(arc,Color.Lerp(WardGold,WardWhite,release?1-t:t*.6f));
+            InkWard(arc,Color.Lerp(WardGold,WardWhite,release?1-t:t*.6f));
         }else if(wardMove==RootwardenMove.Shackle){
             var line=wardChain;line.enabled=true;
             for(int i=0;i<line.positionCount;i++){
@@ -410,7 +441,7 @@ namespace Aeloria {
                 line.SetPosition(i,wardFrom+wardAxis*(.7f+u*(release?8.1f:7.9f))+Vector3.up*lift+side*(i%2==0?.095f:-.095f)*Mathf.Sin(u*Mathf.PI));
             }
             line.startWidth=release?.14f*(1-t):Mathf.Lerp(.019f,.076f,t);line.endWidth=line.startWidth*.70f;
-            SetRing(line,Color.Lerp(WardBlue,WardWhite,release?1-t:t*.39f));
+            InkWard(line,Color.Lerp(WardBlue,WardWhite,release?1-t:t*.39f));
         }else{
             for(int i=0;i<WardRoots;i++){
                 var line=wardStakes[i];line.enabled=true;
@@ -423,7 +454,7 @@ namespace Aeloria {
                 }
                 line.startWidth=release?.19f*(1-t):Mathf.Lerp(.029f,.105f,t);
                 line.endWidth=line.startWidth*.21f;
-                SetRing(line,Color.Lerp(WardPurple,WardWhite,release?1-t:t*.45f));
+                InkWard(line,Color.Lerp(WardPurple,WardWhite,release?1-t:t*.45f));
             }
         }
     }
@@ -436,6 +467,7 @@ namespace Aeloria {
         wardChest.localRotation=Quaternion.Euler(-stagger*22+gait*4+panic,
             wardMove==RootwardenMove.StoneSweep?(wardWind>0?44*ease:-32*wardRelease/.33f):gait*arc*9,stagger*10+foe.hit*14);
         wardJaw.localRotation=Quaternion.Euler(wardMove==RootwardenMove.RootEruption?-23*ease:stagger*-17,0,gait*arc*4);
+        if(wardSecond&&wardFracture)wardFracture.localScale=Vector3.one*(1+Mathf.Sin(combatClock*7.1f)*.07f+.17f*(wardMove==RootwardenMove.RootEruption?ease:0));
         for(int i=0;i<2;i++){
             float side=i==0?-1:1;
             wardLegs[i].localRotation=Quaternion.Euler(arc*gait*side*15,side*7,side*3);

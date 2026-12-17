@@ -25,7 +25,7 @@ Shader "Aeloria/MeridianSky"
     float2 tile=floor(float2(a*136,d.y*110))/100;
     float thread=sin(tile.x*5.5+tile.y*13)*.62+sin(tile.x*12-tile.y*6)*.38;
     if(_Flavor>.5&&_Flavor<1.5){
-      float farFire=smoothstep(.50,.97,saturate(-d.z))*smoothstep(.32,.04,abs(d.y));
+      float farFire=smoothstep(.50,.97,saturate(-d.z))*(1-smoothstep(.04,.32,abs(d.y)));
       float damp=.32+.68*smoothstep(.1,.79,thread);
       return half4(float3(.018,.011,.025)+farFire*damp*float3(.071,.024,.035),1);
     }
