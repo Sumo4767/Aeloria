@@ -54,7 +54,7 @@ namespace Aeloria
 
         static Color32 FrontInk(byte r,byte g,byte b)=>new(r,g,b,255);
 
-        static void FrontierSkirts(FrontierInk ink,Vector3[] nodes,Color32[] colors,int n)
+        static void FrontierSkirts(FrontierInk ink,Vector3[] nodes,Color32[] colors,int n,Vector2Int cell)
         {
             int s=n+1;
             void Side(int a,int b)
@@ -64,9 +64,10 @@ namespace Aeloria
             }
             for(int j=0;j<n;j++)
             {
-                Side(j,j+1);Side(n*s+j+1,n*s+j);
-                Side(j*s+n,(j+1)*s+n);
-                Side((j+1)*s,j*s);
+                if(cell.y>0)Side(j,j+1);
+                if(cell.y<frontierRows-1)Side(n*s+j+1,n*s+j);
+                if(cell.x<frontierColumns-1)Side(j*s+n,(j+1)*s+n);
+                if(cell.x>0)Side((j+1)*s,j*s);
             }
         }
 

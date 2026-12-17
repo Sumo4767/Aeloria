@@ -212,6 +212,7 @@ namespace Aeloria
             for(int i=0;i<SolvathFrontierGrimoireSites.Length;i++)BuildFrontierMonument(SolvathFrontierGrimoireSites[i],i);
             for(int i=0;i<frontierAdditionalSites.Length;i++)BuildFrontierMonument(frontierAdditionalSites[i],i+3);
             BuildFrontierWaystones();
+            BuildFloatingEscarpments();
         }
 
         void FrontierBarrier(string title,Vector3 at,Vector3 size)
@@ -380,10 +381,11 @@ namespace Aeloria
             MeshCollider collider=null;
             if(lod==0){collider=tile.gameObject.AddComponent<MeshCollider>();collider.sharedMesh=mesh;}
             var dressing=new FrontierInk();
-            if(lod>0)FrontierSkirts(dressing,points,pigment,n);
+            if(lod>0)FrontierSkirts(dressing,points,pigment,n,cell);
+            DrawFrontierEscarpment(dressing,cell,points,pigment,n);
             if(lod<2){FrontierTileDress(dressing,cell,x0,z0,lod);FrontierRoadInk(dressing,x0,z0,lod);}
             Mesh extra=null;
-            if(dressing.Count>0){extra=dressing.Render("Roads, trees and skirts");ShowFrontierMesh(FrontierObject(extra.name,tile),extra);}
+            if(dressing.Count>0){extra=dressing.Render("Roads, trees and rock faces");ShowFrontierMesh(FrontierObject(extra.name,tile),extra);}
             frontierTiles.Add(cell,new FrontierTile{Object=tile.gameObject,Ground=mesh,Dressing=extra,LOD=lod,Collider=collider});
         }
 
