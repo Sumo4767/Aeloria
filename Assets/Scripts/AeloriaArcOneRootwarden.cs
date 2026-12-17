@@ -128,93 +128,13 @@ namespace Aeloria {
         stroke.SetPropertyBlock(wardBrush);
         stroke.startColor=stroke.endColor=tint;
     }
-    void WardAttach(Transform anchor,SolvathMesh pieces,string name)=>SolRender(name,pieces).SetParent(anchor,false);
     void WardSpawn(){
         if(widow!=null&&widow.type!=ArcOneRootwardenType)return;
         var shell=WardPivot(wardCourt,"Rootwarden, the First Key",new(0,.06f,6.9f));
         shell.localRotation=Quaternion.Euler(0,180,0);
         wardBoss=new Adversary{root=shell,type=ArcOneRootwardenType,health=RootwardenMaxHp,max=RootwardenMaxHp};
         widow=wardBoss;
-        wardChest=WardPivot(shell,"Rootwarden / articulated mantle",new(0,2.0f,0));
-        wardBoss.rig=wardChest;
-        var bodyStone=new SolvathMesh();
-        bodyStone.Tube(30,31,new(0,-.73f,0),new(.2f,.96f,0),.63f,.84f,7);
-        bodyStone.Box(41,new(.04f,.15f,.31f),new(1.76f,.72f,.52f),WardR(9,-8));
-        bodyStone.Gem(30,33,new(-.37f,.48f,.55f),new(.74f,.54f,.31f),.3f);
-        bodyStone.Gem(31,32,new(.38f,.76f,.54f),new(.51f,.67f,.21f),-.1f);
-        bodyStone.Gem(32,33,new(-.34f,-.22f,.58f),new(.55f,.31f,.22f),.3f);
-        bodyStone.Gem(31,33,new(.49f,-.14f,.61f),new(.42f,.49f,.21f),.11f);
-        bodyStone.Tube(46,57,new(-.87f,.90f,.17f),new(-.42f,.39f,.82f),.22f,.20f);
-        bodyStone.Tube(47,57,new(-.42f,.39f,.82f),new(.31f,-.34f,.82f),.20f,.12f);
-        bodyStone.Tube(46,57,new(.31f,-.34f,.82f),new(.53f,-.98f,.17f),.12f,.028f);
-        bodyStone.Tube(47,33,new(.81f,.94f,-.42f),new(.98f,1.87f,-.48f),.42f,.23f);
-        bodyStone.Tube(47,43,new(.98f,1.87f,-.48f),new(1.04f,2.39f,-.36f),.23f,.014f);
-        bodyStone.Tube(31,33,new(-.77f,1.1f,-.5f),new(-.79f,2.05f,-.48f),.23f,.036f);
-        WardAttach(wardChest,bodyStone,"Rootwarden / cracked armor and crossing roots");
-        var exposed=ActorPiece(wardChest,PrimitiveType.Cube,new(.014f,.16f,.748f),new(.10f,.85f,.081f),WardGold,true);
-        exposed.localRotation=WardR(8,34);
-        ActorPiece(wardChest,PrimitiveType.Cube,new(.15f,.16f,.76f),new(.061f,.50f,.072f),WardWhite,true).localRotation=WardR(0,-48);
-        wardFracture=WardPivot(wardChest,"Rootwarden / cracked amber erupts",new(0,.12f,.89f));
-        foreach(int side in new[]{-1,1}){
-            for(int i=0;i<3;i++){
-                var vein=MakeRing(wardFracture,i<2?"Opened lattice / ascending root":"Opened lattice / descending root");
-                vein.useWorldSpace=false;vein.loop=false;vein.positionCount=5;
-                vein.startWidth=.063f-i*.009f;vein.endWidth=.012f;
-                float bend=i==2?-.66f:.30f+i*.39f;
-                vein.SetPosition(0,new Vector3(0,0,0));
-                vein.SetPosition(1,new Vector3(side*.14f,bend*.23f,.043f));
-                vein.SetPosition(2,new Vector3(side*.34f,bend*.48f,-.024f));
-                vein.SetPosition(3,new Vector3(side*.54f,bend*.70f,.019f));
-                vein.SetPosition(4,new Vector3(side*.79f,bend,-.17f));
-                InkWard(vein,Color.Lerp(WardPurple,WardWhite,i*.16f));
-            }
-        }
-        var flare=ActorPiece(wardFracture,PrimitiveType.Cube,Vector3.zero,new(.31f,.54f,.14f),new Color(.79f,.59f,1f),true);
-        flare.localRotation=WardR(11,45);
-        wardFracture.gameObject.SetActive(false);
-        wardJaw=WardPivot(wardChest,"Rootwarden / vaulted head",new(0,1.13f,.04f));
-        var head=new SolvathMesh();
-        head.Gem(30,32,new(-.08f,.32f,.02f),new(.57f,.53f,.44f),.36f);
-        head.Box(40,new(-.01f,.26f,.30f),new(.7f,.39f,.46f),WardR(0,-9));
-        head.Gem(31,33,new(.27f,.49f,.25f),new(.37f,.32f,.21f),.2f);
-        head.Gem(30,32,new(-.31f,.54f,.23f),new(.36f,.35f,.19f),.13f);
-        head.Tube(31,32,new(.52f,.52f,-.11f),new(.93f,1.23f,-.19f),.15f,.019f);
-        head.Tube(46,54,new(-.44f,.54f,-.08f),new(-.86f,1.01f,-.14f),.15f,.052f);
-        head.Tube(46,55,new(-.86f,1.01f,-.14f),new(-.9f,1.28f,.00f),.052f,.012f);
-        WardAttach(wardJaw,head,"Rootwarden / split arch face");
-        foreach(int side in new[]{-1,1}){
-            ActorPiece(wardJaw,PrimitiveType.Cube,new(side*.23f,.42f,.516f),new(.25f,.101f,.037f),WardGold,true).localRotation=WardR(0,side*-17);
-            ActorPiece(wardJaw,PrimitiveType.Cube,new(side*.20f,.425f,.542f),new(.09f,.060f,.018f),WardWhite,true);
-        }
-        for(int i=0;i<2;i++){
-            int side=i==0?-1:1;
-            wardLegs[i]=WardPivot(shell,"Rootwarden / lower stone leg "+i,new(side*.50f,1.62f,-.11f));
-            var leg=new SolvathMesh();
-            leg.Gem(30,32,new(side*.04f,-.38f,.01f),new(.43f,.76f,.34f),.56f*i);
-            leg.Tube(46,57,new(-side*.19f,-.19f,-.16f),new(side*.08f,-1.36f,.28f),.175f,.077f);
-            leg.Box(40,new(side*.13f,-1.42f,.24f),new(.76f,.30f,.94f),WardR(side*12));
-            leg.Gem(30,33,new(side*.03f,-1.11f,.23f),new(.41f,.51f,.32f),i);
-            WardAttach(wardLegs[i],leg,"Rootwarden / masonry greave "+i);
-            wardShoulders[i]=WardPivot(wardChest,"Rootwarden / shoulder pivot "+i,new(side*.89f,.82f,.04f));
-            var arm=new SolvathMesh();
-            arm.Gem(30,33,new(side*.32f,.03f,-.07f),new(.68f,.56f,.56f),i+.46f);
-            arm.Tube(46,57,new(side*.41f,-.21f,-.19f),new(side*.58f,-1.05f,.11f),.34f,.31f);
-            arm.Gem(30,32,new(side*.53f,-1.00f,.17f),new(.47f,.62f,.48f),i+.31f);
-            arm.Tube(47,54,new(side*.35f,-.71f,.35f),new(side*.77f,-1.70f,.41f),.22f,.15f);
-            arm.Gem(30,33,new(side*.62f,-1.52f,.23f),new(.53f,.46f,.51f),i);
-            if(i==1){
-                for(int j=0;j<3;j++){
-                    float h=(j-1)*.32f;
-                    arm.Box(j==1?30:32,new(side*(.71f+j*.076f),-1.62f+h,.38f),new(.53f,.23f,1.07f),WardR(j*8-4,j*9-8));
-                }
-            }else{
-                for(int j=0;j<3;j++){
-                    float x=side*(.31f+j*.20f);
-                    arm.Tube(46,54,new(x,-1.54f,.43f),new(x+side*.12f,-1.91f,.67f),.13f,.031f);
-                }
-            }
-            WardAttach(wardShoulders[i],arm,"Rootwarden / shattered gauntlet "+i);
-        }
+        BuildWardRelicRig(shell);
     }
 
     void ResetArcOneRootwarden(bool defeated){
@@ -245,7 +165,7 @@ namespace Aeloria {
             foe.down=true;foe.pending=false;
             ClearWardStrokes();
             if(widow==foe)widow=null;
-            wardChest.localRotation=Quaternion.Euler(36,0,-8);
+            PoseWardRuin();
             if(wardFracture)wardFracture.gameObject.SetActive(false);
             if(wardGateCore)wardGateCore.gameObject.SetActive(false);
             AeloriaCoreSound(true);
@@ -461,29 +381,6 @@ namespace Aeloria {
             }
         }
     }
-    void PoseWard(Adversary foe,float gait,float amount){
-        if(!wardChest||!wardJaw)return;
-        float ease=Mathf.SmoothStep(0,1,amount),arc=Mathf.Sin(wardGait);
-        float stagger=Mathf.Clamp01(foe.guardStagger/.6f);
-        float panic=wardSecond?Mathf.Sin(combatClock*3.8f)*3.1f:0;
-        wardChest.localPosition=new(0,2.0f+gait*Mathf.Abs(arc)*.105f,0);
-        wardChest.localRotation=Quaternion.Euler(-stagger*22+gait*4+panic,
-            wardMove==RootwardenMove.StoneSweep?(wardWind>0?44*ease:-32*wardRelease/.33f):gait*arc*9,stagger*10+foe.hit*14);
-        wardJaw.localRotation=Quaternion.Euler(wardMove==RootwardenMove.RootEruption?-23*ease:stagger*-17,0,gait*arc*4);
-        if(wardSecond&&wardFracture)wardFracture.localScale=Vector3.one*(1+Mathf.Sin(combatClock*7.1f)*.07f+.17f*(wardMove==RootwardenMove.RootEruption?ease:0));
-        for(int i=0;i<2;i++){
-            float side=i==0?-1:1;
-            wardLegs[i].localRotation=Quaternion.Euler(arc*gait*side*15,side*7,side*3);
-            float pitch=-arc*gait*side*15;
-            float around=side*-8;
-            float roll=side*12;
-            if(wardMove==RootwardenMove.RootEruption){pitch=-118*ease;roll=side*Mathf.Lerp(12,34,ease);}
-            else if(wardMove==RootwardenMove.StoneSweep&&i==1){pitch=wardWind>0?-65*ease:Mathf.Lerp(-86,-17,1-wardRelease/.33f);roll=39*ease;around=wardWind>0?35*ease:-52*wardRelease/.33f;}
-            else if(wardMove==RootwardenMove.Shackle&&i==0){pitch=-100*ease;roll=-29*ease;}
-            wardShoulders[i].localRotation=Quaternion.Euler(pitch-stagger*18,around,roll);
-        }
-    }
-
     void DrawArcOneRootwardenHud(){
         if(!wardActive||wardWon||wardBoss==null||screen!=Screen.Play||Event.current.type!=EventType.Repaint)return;
         float w=422,x=(aelW-w)*.5f;
