@@ -90,7 +90,7 @@ namespace Aeloria
             DrawBigMapLegendLine(x,y+227,aelGold,"Named landmarks");
             DrawStoryDiamond(new Vector2(x+26,y+266),6);
             AelLabel(x+49,y+253,198,28,"Next story objective",14,aelBone);
-            AelLabel(x+16,y+275,230,40,indoors?"The chart marks the door outside.":"North is always at the top.",13,aelDull);
+            AelLabel(x+16,y+284,230,36,indoors?"The chart marks the door outside.":"North is always at the top.",13,aelDull);
         }
 
         void DrawBigMapLegendLine(float x,float y,Color tint,string label)

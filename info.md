@@ -98,3 +98,8 @@ Defeated enemies now offer Tether, Execute, or a one-attempt Bind. Choices apply
 ## Sumo - 2026-12-17
 
 Vaelen, Rootwarden, and Threadwidow now each have an original organ, felt-piano and bowed-string fight theme. The scene deck crossfades back to exploration. First-flight skiff combat has its own score and four synchronized cues for the cast, strike, rupture and landing; ordinary return flights do not play them. The Windows gameplay scripts compile and the silent PCM render passed gain, duration and loop seam checks. Native playback is not yet verified.
+
+
+## Sumo - 2026-12-17
+
+A gold diamond and distance identify the next story destination on the HUD, minimap, and local chart. The marker follows the active encounter or quest phase, stops when the playable line is complete, and does not interfere with boss practice.
