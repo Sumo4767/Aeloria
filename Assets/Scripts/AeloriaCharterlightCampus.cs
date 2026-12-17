@@ -195,7 +195,9 @@ namespace Aeloria
                     g.Box(61,post,new Vector3(1.61f,rise,2.36f),Quaternion.identity);
                     g.Box(66,post+Vector3.up*(rise*.48f),new Vector3(1.80f,.39f,2.6f),Quaternion.identity);
                     CharterCollider("Charterlight / open gate pier",post,new Vector3(1.59f,rise,2.32f));
-                    SolLantern(g,a+new Vector3(s*(width*.5f+.45f),.02f,-2.2f),true);
+                    var lamp=a+new Vector3(s*(width*.5f+.45f),0,-2.2f);
+                    lamp.y=CharterlightCampusFloor(lamp.x,lamp.z);
+                    SolLanternOnFooting(g,lamp);
                 }
                 CharterArch(g,a,width*.5f,rise*.6f,rise*.34f,.76f,.63f,62,65);
                 CharterBanner(g,a+new Vector3(0,rise+1.5f,-.6f),2.45f,2.1f,48);
@@ -204,7 +206,7 @@ namespace Aeloria
             Gate(592,1052,13.2f,10f);
             for(int j=0;j<CharterlightCampusRoad.Length;j+=2){
                 var p=CharterlightCampusRoad[j];p.x+=5.9f;p.y=CharterlightCampusFloor(p.x,p.z);
-                SolLantern(g,p,true);
+                SolLanternOnFooting(g,p);
             }
             CharterRender("Crown Postern, Academy Gate, and bronze way markers",g);
             CivicSign("CHARTERLIGHT WAY",new Vector3(517,CharterlightCampusFloor(517,905)+2.3f,905),0,53);
