@@ -5,6 +5,7 @@ namespace Aeloria
 {
     public sealed partial class AeloriaCampaign
     {
+        const float SchoolSunRadius=3.08f, SchoolSunWind=.88f;
         struct SchoolThorn { public Vector3 p,dir; public float left; }
         readonly SchoolThorn[] schoolThorns=new SchoolThorn[3];
         readonly Adversary[] schoolFanHit=new Adversary[3],schoolSealHit=new Adversary[3];
@@ -179,7 +180,7 @@ namespace Aeloria
             }
             else if(spell==11)
             {
-                schoolSunPoint=landing;schoolSunWait=.88f;SchoolImpact(11,landing,false);
+                schoolSunPoint=landing;schoolSunWait=SchoolSunWind;
             }
         }
         static bool RecordSchoolHit(Adversary[] list,Adversary hit)
@@ -230,14 +231,15 @@ namespace Aeloria
                 if(schoolSunWait<=0&&screen==Screen.Play)
                 {
                     SchoolImpact(11,schoolSunPoint+Vector3.up*.09f,true);
+                    SpawnCombatBloom(BloomKind.Sunfall,schoolSunPoint+Vector3.up*.06f,SchoolSunRadius);
                     for(int i=0;i<3&&screen==Screen.Play;i++)
                     {
                         var e=SchoolAdversary(i);
                         if(!SchoolDartTarget(e))continue;
                         var aim=SchoolDartCenter(e);float r=FlatDistance(aim,schoolSunPoint);
-                        if(r>3.08f||Mathf.Abs(e.root.position.y-schoolSunPoint.y)>1.55f||
+                        if(r>SchoolSunRadius||Mathf.Abs(e.root.position.y-schoolSunPoint.y)>1.55f||
                             !SchoolVisible(schoolSunPoint+Vector3.up*.56f,aim))continue;
-                        HitAdversary(e,AeloriaEcho.Magic.Ember,Mathf.Lerp(42,25,r/3.08f));
+                        HitAdversary(e,AeloriaEcho.Magic.Ember,Mathf.Lerp(42,25,r/SchoolSunRadius));
                         StaggerSchoolEnemy(e,.59f,true);
                     }
                 }

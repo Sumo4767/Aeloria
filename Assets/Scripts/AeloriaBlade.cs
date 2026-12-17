@@ -3,10 +3,13 @@ using UnityEngine;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign {
-    const float MeleeSwingDuration=.54f, MeleeContactProgress=.52f;
+    const float MeleeContactProgress=.52f;
+    float MeleeSwingDuration=>BladeDuration(bladePattern);
+    static float BladeDuration(int pattern)=>pattern==2?.59f:pattern==1?.44f:.37f;
+    int UpcomingBladePattern=>bladeChainUntil>0&&combatClock<=bladeChainUntil?(bladePattern+1)%3:0;
     const float BladeTrailStart=.37f, BladeTrailEnd=.66f;
     const int BladeSegments=22, BladeSparkCount=14;
-    const float BladeFollowWindow=.175f, BladeChainGrace=.42f;
+    const float BladeFollowWindow=.24f, BladeChainGrace=.34f;
     Mesh bladeMesh;
     MeshRenderer bladeRenderer;
     Material bladeMaterial;
@@ -16,7 +19,8 @@ namespace Aeloria {
     Vector3 bladePivot,bladeImpact,bladeHitNormal;
     float bladeAge,bladeSparksLeft,bladeJolt;
     int bladeVariation,bladeSwishes,bladeImpacts;
-    bool bladeTrailArmed,bladeFollowBuffered;
+    bool bladeTrailArmed,bladeFollowBuffered,bladeDeflected;
+    float bladeImpactWeight=1;
     Vector3 bladeSteer,bladeFollowHeading;
     int bladePattern;
     float bladeChainUntil;
@@ -89,7 +93,7 @@ namespace Aeloria {
     void QueuePlayerBlade(Vector3 heading){
         if(heading.sqrMagnitude<.01f)heading=Quaternion.Euler(0,yaw,0)*Vector3.forward;
         if(attack>0){
-            if(pendingMagic==AeloriaEcho.Magic.Unmarked&&attack<=BladeFollowWindow){
+            if(pendingMagic==AeloriaEcho.Magic.Unmarked&&attack<=BladeFollowWindow&&attack<MeleeSwingDuration*.76f){
                 bladeFollowBuffered=true;bladeFollowHeading=heading;
             }
             return;
@@ -104,8 +108,8 @@ namespace Aeloria {
         walkerArt.rotation=bladeFacing;
         bladePivot=walker.position;
         bladeTrailArmed=true;bladeAge=0;
-        bladePattern=bladeChainUntil>0&&Time.unscaledTime<=bladeChainUntil?(bladePattern+1)%3:0;
-        bladeChainUntil=Time.unscaledTime+MeleeSwingDuration+BladeChainGrace;
+        bladePattern=UpcomingBladePattern;
+        bladeChainUntil=combatClock+MeleeSwingDuration+BladeChainGrace;
         bladeVariation=bladePattern;
     }
     bool InBladeArc(Adversary foe,out float distance){
@@ -125,15 +129,21 @@ namespace Aeloria {
             Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
     }
     void ResolveBladeSweep(){
-        var foes=new[]{rival,scout,widow};
         int first=-1;float nearest=float.PositiveInfinity;
-        for(int i=0;i<foes.Length;i++)
-            if(InBladeArc(foes[i],out float range)&&range<nearest){first=i;nearest=range;}
+        for(int i=0;i<3;i++)
+            if(InBladeArc(TetherEnemy(i),out float range)&&range<nearest){first=i;nearest=range;}
         if(first<0)return;
-        ConfirmBladeImpact(foes[first]);
-        HitAdversary(foes[first],AeloriaEcho.Magic.Unmarked,GearMelee(22f)+ConsumeParryRiposte(foes[first]));
-        for(int i=0;i<foes.Length&&screen==Screen.Play;i++)
-            if(i!=first&&InBladeArc(foes[i],out _))HitAdversary(foes[i],AeloriaEcho.Magic.Unmarked,GearMelee(22f)+ConsumeParryRiposte(foes[i]));
+        var focus=TetherEnemy(first);
+        ConfirmBladeImpact(focus,VaelenGuardFactor(focus,AeloriaEcho.Magic.Unmarked)<1f);
+        float force=GearMelee(bladePattern==2?31f:bladePattern==1?23f:20f);
+        HitAdversary(focus,AeloriaEcho.Magic.Unmarked,force+ConsumeParryRiposte(focus));
+        for(int i=0;i<3&&screen==Screen.Play;i++)
+        {
+            if(i==first)continue;
+            var foe=TetherEnemy(i);
+            if(!InBladeArc(foe,out _))continue;
+            HitAdversary(foe,AeloriaEcho.Magic.Unmarked,force+ConsumeParryRiposte(foe));
+        }
     }
     void TickBladeAudio(float progress){
         if(bladeAge<BladeTrailStart&&progress>=BladeTrailStart&&bladeAir&&bladeClips[0,bladeVariation]){
@@ -142,19 +152,22 @@ namespace Aeloria {
         }
         bladeAge=progress;
     }
-    void ConfirmBladeImpact(Adversary foe){
+    void ConfirmBladeImpact(Adversary foe,bool deflected){
         if(foe==null||!foe.root)return;
         var heading=foe.root.position-walker.position;heading.y=0;
         float distance=heading.magnitude;
         bladeHitNormal=distance>.01f?heading/distance:bladeFacing*Vector3.forward;
         float height=foe.type==Thread?1.43f:foe.type==Vaelen&&foe.returning?1.31f:1.11f;
-        bladeImpact=walker.position+bladeHitNormal*Mathf.Min(2.20f,Mathf.Max(.48f,distance-.20f))+Vector3.up*height;
+        bladeImpact=foe.root.position-bladeHitNormal*Mathf.Min(.33f,distance*.48f)+Vector3.up*height;
+        bladeDeflected=deflected;
+        bladeImpactWeight=deflected?.57f:bladePattern==2?1.22f:bladePattern==1?.91f:.78f;
         if(foe==arcOneSpider)bladeImpact=arcOneSpiderBladeContact;
         bladeSparksLeft=.23f;
         bladeJolt=.115f;
         if(bladeClash&&bladeClips[1,bladeVariation]){
             bladeClash.transform.position=bladeImpact;
-            bladeClash.PlayOneShot(bladeClips[1,bladeVariation],.93f*aelEffectsGain);
+            bladeClash.pitch=deflected?1.24f:bladePattern==2?.82f:1f;
+            bladeClash.PlayOneShot(bladeClips[1,bladeVariation],(deflected?.57f:bladePattern==2?1f:.85f)*aelEffectsGain);
             bladeImpacts++;
         }
     }
@@ -181,9 +194,9 @@ namespace Aeloria {
     Vector3 BladeTrailPoint(float portion,float reach,float rise){
         float contour=Mathf.Sin(Mathf.PI*portion);
         if(bladePattern==2){
-            float chop=Mathf.Lerp(-.65f,1.30f,portion);
-            return bladePivot+bladeFacing*new Vector3(.34f-.54f*portion,
-                1.28f+Mathf.Cos(chop)*reach*.94f-portion*1.86f+rise,Mathf.Sin(chop)*reach*.87f);
+            float chop=Mathf.Lerp(-.46f,1.45f,Mathf.Pow(portion,.55f));
+            return bladePivot+bladeFacing*new Vector3(.29f-.47f*portion,
+                1.16f+Mathf.Cos(chop)*reach*.69f-portion*.94f+rise,Mathf.Sin(chop)*reach*1.29f);
         }
         bool backhand=bladePattern==1;
         float theta=(backhand?Mathf.Lerp(-88,72,portion):Mathf.Lerp(84,-74,portion))*Mathf.Deg2Rad;
@@ -200,7 +213,7 @@ namespace Aeloria {
             float a=Mathf.Max(rear,i/(float)BladeSegments),b=Mathf.Min(travel,(i+1)/(float)BladeSegments);
             if(b<=a)continue;
             float gain=Mathf.Clamp01((a-rear+.09f)*4.4f)*fade;
-            float taper=.03f+.19f*Mathf.Sin(a*Mathf.PI);
+            float taper=.03f+(bladePattern==2?.26f:.19f)*Mathf.Sin(a*Mathf.PI);
             var silk=new Color32(236,86,56,(byte)(150*gain));
             var thread=new Color32(255,215,169,(byte)(235*gain));
             Vector3 oa=BladeTrailPoint(a,2.12f,0),ob=BladeTrailPoint(b,2.12f,0);
@@ -218,13 +231,14 @@ namespace Aeloria {
         for(int i=0;i<BladeSparkCount;i++){
             float seed=Mathf.Repeat(i*.6180339f+.145f,1f),warp=Mathf.Repeat(i*.4142135f,1f);
             Vector3 outward=bladeHitNormal*(.5f+seed*1.15f)+side*(warp-.5f)*3.2f+Vector3.up*(.52f+warp*2.35f);
-            var center=bladeImpact+outward*elapsed+Vector3.down*(4.9f*elapsed*elapsed);
-            var color=warp>.60f?new Color32(255,222,163,(byte)(255*life)):new Color32(253,95,53,(byte)(222*life));
-            AddBladeSquare(center,(.035f+seed*.055f)*Mathf.Lerp(.5f,1,life),color);
+            var center=bladeImpact+outward*(elapsed*bladeImpactWeight)+Vector3.down*(4.9f*elapsed*elapsed);
+            var color=bladeDeflected?new Color32(172,211,238,(byte)(220*life)):
+                warp>.60f?new Color32(255,222,163,(byte)(255*life)):new Color32(253,95,53,(byte)(222*life));
+            AddBladeSquare(center,(.035f+seed*.055f)*Mathf.Lerp(.5f,1,life)*bladeImpactWeight,color);
         }
         if(life>.60f){
-            AddBladeSquare(bladeImpact,.18f*life,new Color32(255,179,106,211));
-            AddBladeSquare(bladeImpact,.092f*life,new Color32(255,242,212,255));
+            AddBladeSquare(bladeImpact,.18f*life*bladeImpactWeight,bladeDeflected?new Color32(129,173,209,211):new Color32(255,179,106,211));
+            AddBladeSquare(bladeImpact,.092f*life*bladeImpactWeight,new Color32(255,242,212,255));
         }
     }
     void AddBladeSquare(Vector3 pt,float half,Color32 tint){

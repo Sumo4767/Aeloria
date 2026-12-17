@@ -310,7 +310,7 @@ namespace Aeloria
         float phase=v.step*Mathf.PI*2, cycle=Mathf.Sin(phase),coil=0,lash=0;
         bool channel=pendingMagic!=AeloriaEcho.Magic.Unmarked;
         if(attack>0){
-            float u=Mathf.Clamp01(1-attack/(channel?.62f:.47f));
+            float u=Mathf.Clamp01(1-attack/(channel?.62f:MeleeSwingDuration));
             coil=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.30f,u))*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.30f,.47f,u)));
             lash=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.32f,.55f,u))*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.56f,1,u)));
         }

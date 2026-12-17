@@ -238,7 +238,8 @@ namespace Aeloria {
         bool dashTap=BoundDown(Binding.Dash,k)&&dodge<=0&&dashCooldownLeft<=0;
         if(HorseMounted&&(bladeTap||guardTap||castTap||emberTap||schoolTap||dashTap))DismountAeloriaHorse();
         bool onFoot=!HorseMounted;
-        SetGuardInput(onFoot&&!dashTap&&guardTap,onFoot&&!dashTap&&BoundHeld(Binding.Guard,k));
+        bool guardNow=onFoot&&BoundHeld(Binding.Guard,k);
+        SetGuardInput(onFoot&&!dashTap&&guardTap,guardNow);
         UpdateSchoolMagicInput(k,onFoot,dashTap,schoolTap);
         if(onFoot&&!dashTap&&!schoolTap&&bladeTap)QueuePlayerBlade(CameraRelativeMove(k));
         if(onFoot&&!dashTap&&!schoolTap&&castTap)QueueStrike(artMagic[chosenMagic]);
@@ -356,11 +357,11 @@ namespace Aeloria {
         if(art&&(stage<1||energy<cost)){
             StoryNote(stage<1?"The miniature Spire is still dormant.":"Not enough Tether energy.");return false;
         }
-        if(art)energy-=cost;
-        pendingMagic=magic;attack=art?.62f:MeleeSwingDuration;
-        contact=art?.31f:MeleeSwingDuration*(1-MeleeContactProgress);attacked=false;
+        pendingMagic=magic;
         if(!art)ArmBladeFeedback();
         else bladeChainUntil=0;
+        attack=art?.62f:MeleeSwingDuration;
+        contact=art?.31f:MeleeSwingDuration*(1-MeleeContactProgress);attacked=false;
         if(art){
             castGlyph.transform.position=walker.position+Vector3.up*.12f;
             SetRing(castGlyph,MagicTint(magic));spellTimer=.45f;

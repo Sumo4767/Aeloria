@@ -55,7 +55,8 @@ namespace Aeloria {
             else{attack=0;attacked=true;spellTimer=0;}
         }
         ClearParryRiposte();
-        guardHeld=false;guardParryLeft=parryFlash=0;guardNeedsRelease=true;
+        // Dash drops the stance, not the held key. A guard break still requires a release.
+        guardHeld=false;guardParryLeft=parryFlash=0;
         direction.y=0;
         dashDirection=direction.sqrMagnitude>.001f?direction.normalized:Quaternion.Euler(0,yaw,0)*Vector3.forward;
         walkerArt.rotation=Quaternion.LookRotation(dashDirection);

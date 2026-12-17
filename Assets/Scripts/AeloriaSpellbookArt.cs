@@ -33,7 +33,7 @@ namespace Aeloria
             int[] length={25,13,22,25,9,25,7,7,7,15,9};
             string[] name={"Frost lattice","Frost snowflake","Chain arc","Moonwell seal","Lantern prism","Solar target",
                 "Briar needle 1","Briar needle 2","Briar needle 3","Ward filigree","Iron return"};
-            for(int i=0;i<length.Length;i++)schoolOrnament[i]=MakeSchoolLine(name[i],length[i]);
+            for(int i=0;i<length.Length;i++)if(i!=5)schoolOrnament[i]=MakeSchoolLine(name[i],length[i]);
             var obj=new GameObject("Spellbook / original mote clusters");obj.transform.SetParent(transform,false);
             schoolSparkMesh=new Mesh{name="Shared spellbook-mote billboards"};schoolSparkMesh.MarkDynamic();
             obj.AddComponent<MeshFilter>().sharedMesh=schoolSparkMesh;
@@ -112,12 +112,7 @@ namespace Aeloria
                 schoolLamp.transform.position=schoolLanternPoint;
                 schoolLamp.intensity=Mathf.Clamp01(schoolLanternLeft*2)*1.1f;
             }
-            if(SchoolLineActive(schoolOrnament[5],schoolSunWait>0))
-            {
-                float wait=Mathf.Clamp01(schoolSunWait/.88f);
-                ShapeSchoolCircle(schoolOrnament[5],schoolSunPoint,3.08f*wait+.27f*(1-wait),t*1.8f,.078f,
-                    SchoolSpellPigments[11],.92f,6,.29f);
-            }
+
             for(int i=0;i<3;i++)
             {
                 var shot=schoolThorns[i];var line=schoolOrnament[6+i];

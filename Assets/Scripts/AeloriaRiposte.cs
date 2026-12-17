@@ -16,7 +16,7 @@ namespace Aeloria {
     static bool ValidRiposteFoe(Adversary foe)=>foe!=null&&!foe.down&&!foe.ally&&foe.root
         &&foe.root.gameObject.activeInHierarchy&&foe.guardStagger>0;
     float ParryRiposteSeconds=>ValidRiposteFoe(riposteTarget)?Mathf.Max(0,Mathf.Min(riposteTime,riposteTarget.guardStagger)):0;
-    float ParryRiposteStartSeconds=>Mathf.Max(0,ParryRiposteSeconds-MeleeSwingDuration*MeleeContactProgress);
+    float ParryRiposteStartSeconds=>Mathf.Max(0,ParryRiposteSeconds-BladeDuration(UpcomingBladePattern)*MeleeContactProgress);
     bool ParryRiposteAvailable=>ParryRiposteStartSeconds>0&&screen==Screen.Play&&dodge<=0&&guardBrokenLeft<=0;
 
     void InitParryRiposte(Transform group){
@@ -78,7 +78,7 @@ namespace Aeloria {
             &&!Physics.Linecast(walker.position+Vector3.up*1.2f,foe.root.position+Vector3.up*1.05f,
                 Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
         if(show){
-            float portion=Mathf.Clamp01(ParryRiposteStartSeconds/(ParryRiposteWindow-MeleeSwingDuration*MeleeContactProgress));
+            float portion=Mathf.Clamp01(ParryRiposteStartSeconds/(ParryRiposteWindow-BladeDuration(UpcomingBladePattern)*MeleeContactProgress));
             Vector3 anchor=foe.root.position+Vector3.up*(foe.returning?1.89f:1.61f)-view.forward*.45f;
             DrawRiposteBracket(riposteBracketLeft,anchor,-view.right,view.up,portion,committed);
             DrawRiposteBracket(riposteBracketRight,anchor,view.right,view.up,portion,committed);

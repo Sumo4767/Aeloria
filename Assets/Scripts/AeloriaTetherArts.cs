@@ -55,6 +55,10 @@ namespace Aeloria
 
         void BeginTetherArt(AeloriaEcho.Magic magic)
         {
+            // A cancelled wind-up never spends mana; once the art releases it is paid exactly once.
+            float cost=GearMana(19f);
+            if(energy<cost){StoryNote("Not enough Tether energy.");return;}
+            energy-=cost;
             Vector3 origin=walker.position+Vector3.up*1.17f,aim=TetherDirection();
             if(magic==AeloriaEcho.Magic.Ember){
                 var assisted=PickTetherVictim(origin,aim,EmberFlight,.978f);
@@ -83,12 +87,15 @@ namespace Aeloria
                     if(sq<best&&TetherWorldClear(at,point)){best=sq;second=candidate;}
                 }
                 StartTetherArc(origin,at,second!=null,second==null?Vector3.zero:TetherCenter(second));
+                SpawnCombatBloom(BloomKind.Storm,at,1.35f);
+                if(second!=null)SpawnCombatBloom(BloomKind.Storm,TetherCenter(second),.96f);
                 HitAdversary(target,magic,TetherDirect);
                 if(second!=null&&screen==Screen.Play)HitAdversary(second,magic,14f);
                 return;
             }
-            HitAdversary(target,magic,TetherDirect);
             bool frost=magic==AeloriaEcho.Magic.Frost;
+            SpawnCombatBloom(frost?BloomKind.Frost:BloomKind.Root,target.root.position+Vector3.up*.20f,1.48f);
+            HitAdversary(target,magic,TetherDirect);
             StartTetherBurst(target.root.position+Vector3.up*.16f,Vector3.up,frost?TetherRime:TetherIvy,.29f);
             // Vaelen keeps attack reads, poise and counter-resistances. Lesser foes gain a short
             // movement-only debuff; an existing strike is never cancelled, and nothing stacks.
@@ -110,16 +117,16 @@ namespace Aeloria
 
         void TickTetherArts(float dt)
         {
-            if(tetherFireLeft>0){
+            if(tetherFireLeft>0&&dt>0){
                 float step=Mathf.Min(tetherFireLeft,Mathf.Max(0,dt)*EmberVelocity);
                 bool wall=Physics.SphereCast(tetherFirePos,EmberRadius,tetherFireDir,out var hit,step,
                     Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
-                float best=wall?hit.distance:step;Adversary direct=null;
+                float best=step;Adversary direct=null;
                 for(int i=0;i<3;i++){
                     var candidate=TetherEnemy(i);
                     if(!TetherTargetable(candidate))continue;
                     if(TetherSphereEntry(tetherFirePos,tetherFireDir,best,TetherCenter(candidate),candidate.type==Thread?.98f:.76f,out float entry)
-                        &&(!wall||entry+ .005f<best)){
+                        &&(!wall||entry+.005f<hit.distance)&&(direct==null||entry<best)){
                         best=entry;direct=candidate;
                     }
                 }
@@ -129,8 +136,7 @@ namespace Aeloria
                 }else{
                     tetherFirePos+=tetherFireDir*step;tetherTravel+=step;tetherFireLeft-=step;
                     if(tetherFireLeft<=.0001f){
-                        tetherFireLeft=0;SetTetherBallVisible(false);
-                        StartTetherBurst(tetherFirePos,tetherFireDir,TetherCoal,.19f);
+                        ImpactTetherFire(tetherFirePos,-tetherFireDir,null,false);
                     }else DrawTetherBall();
                 }
             }
@@ -142,12 +148,15 @@ namespace Aeloria
                     TintTetherLine(line,TetherFlash,Mathf.Clamp01(tetherArcLife*8));
                 }
             }
-            DrawTetherStatus();
+            if(screen==Screen.Play){DrawTetherStatus();TickCombatBlooms(dt);}
         }
 
         void ImpactTetherFire(Vector3 point,Vector3 normal,Adversary direct,bool wall)
         {
-            tetherFireLeft=0;SetTetherBallVisible(false);StartTetherBurst(point,normal,TetherCoal,.37f);
+            tetherFireLeft=0;SetTetherBallVisible(false);
+            StartTetherBurst(point,normal,TetherCoal,.26f);
+            SpawnCombatBloom(BloomKind.Ember,point,EmberSplash);
+            PlaySchoolCue(0,point,.54f);
             if(direct!=null)HitAdversary(direct,AeloriaEcho.Magic.Ember,TetherDirect);
             if(screen!=Screen.Play)return;
             for(int i=0;i<3;i++){
@@ -283,7 +292,7 @@ namespace Aeloria
 
         void HideTetherArt()
         {
-            SetTetherBallVisible(false);
+            SetTetherBallVisible(false);HideCombatBlooms();
             if(tetherImpact)tetherImpact.enabled=false;
             if(tetherArcs!=null)foreach(var line in tetherArcs)line.enabled=false;
             if(tetherStatus!=null)foreach(var line in tetherStatus)line.enabled=false;
@@ -292,7 +301,7 @@ namespace Aeloria
 
         void ClearTetherArts()
         {
-            tetherFireLeft=tetherImpactLife=0;HideTetherArt();
+            tetherFireLeft=tetherImpactLife=0;HideTetherArt();ClearCombatBlooms();
             for(int i=0;i<3;i++){
                 var e=TetherEnemy(i);if(e==null)continue;
                 e.tetherChillGap=e.tetherChillLeft=e.tetherRootGap=e.tetherRootLeft=0;

@@ -29,9 +29,11 @@ namespace Aeloria
             for(int i=0;i<schoolNotes.Length;i++)
                 schoolNotes[i]=AelClip(i==SchoolLearningCue?"Learning a rune / three quiet chimes":SchoolSpellNames[i]+" / original rune cue",ComposeSchoolCue(i),1);
             InitSchoolExtendedArt();
+            InitCombatBlooms();
         }
         void DisposeSchoolMagic()
         {
+            DisposeCombatBlooms();
             DisposeSchoolExtendedArt();
             if(schoolInk)Destroy(schoolInk);
             schoolInk=null;
