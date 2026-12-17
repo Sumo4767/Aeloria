@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
-    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk }
+    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk,SwordSkills }
     [Serializable] sealed class StorySave {
         public int stage,rootFate,solvathMapVersion,solvathRest;
         public Vector3 position;
@@ -192,7 +192,7 @@ namespace Aeloria {
         var k=Keyboard.current;var m=Mouse.current;SampleBoundInput(k);
         if(TickMeridianFlight(k))return;
         if(screen==Screen.BrassTalk){if(escapePressed)CloseBrassDialogue();return;}
-        if(TickDesignerInput(k)||TickAeloriaBigMap(k)||TickAeloriaInventory(k))return;
+        if(TickDesignerInput(k)||TickAeloriaBigMap(k)||TickAeloriaInventory(k)||TickSwordSkillTree(k))return;
         if(!escapePressed)TickCivicClock(Time.deltaTime);
         TickUpperSolvathLight();TickSolvathCivicLight();TickCivicCrowd(Time.deltaTime);
         if(screen==Screen.Civic){if(escapePressed)CloseCivic();return;}

@@ -57,7 +57,7 @@ namespace Aeloria {
         hostileTargetLock=null;targetLockCoverTime=0;targetLockClear=false;
     }
     void OnTargetLockScreen(Screen next){
-        if(next is Screen.Play or Screen.Pause or Screen.Settings or Screen.Map or Screen.Inventory)return;
+        if(next is Screen.Play or Screen.Pause or Screen.Settings or Screen.Map or Screen.Inventory or Screen.SwordSkills)return;
         ClearHostileTargetLock();targetLockFraming=Vector3.zero;
     }
     void TickHostileTargetLock(bool pressed,float dt){

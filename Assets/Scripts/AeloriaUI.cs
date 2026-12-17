@@ -44,6 +44,7 @@ namespace Aeloria {
                 case Screen.Designer:DrawDesigner();break;
                 case Screen.Inventory:DrawAeloriaInventory();break;
                 case Screen.Map:DrawAeloriaBigMap();break;
+                case Screen.SwordSkills:DrawSwordSkillTree();break;
                 case Screen.ArcFlight:DrawMeridianFlight();break;
                 case Screen.BrassTalk:DrawBrassDialogue();break;
             }
@@ -351,6 +352,7 @@ namespace Aeloria {
         AelHudBoss();
         DrawSolvathMiniMap();DrawMeridianBoss();DrawHostileTargetLock();
         AelHudVitals(22,aelH-111);
+        DrawSwordLoadoutHud();
         if(stage>0)AelHudTethers();
         AelHudSchoolMagic();
         AelHudControls();
@@ -361,7 +363,7 @@ namespace Aeloria {
         AelFill(0,0,aelW,aelH,aelVeil);AelFrame(x,y,w,h,aelPlate);
     }
     void AelPause(){
-        AelDialog(616,439,out float x,out float y);
+        AelDialog(616,496,out float x,out float y);
         AelLabel(x+25,y+16,565,23,"AELORIA   /   CHRONICLE "+(selectedSlot+1),13,aelGold,true);
         AelLabel(x+25,y+40,565,65,"Expedition paused",38,aelBone,true);
         AelLabel(x+25,y+112,565,48,
@@ -370,9 +372,10 @@ namespace Aeloria {
         if(AelAction(x+25,y+238,565,47,"Save chronicle   ["+BoundName(Binding.Save)+"]")){SaveWorld();return;}
         if(AelAction(x+25,y+295,274,47,"Settings   [F10]")){OpenSettings();return;}
         if(AelAction(x+309,y+295,281,47,"Inventory   ["+BoundName(Binding.Inventory)+"]")){OpenAeloriaInventory();return;}
-        if(AelAction(x+25,y+352,565,47,"Save and return to title")){ReturnTitle();return;}
+        if(AelAction(x+25,y+352,565,47,"Sword skills   [K]")){OpenSwordSkillTree();return;}
+        if(AelAction(x+25,y+409,565,47,"Save and return to title")){ReturnTitle();return;}
         if(!string.IsNullOrEmpty(notice)&&Time.unscaledTime<noticeUntil)
-            AelLabel(x+25,y+404,565,31,notice,14,aelGold);
+            AelLabel(x+25,y+461,565,31,notice,14,aelGold);
     }
     void AelChoices(){
         AelDialog(766,495,out float x,out float y);
