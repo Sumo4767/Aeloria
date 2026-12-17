@@ -22,7 +22,9 @@ namespace Aeloria {
     readonly HashSet<Key> captureHeld=new HashSet<Key>();
     bool escapePressed,escapeWasHeld;
     Screen settingsReturn=Screen.Title;
-    bool settingsAudio, invertLook;
+    enum SettingsTab { Controls, Audio, Graphics }
+    SettingsTab settingsTab;
+    bool invertLook;
     float lookSensitivity=1f;
     int captureBinding=-1,captureFrame;
     string settingsNote="";
@@ -69,6 +71,7 @@ namespace Aeloria {
         SetAeloriaSoundLevels(PlayerPrefs.GetFloat(SettingsPrefix+"Music",1),PlayerPrefs.GetFloat(SettingsPrefix+"Effects",1));
         lookSensitivity=Mathf.Clamp(PlayerPrefs.GetFloat(SettingsPrefix+"Look",1),.25f,2.5f);
         invertLook=PlayerPrefs.GetInt(SettingsPrefix+"Invert",0)!=0;
+        LoadDisplaySettings();
     }
     void SaveSettings(){
         for(int i=0;i<bindings.Length;i++)PlayerPrefs.SetInt(BindingPref(i),bindings[i]);
@@ -76,7 +79,7 @@ namespace Aeloria {
         PlayerPrefs.SetFloat(SettingsPrefix+"Effects",aelEffectsGain);
         PlayerPrefs.SetFloat(SettingsPrefix+"Look",lookSensitivity);
         PlayerPrefs.SetInt(SettingsPrefix+"Invert",invertLook?1:0);
-        PlayerPrefs.Save();
+        SaveDisplaySettings();PlayerPrefs.Save();
     }
     ButtonControl BoundButton(Binding action,Keyboard keys){
         int value=bindings[(int)action];
@@ -122,11 +125,14 @@ namespace Aeloria {
     }
     void OpenSettings(){
         if(screen!=Screen.Title&&screen!=Screen.Pause)return;
-        settingsReturn=screen;settingsAudio=false;captureBinding=-1;settingsNote="";
+        settingsReturn=screen;SetSettingsTab(SettingsTab.Controls);frameRateFocus=true;
         SetStoryScreen(Screen.Settings);
     }
     void CloseSettings(){
-        captureBinding=-1;SaveSettings();SetStoryScreen(settingsReturn);
+        captureBinding=-1;frameRateDragging=false;SaveSettings();SetStoryScreen(settingsReturn);
+    }
+    void SetSettingsTab(SettingsTab tab){
+        settingsTab=tab;captureBinding=-1;settingsNote="";frameRateDragging=false;
     }
     void BeginRebind(int index){
         captureBinding=index;captureFrame=Time.frameCount;settingsNote="";captureHeld.Clear();
@@ -134,13 +140,19 @@ namespace Aeloria {
         if(keys!=null)foreach(var key in keys.allKeys)if(key.isPressed)captureHeld.Add(key.keyCode);
     }
     void UpdateSettingsKeys(Keyboard keys){
-        if(keys==null)return;
         if(escapePressed){
             if(captureBinding>=0){captureBinding=-1;settingsNote="Binding unchanged.";}
             else CloseSettings();
             return;
         }
-        if(captureBinding<0||Time.frameCount<=captureFrame)return;
+        if(captureBinding<0){
+            if(keys?.digit1Key.wasPressedThisFrame==true)SetSettingsTab(SettingsTab.Controls);
+            else if(keys?.digit2Key.wasPressedThisFrame==true)SetSettingsTab(SettingsTab.Audio);
+            else if(keys?.digit3Key.wasPressedThisFrame==true)SetSettingsTab(SettingsTab.Graphics);
+            if(settingsTab==SettingsTab.Graphics)UpdateGraphicsSettingsKeys(keys,Mouse.current);
+            return;
+        }
+        if(keys==null||Time.frameCount<=captureFrame)return;
         foreach(var key in keys.allKeys){
             bool wasHeld=captureHeld.Contains(key.keyCode);
             if(key.isPressed)captureHeld.Add(key.keyCode);else captureHeld.Remove(key.keyCode);
@@ -150,18 +162,15 @@ namespace Aeloria {
     }
     void AelSettings(){
         if(settingsReturn==Screen.Title&&!aelInkDisplay)AelArt(0,0,0,aelW,aelH);
-        AelDialog(868,588,out float x,out float y);
+        AelDialog(GraphicsPanelW,GraphicsPanelH,out float x,out float y);
         float l=x+28,r=x+441;
         AelLabel(l,y+15,810,24,"AELORIA   /   OPTIONS",13,aelGold,true);
         AelLabel(l,y+40,810,56,"Settings",39,aelBone,true);
-        if(AelAction(l,y+106,181,37,"Controls",!settingsAudio)){
-            settingsAudio=false;captureBinding=-1;settingsNote="";
-        }
-        if(AelAction(l+191,y+106,205,37,"Audio & camera",settingsAudio)){
-            settingsAudio=true;captureBinding=-1;settingsNote="";
-        }
+        if(AelAction(l,y+106,181,37,"Controls  [1]",settingsTab==SettingsTab.Controls))SetSettingsTab(SettingsTab.Controls);
+        if(AelAction(l+191,y+106,205,37,"Audio & camera  [2]",settingsTab==SettingsTab.Audio))SetSettingsTab(SettingsTab.Audio);
+        if(AelAction(l+406,y+106,181,37,"Graphics  [3]",settingsTab==SettingsTab.Graphics))SetSettingsTab(SettingsTab.Graphics);
         AelFill(l,y+155,812,1,aelBorder);
-        if(!settingsAudio){
+        if(settingsTab==SettingsTab.Controls){
             for(int i=0;i<bindings.Length;i++){
                 float bx=i<10?l:r,by=y+168+(i<10?i:i-10)*28;
                 AelLabel(bx,by,229,27,bindingNames[i],15,aelBone);
@@ -176,7 +185,7 @@ namespace Aeloria {
                 if(AelAction(l+137,y+483,125,31,"Right mouse"))Rebind((int)Binding.Blade,MouseRight);
                 if(AelAction(l+274,y+483,133,31,"Middle mouse"))Rebind((int)Binding.Blade,MouseMiddle);
             }
-        }else{
+        }else if(settingsTab==SettingsTab.Audio){
             float music=AelSettingSlider(l,y+174,"Music",aelMusicGain,0,1);
             float effects=AelSettingSlider(l,y+235,"Sound effects",aelEffectsGain,0,1);
             SetAeloriaSoundLevels(music,effects);
@@ -184,10 +193,12 @@ namespace Aeloria {
             AelLabel(l,y+362,310,36,"Invert vertical look",17,aelBone);
             if(AelAction(l+318,y+362,156,36,invertLook?"On":"Off",invertLook))invertLook=!invertLook;
             AelLabel(l,y+480,812,24,"These preferences apply to every chronicle.",14,aelDull);
-        }
+        }else DrawGraphicsSettings(l,y);
         AelFill(l,y+526,812,1,aelBorder);
-        if(AelAction(l,y+539,220,35,settingsAudio?"Reset audio & camera":"Reset controls")){
-            if(settingsAudio){
+        string resetLabel=settingsTab==SettingsTab.Controls?"Reset controls":settingsTab==SettingsTab.Audio?"Reset audio & camera":"Reset graphics";
+        if(AelAction(l,y+539,220,35,resetLabel)){
+            if(settingsTab==SettingsTab.Graphics)ResetDisplaySettings();
+            else if(settingsTab==SettingsTab.Audio){
                 SetAeloriaSoundLevels(1,1);lookSensitivity=1;invertLook=false;
             }else {
                 Array.Copy(defaultBindings,bindings,bindings.Length);

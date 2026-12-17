@@ -119,7 +119,7 @@ namespace Aeloria {
         AelLabel(x,y+370,370,35,Time.unscaledTime<noticeUntil&&!string.IsNullOrEmpty(notice)?notice:saved?
             "Choose an empty slot for a separate run.":"The opening can be skipped.",14,aelDull);
         AelLabel(x,aelH-43,360,23,"SOLVATH   /   ASHWARD   /   v"+Application.version,12,aelGold,true);
-        if(AelAction(x,y+414,170,39,"Settings")){OpenSettings();return;}
+        if(AelAction(x,y+414,170,39,"Settings  [F10]")){OpenSettings();return;}
         if(AelAction(x+176,y+414,170,39,"Delete save",false,saved)){BeginDeleteChronicle();return;}
         DrawAeloriaMusic();
     }
@@ -358,7 +358,7 @@ namespace Aeloria {
             BoundName(Binding.Guard)+" parry / block   /   "+BoundName(Binding.Dash)+" dash   /   "+BoundName(Binding.Blade)+" attack\nChange these bindings in Settings.",15,aelDull);
         if(AelAction(x+25,y+181,565,47,"Resume   [Esc]",true)){ResumeWorld();return;}
         if(AelAction(x+25,y+238,565,47,"Save chronicle   ["+BoundName(Binding.Save)+"]")){SaveWorld();return;}
-        if(AelAction(x+25,y+295,565,47,"Settings")){OpenSettings();return;}
+        if(AelAction(x+25,y+295,565,47,"Settings   [F10]")){OpenSettings();return;}
         if(AelAction(x+25,y+352,565,47,"Save and return to title")){ReturnTitle();return;}
         if(!string.IsNullOrEmpty(notice)&&Time.unscaledTime<noticeUntil)
             AelLabel(x+25,y+404,565,31,notice,14,aelGold);

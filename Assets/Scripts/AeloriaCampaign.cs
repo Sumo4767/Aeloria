@@ -85,11 +85,12 @@ namespace Aeloria {
         castGlyph=MakeRing(transform,"Tether cast");
         castGlyph.gameObject.SetActive(false);
         Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+        ApplyDisplaySettings();
         screen=Screen.Title;UpdateStoryCamera(true);
         Debug.Log("Aeloria "+Application.version+" / title ready");
     }
     void OnDestroy(){
-        DesignerListen(null);
+        DesignerListen(null);RestoreDisplayPacing();
         ResetCivicLight();DisposeSchoolMagic();DisposeAeloriaHorse();DisposeSolvathValleyAudio();ResetUpperSolvathLight();DisposeDefenseFeedback();DisposeAeloriaSound();DisposeBladeFeedback();DisposeAshwardAtlas();DisposeInkPresentation();DisposeAeloriaUI();DisposeAeloriaPlayerArt();DisposeAeloriaBossArt();DisposeAeloriaWorld();
         if(twilightSky){if(RenderSettings.skybox==twilightSky)RenderSettings.skybox=null;Destroy(twilightSky);}
         foreach(var mat in aeloriaMaterials.Values)if(mat)Destroy(mat);
@@ -176,6 +177,7 @@ namespace Aeloria {
         if(screen==Screen.Settings){UpdateSettingsKeys(k);return;}
         if(screen==Screen.Title){
             if(TickDeleteChronicleKeys(k))return;
+            if(k?.f10Key.wasPressedThisFrame==true){OpenSettings();return;}
             if(!HandleTitleMusicKeys(k)&&k?.enterKey.wasPressedThisFrame==true)StartWorld(HasWorld(selectedSlot));
             return;
         }
@@ -192,6 +194,7 @@ namespace Aeloria {
             if(screen==Screen.Play)SetStoryScreen(Screen.Pause);else SetStoryScreen(Screen.Play);
             return;
         }
+        if(screen==Screen.Pause&&k?.f10Key.wasPressedThisFrame==true){OpenSettings();return;}
         if(screen==Screen.Pause&&BoundDown(Binding.Save,k))SaveWorld();
         if(screen!=Screen.Play||k==null)return;
         float dt=Mathf.Min(.045f,Time.deltaTime);
