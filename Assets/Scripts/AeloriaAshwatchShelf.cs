@@ -215,7 +215,7 @@ namespace Aeloria
             if(!ashwatchShelfRoot||!InAshwatchShelfXZ(p.x,p.z)||Mathf.Abs(p.y-AshwatchShelfFloor(p.x,p.z))>2.2f||
                 new Vector2(p.x-AshwatchRelic.x,p.z-AshwatchRelic.y).sqrMagnitude>7.4f)return false;
             nearbyText=InteractHint("Read the Ashwatch reliquary");
-            if(interact)StoryNote("For the last watch: leave the lantern lit, even when the roads are gone.");
+            if(interact)AddMeridianRecord(RecordAshwatch,"The Last Watch","Leave the lantern lit, even when the roads are gone.");
             return true;
         }
     }

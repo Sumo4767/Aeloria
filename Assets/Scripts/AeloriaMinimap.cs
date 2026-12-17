@@ -63,7 +63,7 @@ namespace Aeloria
         }
         bool MiniOutdoor(Vector2 p)
         {
-            return InSolvathCivicXZ(p.x,p.y)||InSolvathFrontierXZ(p.x,p.y)||InSolvathWildlandsXZ(p.x,p.y)||
+            return InAshwatchShelfXZ(p.x,p.y)||InSolvathCivicXZ(p.x,p.y)||InSolvathFrontierXZ(p.x,p.y)||InSolvathWildlandsXZ(p.x,p.y)||
                InFrontierLegacyGate(p.x,p.y)||MiniExtension(p)!=null||
                (p.y>=SolvathSouth&&p.y<=SolvathDescentNorth&&p.x>=-SolvathHalfWidth&&
                p.x<=(p.y>=SolvathDescentSeam?SolvathDescentEast:SolvathHalfWidth));
@@ -225,11 +225,14 @@ namespace Aeloria
                 Mark(frontierTowns[i],SolvathFrontierAnchors[i],3);
             for(int i=0;i<frontierAdditionalSites.Length&&i+6<frontierNames.Length;i++)
                 Mark(frontierNames[i+6],frontierAdditionalSites[i],2);
+            MiniChartAddRoute(AshwatchShelfRoute,2.5f,false);
+            MiniChartAddLandmark("Ashwatch Shelf",AshwatchRelic,2);
             RegisterSolvathMiniMapExtensions();
         }
 
         void MiniSample(float x,float z,out float y,out byte kind)
         {
+            if(x>96&&InAshwatchShelfXZ(x,z)){y=AshwatchShelfFloor(x,z);kind=2;return;}
             var extra=MiniExtension(new Vector2(x,z));
             if(extra!=null){y=extra.floor(x,z);kind=5;return;}
             if(InSolvathCivicXZ(x,z))
@@ -469,6 +472,7 @@ namespace Aeloria
         {
             if(zone==MiniCity)return MiniExtension(p)?.name??"SOLVATH CITY";
             if(zone==MiniFrontier)return "THE FRONTIER";
+            if(p.x>=AshwatchBridgeStart&&InAshwatchShelfXZ(p.x,p.y))return "ASHWATCH SHELF";
             if(p.x<-96&&p.y>408)return "WEST WILDLANDS";
             if(p.y>464)return "REEDWATER";
             if(p.y>73)return "PILGRIM ROAD";
