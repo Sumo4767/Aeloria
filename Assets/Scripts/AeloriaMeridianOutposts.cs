@@ -274,7 +274,7 @@ namespace Aeloria
         void EnsureMeridianGuard(int id, int j)
         {
             int index=id*outpostGuardsPerSite+j;
-            if(meridianGuards[index]!=null)return;
+            if(meridianGuards[index]!=null||EncounterFateCleared(FateFirstGuard+index))return;
             var holder=new GameObject(outpostNames[id]+(j==0?" / lookout":" / runner")).transform;
             holder.SetParent(solvathRoot.transform,false);
             holder.position=MeridianPoint(id, MeridianGuardPatrol(id,j,0), .05f);

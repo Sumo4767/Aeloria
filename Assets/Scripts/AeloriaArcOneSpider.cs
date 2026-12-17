@@ -239,6 +239,7 @@ namespace Aeloria
             if(arcOneSpiderBook)arcOneSpiderBook.position=arcOneSpiderLootFrom;
             ClearArcOneSpiderAttack();RefreshArcOneSpiderBook();
             StoryNote("The Threadwidow falls silent. The Nightweft Grimoire drops from its silk.");
+            QueueEncounterFate(FateThreadwidow);
             ArcOneSpiderDefeatNotice?.Invoke();
             return true;
         }

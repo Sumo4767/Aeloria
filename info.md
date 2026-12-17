@@ -90,3 +90,7 @@ New chronicles enter the Hush Between before arriving in Ashward. The floating p
 ## Sumo - 2026-12-17
 
 Sword Skills in the pause menu has four paths: Vanguard, Duelist, Warden and Spellblade. Unlock 20 arts per path and equip any four learned arts across the paths. Use Alt+1 through Alt+4 while on foot with a sword. Points come from damaging sword swings and campaign milestones. Skills, points and loadout belong to the chronicle; all share your current Tether energy pool.
+
+## Sumo - 2026-12-17
+
+Defeated enemies now offer Tether, Execute, or a one-attempt Bind. Choices apply to Vaelen after the return duel, Rootwarden, Threadwidow, the Choir scout, and all six outpost guards. Tether restores mana faster, Execute restores health and guard, and the latest bound encounter echo assists in battle. Visible Bind strength grows with combat stats and story milestones; even at maximum strength, boss Bind is never guaranteed. Failed attempts keep Tether and Execute available. Older boss victories can be resolved without replaying or dropping new rewards, and practice rematches never save outcomes. The Windows script integration and deterministic Bind contracts compile and pass; native play still needs verification.

@@ -36,6 +36,7 @@ namespace Aeloria {
                 case Screen.ArcOneEnding:DrawArcOneEnding();break;
                 case Screen.Play:AelHud();AelVaelenSpeech(false);DrawMeridianWakeAfterCrash();break;
                 case Screen.VaelenYield:AelVaelenYield();break;
+                case Screen.EncounterFate:AelEncounterFate();break;
                 case Screen.Pause:AelPause();break;
                 case Screen.Settings:AelSettings();break;
                 case Screen.Choices:AelChoices();break;
@@ -382,15 +383,20 @@ namespace Aeloria {
         AelDialog(766,495,out float x,out float y);
         AelLabel(x+28,y+19,706,24,"THE SUNDERED CHOIR   /   A TETHER AT THE BREAKING POINT",13,aelGold,true);
         AelLabel(x+28,y+52,706,52,echo.DisplayName,36,aelBone,true);
-        AelLabel(x+28,y+115,706,62,"Scars remember what happened in this chronicle. If a foe returns, expect them to adapt. What do you do now?",18,aelBone);
-        if(AelDecisionLine(x+28,y+198,708,"Execute","End this fight without binding the Tether.")){
+        bool broken=FateStatus(FateVaelen)==FateBindBroken;
+        AelLabel(x+28,y+115,706,62,broken?"Vaelen broke the pact. You can still Tether or Execute; this Bind attempt cannot be repeated.":BindStrengthLine,17,broken?aelBlood:aelBone);
+        if(AelDecisionLine(x+28,y+198,708,"Execute","End this fight and restore some health and guard.")){
             ResolveChoice(AeloriaEcho.Choice.Execute);return;
         }
-        if(AelDecisionLine(x+28,y+284,708,"Tether","Restrain him at the Root-Spire. He lives, but he will not join you.")){
+        if(AelDecisionLine(x+28,y+284,708,"Tether","Restrain him at the Root-Spire and strengthen your mana recovery. He will not join you.")){
             ResolveChoice(AeloriaEcho.Choice.Tether);return;
         }
-        if(AelDecisionLine(x+28,y+370,708,"Bind","Make a pact with him. He follows you and fights at your side.")){
-            ResolveChoice(AeloriaEcho.Choice.Bind);
+        if(!broken){
+            if(AelDecisionLine(x+28,y+370,708,"Bind "+BindChance(FateVaelen)+"%","One attempt. If the pact holds, Vaelen fights at your side."))
+                ResolveChoice(AeloriaEcho.Choice.Bind);
+        }else{
+            AelFrame(x+28,y+370,708,72,aelPlate);
+            AelLabel(x+45,y+379,671,54,"Bind failed. Tether or Execute to finish.",16,aelDull);
         }
     }
     bool AelDecisionLine(float x,float y,float w,string action,string implication){

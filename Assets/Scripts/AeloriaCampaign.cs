@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
-    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk,SwordSkills,Tutorial }
+    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk,SwordSkills,Tutorial,EncounterFate }
     [Serializable] sealed class StorySave {
         public int stage,rootFate,solvathMapVersion,solvathRest;
         public Vector3 position;
@@ -18,7 +18,7 @@ namespace Aeloria {
         public HorseChronicle horse;
         public CivicChronicle civic;
         public FrontierChronicle frontier;
-        public GearChronicle gear;public MeridianChronicle meridian;public SwordSkillChronicle swordSkills;
+        public GearChronicle gear;public MeridianChronicle meridian;public SwordSkillChronicle swordSkills;public EncounterFateChronicle encounterFates;
     }
     sealed class Adversary {
         public Transform root,rig,arm,forelimb;
@@ -134,6 +134,7 @@ namespace Aeloria {
         LoadSchoolMagic(state);
         LoadAeloriaGear(state?.gear);
         LoadSwordSkills(state?.swordSkills);
+        LoadEncounterFates(state?.encounterFates);
         RefreshAeloriaGrimoireChests();
         sessionStarted=true;nearbyText="";notice="";
         if(load){SetStoryScreen(Screen.Play);RefreshAdversaries();StoryNote("Solvath remembered this world.");}
@@ -170,7 +171,7 @@ namespace Aeloria {
     void SaveWorld(){
         if(InBossPractice){StoryNote("Practice does not save.");return;}if(!sessionStarted||screen==Screen.Title||screen==Screen.Intro||screen==Screen.Tutorial||!body)return;
         var state=new StorySave{stage=stage,rootFate=rootFate,position=MeridianSavePosition(AeloriaHouseSavePosition(walker.position)),yaw=yaw,hp=Mathf.Max(1,hp),
-            energy=energy,threadDown=threadDown,echo=echo,solvathMapVersion=SolvathTravelVersion,solvathRest=solvathRest,horse=CaptureAeloriaHorse(),civic=civic,frontier=frontier,gear=gear,meridian=arcOne,swordSkills=swordSkills};
+            energy=energy,threadDown=threadDown,echo=echo,solvathMapVersion=SolvathTravelVersion,solvathRest=solvathRest,horse=CaptureAeloriaHorse(),civic=civic,frontier=frontier,gear=gear,meridian=arcOne,swordSkills=swordSkills,encounterFates=encounterFates};
         SaveSchoolMagic(state);
         PlayerPrefs.SetString(StoryKey(selectedSlot),JsonUtility.ToJson(state));PlayerPrefs.Save();
         StoryNote("World "+(selectedSlot+1)+" saved.");
@@ -191,6 +192,7 @@ namespace Aeloria {
         var k=Keyboard.current;var m=Mouse.current;SampleBoundInput(k);
         if(TickControlTutorial(k,m))return;
         if(TickMeridianFlight(k))return;
+        if(TickEncounterFates(k))return;
         if(screen==Screen.BrassTalk){if(escapePressed)CloseBrassDialogue();return;}
         if(TickDesignerInput(k)||TickAeloriaBigMap(k)||TickAeloriaInventory(k)||TickSwordSkillTree(k))return;
         if(!escapePressed)TickCivicClock(Time.deltaTime);
@@ -419,6 +421,7 @@ namespace Aeloria {
         if(factor<1)StoryNote("His scars resist "+magic+". Try "+echo.CounterMagic+".");
         if(e.health>0)return;
         e.down=true;e.pending=false;e.warm=0;
+        QueueOrdinaryFate(e);
         if(e.type==Vaelen&&e.returning){
             if(echo.TryRecordReturnDefeat()){EarnGearMilestone(GearReturnVaelen);BeginVaelenYield(e);}
         }else if(e.type==Vaelen){
@@ -449,7 +452,7 @@ namespace Aeloria {
         if(rival==null&&echo.HasBoundAlly){
             rival=MakeAdversary(Vaelen,BoundVaelenSpawn(),true);rival.ally=true;
         }
-        if(scout==null)scout=MakeAdversary(Scout,new Vector3(-6,.06f,44));
+        if(scout==null&&!EncounterFateCleared(FateScout))scout=MakeAdversary(Scout,new Vector3(-6,.06f,44));
         // Threadwidow is reserved for a later region; legacy threadDown is only preserved in existing saves.
     }
     Adversary MakeAdversary(int type,Vector3 location,bool returned=false){
@@ -592,13 +595,19 @@ namespace Aeloria {
         RefreshAdversaries();
     }
     void ResolveChoice(AeloriaEcho.Choice choice){
-        if(screen!=Screen.Choices||!echo.TryResolve(choice))return;
+        if(screen!=Screen.Choices||echo.stage!=AeloriaEcho.Stage.AwaitingChoice)return;
+        if(choice==AeloriaEcho.Choice.Bind&&!TryEncounterBind(FateVaelen))return;
+        if(!echo.TryResolve(choice))return;
+        int result=choice==AeloriaEcho.Choice.Bind?FateBound:choice==AeloriaEcho.Choice.Tether?FateTethered:FateExecuted;
+        encounterFates.encounters[FateVaelen]=result;
+        ApplyEncounterFateReward(FateVaelen,result);
         if(rival!=null){
             if(choice==AeloriaEcho.Choice.Bind){rival.down=false;rival.ally=true;rival.health=rival.max;rival.rig.localRotation=Quaternion.identity;}
             else if(choice==AeloriaEcho.Choice.Tether)SpawnTetheredVaelen();
             else{rival.down=true;if(rival.root)rival.root.gameObject.SetActive(false);}
         }
         SetStoryScreen(Screen.Play);
+        SaveWorld();
         StoryNote(choice==AeloriaEcho.Choice.Bind?"Vaelen: My word, not the Choir's. He joins you.":
             choice==AeloriaEcho.Choice.Tether?"Vaelen: You can hold me here. You cannot make me yours.":
             choice==AeloriaEcho.Choice.Fracture?"Vaelen retreats without his title.":"Vaelen's Ashward echo goes silent. No pact remains.");

@@ -173,6 +173,7 @@ namespace Aeloria {
             if(wardGateCore)wardGateCore.gameObject.SetActive(false);
             AeloriaCoreSound(true);
             StoryNote("The amber goes dark. On the wall: Keep the lock. Do not answer what is below.");
+            QueueEncounterFate(FateRootwarden);
             ArcOneRootwardenReward?.Invoke();
         }
         return true;
