@@ -3,13 +3,17 @@ Shader "Aeloria/VeridiaIron"
   Properties {
     _BaseColor("Pigment",Color) = (.24,.19,.17,1)
     _DockMode("Slag, etched iron, copper, glow",Float) = 0
+    [HideInInspector] _DockSrc("Color blend source",Float) = 1
+    [HideInInspector] _DockDst("Color blend destination",Float) = 0
+    [HideInInspector] _DockWrite("Depth write",Float) = 1
   }
   SubShader {
     Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
     Pass {
       Name "Etched Ash-Trenches"
       Tags { "LightMode"="SRPDefaultUnlit" }
-      Cull Off ZWrite On
+      Cull Off ZWrite [_DockWrite]
+      Blend [_DockSrc] [_DockDst]
       HLSLPROGRAM
       #pragma vertex Vert
       #pragma fragment Frag
@@ -42,10 +46,7 @@ Shader "Aeloria/VeridiaIron"
       half4 Frag(Pixel p):SV_Target {
         if(_DockMode>3.5){
           float2 uv=floor(p.dock.xy*4.0)*.25;
-          // Break the edges into a dithered transition, preserving the native
-          // sky at the outer edge instead of painting a visible backdrop rim.
-          float cover=(1-smoothstep(60,100,p.dock.y))*(1-smoothstep(112,142,abs(p.dock.x)));
-          clip(cover-Hash(floor(p.dock*2.2)));
+          float cover=(1-smoothstep(54,100,p.dock.y))*(1-smoothstep(104,143,abs(p.dock.x)));
           float y=saturate((uv.y+12)/105);
           float smoke=Veil(uv*float2(.023,.12))*.68+Veil(uv*float2(.074,.25)+2)*.32;
           float upper=Snap(saturate((uv.y-35)/57),12);
@@ -55,7 +56,7 @@ Shader "Aeloria/VeridiaIron"
           float3 copper=float3(.43,.187,.087)*flare*(.42+.58*veil);
           sky+=copper*(1-y*.61);
           sky*=.82+veil*.56;
-          return half4(sky,1);
+          return half4(sky,cover);
         }
         float3 n=normalize(p.normal);
         float3 chip=floor(p.dock*12.0+.23);

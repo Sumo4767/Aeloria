@@ -423,6 +423,12 @@ namespace Aeloria {
         mat.SetColor("_BaseColor",new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255));
         if(mat.HasProperty("_DockMode"))
             mat.SetFloat("_DockMode",ink==ViSmog?4:ink is ViAmber or ViHeat or ViTeal?3:ink is ViCopper or ViVerdigris?2:ink is ViIron or ViSteel?1:0);
+        if(ink==ViSmog&&mat.HasProperty("_DockSrc")){
+            mat.SetFloat("_DockSrc",(float)BlendMode.SrcAlpha);
+            mat.SetFloat("_DockDst",(float)BlendMode.OneMinusSrcAlpha);
+            mat.SetFloat("_DockWrite",0);
+            mat.renderQueue=(int)RenderQueue.Transparent-8;
+        }
         solvathResources.Add(mat);return veridiaIronDockPaint[ink]=mat;
     }
  }
