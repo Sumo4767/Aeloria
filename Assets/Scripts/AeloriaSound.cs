@@ -53,6 +53,7 @@ namespace Aeloria
             for(int i=0;i<4;i++)aelCastClips[i]=AelClip("Tether / "+i,AelMakeCue(2+i),1);
             aelCoreClips=new[]{AelClip("Ashward core awakens",AelMakeCue(6),1),AelClip("The Root-Spire answers",AelMakeCue(7),1)};
             // Only pure PCM math runs on the worker; Unity resources are created on the main thread.
+            BuildSceneAudio();
             aelBedLoad=StartCoroutine(AelFinishBeds());
         }
 
@@ -201,6 +202,7 @@ namespace Aeloria
 
         void DisposeAeloriaSound()
         {
+            DisposeSceneAudio();
             if(aelBedLoad!=null)StopCoroutine(aelBedLoad);
             aelBedLoad=null;aelMenuTracks=null;
             aelAmbienceAttempted=aelWorldAttempted=aelOuterAttempted=false;
@@ -231,7 +233,8 @@ namespace Aeloria
                 if(aelTitleTail.volume<=.001f){aelTitleTail.Stop();aelTitleTail.clip=null;}
             }
             DropInactiveQuietRecordings();
-            float explore=(!title&&!intro?(playing?.49f:.19f):0)*aelMusicGain;
+            float scoreDuck=TickSceneAudio(delta,playing);
+            float explore=(!title&&!intro?(playing?.49f:.19f):0)*aelMusicGain*(1-scoreDuck);
             float outer=walker&&aelOuterVoice.clip?Mathf.SmoothStep(0,1,Mathf.InverseLerp(45f,66f,walker.position.z)):0f;
             aelExploreVoice.volume=Mathf.Lerp(aelExploreVoice.volume,explore*(1-outer),fade);
             aelOuterVoice.volume=Mathf.Lerp(aelOuterVoice.volume,explore*outer,fade);

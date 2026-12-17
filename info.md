@@ -94,3 +94,7 @@ Sword Skills in the pause menu has four paths: Vanguard, Duelist, Warden and Spe
 ## Sumo - 2026-12-17
 
 Defeated enemies now offer Tether, Execute, or a one-attempt Bind. Choices apply to Vaelen after the return duel, Rootwarden, Threadwidow, the Choir scout, and all six outpost guards. Tether restores mana faster, Execute restores health and guard, and the latest bound encounter echo assists in battle. Visible Bind strength grows with combat stats and story milestones; even at maximum strength, boss Bind is never guaranteed. Failed attempts keep Tether and Execute available. Older boss victories can be resolved without replaying or dropping new rewards, and practice rematches never save outcomes. The Windows script integration and deterministic Bind contracts compile and pass; native play still needs verification.
+
+## Sumo - 2026-12-17
+
+Vaelen, Rootwarden, and Threadwidow now each have an original organ, felt-piano and bowed-string fight theme. The scene deck crossfades back to exploration. First-flight skiff combat has its own score and four synchronized cues for the cast, strike, rupture and landing; ordinary return flights do not play them. The Windows gameplay scripts compile and the silent PCM render passed gain, duration and loop seam checks. Native playback is not yet verified.
