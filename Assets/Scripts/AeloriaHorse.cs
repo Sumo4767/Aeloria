@@ -125,6 +125,7 @@ namespace Aeloria {
     }
     bool MountAeloriaHorse(){
         if(!horseOwned||horseRiding||!horseRenderer||screen!=Screen.Play||attack>0||dodge>0)return false;
+        if(AeloriaCanSwim(walker.position,false,out _)){StoryNote("Return to shore to mount Bracken.");return false;}
         if(AelHorseThreatNear(6.8f)){
             StoryNote("Bracken shies from the fighting.");return false;
         }
@@ -171,6 +172,7 @@ namespace Aeloria {
         if(screen!=Screen.Play||!horseRenderer)return;
         if(horseRiding){if(DismountAeloriaHorse())StoryNote("Bracken waits where you left him.");return;}
         if(!horseOwned){StoryNote("Find a horse at Lantern Refuge.");return;}
+        if(AeloriaCanSwim(walker.position,false,out _)){StoryNote("Return to shore to call Bracken.");return;}
         if(FlatDistance(walker.position,horsePark)<=AelHorseMountRange&&Mathf.Abs(walker.position.y-horsePark.y)<2.0f){
             MountAeloriaHorse();return;
         }

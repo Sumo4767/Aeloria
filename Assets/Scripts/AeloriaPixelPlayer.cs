@@ -5,8 +5,8 @@ namespace Aeloria
  public sealed partial class AeloriaCampaign : MonoBehaviour
  {
     // Everything in the atlas is drawn by these pixel masks. It is not a rasterized 3D model.
-    const int pixelW=112,pixelH=90,pixelFrames=82,pixelAngles=5,pixelBaseline=81;
-    const int pixelAtlasColumns=21,pixelAtlasRows=(pixelFrames+pixelAtlasColumns-1)/pixelAtlasColumns;
+    const int pixelW=112,pixelH=90,pixelFrames=pxSwimStart+pxSwimStrokeCount+pxSwimTreadCount,pixelAngles=5,pixelBaseline=81;
+    const int pixelAtlasColumns=25,pixelAtlasRows=(pixelFrames+pixelAtlasColumns-1)/pixelAtlasColumns;
     static readonly Color32 pxInk=new Color32(13,13,23,255),pxShadow=new Color32(23,25,40,255),
         pxSteelDark=new Color32(37,46,65,255),pxSteel=new Color32(58,73,94,255),pxCool=new Color32(91,108,130,255),
         pxSilver=new Color32(152,163,174,255),pxGleam=new Color32(213,213,195,255),
@@ -465,6 +465,7 @@ namespace Aeloria
 
     static void DrawPixelWalker(WalkerPixels p,int d,int k)
     {
+        if(k>=pxSwimStart){DrawAeloriaSwimCel(p,d,k-pxSwimStart);return;}
         if(k>=pxGuardStart&&k<pxBackhandStart){
             DrawPixelDefense(p,d,k>=pxParryStart?k-pxParryStart:k-pxGuardStart,k>=pxParryStart);return;
         }
@@ -620,6 +621,10 @@ namespace Aeloria
         if(walkerPixelWasDashing&&!dashing)walkerPixelStep=.015f; // match the recovery cel's planted leading boot
         walkerPixelWasDashing=dashing;
         if(dashing)walkerPixelFrame=pxDodgeStart+PixelDashCel(Mathf.Clamp01(1-dodge/DashDuration));
+        else if(aeloriaSwimming&&!HorseMounted){
+            walkerPixelSprinting=false;walkerPixelRunBlend=0;
+            walkerPixelFrame=AeloriaSwimAnimationCel(dt,speed);
+        }
         else if(parryFlash>0f){
             float phase=Mathf.Clamp01(1f-parryFlash/.19f);
             walkerPixelFrame=pxParryStart+(phase<.21f?0:phase<.64f?1:2);

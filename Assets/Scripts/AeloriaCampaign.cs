@@ -171,6 +171,7 @@ namespace Aeloria {
     }
     void SetWalker(Vector3 position){
         if(!SolvathCanRestore(position))position=Home;
+        ResetAeloriaSwimming();
         CaptureAeloriaHouseTransition(position);
         PrewarmSolvathFrontier(position);
         body.enabled=false;walker.position=position;body.enabled=true;fall=0;
@@ -251,7 +252,7 @@ namespace Aeloria {
     void LateUpdate(){
         ResizeInkPresentation();UpdateStoryCamera(false);UpdatePrologueWalker();TickAeloriaHorsePresentation();
         TickAeloriaSound(Time.unscaledDeltaTime,screen==Screen.Title||(screen==Screen.Settings&&settingsReturn==Screen.Title),screen==Screen.Intro,screen==Screen.Play,
-            !HorseMounted&&soundTravelSpeed>.15f&&dodge<=0&&body.isGrounded,
+            !HorseMounted&&!aeloriaSwimming&&soundTravelSpeed>.15f&&dodge<=0&&body.isGrounded,
             soundTravelSpeed>=4.65f);
         TickSolvathValleyAudio(Time.unscaledDeltaTime);
         TickSolvathFrontierSettlements(Time.unscaledTime);
@@ -278,7 +279,7 @@ namespace Aeloria {
             GetIntroShot(out eye,out look,out float field);
             storyCamera.fieldOfView=field;
         }else{
-            look=walker.position+Vector3.up*(1.48f+HorseCameraLift);
+            look=walker.position+Vector3.up*(1.48f+HorseCameraLift-(aeloriaSwimming?.45f:0f));
             var dir=Quaternion.Euler(pitch,yaw,0)*Vector3.back;
             float length=7.0f+(dodge>0?.29f*Mathf.Sin(Mathf.PI*(1-dodge/DashDuration)):0);
             if(Physics.SphereCast(look,.21f,dir,out var hit,length,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))length=Mathf.Max(.5f,hit.distance-.24f);
@@ -299,6 +300,8 @@ namespace Aeloria {
     float StepWalker(Keyboard k,float dt){
         var walk=CameraRelativeMove(k);
         if(TryMoveAeloriaHorse(walk,BoundHeld(Binding.Sprint,k),dt,out float mountedSpeed))return mountedSpeed;
+        RefreshAeloriaSwimming();
+        if(aeloriaSwimming&&dodge<=0)return StepAeloriaSwimming(walk,dt);
         if(BoundDown(Binding.Dash,k))BeginTetherDash(walk);
         bool dashing=dodge>0;
         bool planted=body.isGrounded;
@@ -324,6 +327,7 @@ namespace Aeloria {
         if(!dashing&&!guardHeld&&guardParryLeft<=0&&walk.sqrMagnitude>.01f&&!(attack>0&&pendingMagic==AeloriaEcho.Magic.Unmarked))
             walkerArt.rotation=Quaternion.Slerp(walkerArt.rotation,Quaternion.LookRotation(walk),1-Mathf.Exp(-dt*14));
         if(walker.position.y<-10.5f){ResetDefense(false);ResetAeloriaHorseAfterFall();ClearSchoolEffects();ClearTetherArts();SetWalker(SolvathRespawnPosition());}
+        RefreshAeloriaSwimming();
         Vector3 actual=body.velocity;
         return new Vector2(actual.x,actual.z).magnitude;
     }
