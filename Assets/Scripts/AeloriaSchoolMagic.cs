@@ -174,7 +174,7 @@ namespace Aeloria
             return candidate!=null?(SchoolDartCenter(candidate)-from).normalized:SchoolForward;
         }
         static bool SchoolDartTarget(Adversary e)=>e!=null&&e.root&&e.root.gameObject.activeInHierarchy&&!e.down&&!e.ally;
-        static Vector3 SchoolDartCenter(Adversary e)=>e.root.position+Vector3.up*(e.type==Thread?1.38f:1.03f);
+        static Vector3 SchoolDartCenter(Adversary e)=>e.root.position+Vector3.up*(e.type==Thread?1.38f:e.type==ArcOneRootwardenType?1.49f:1.03f);
         static float SchoolDartEntry(Vector3 start,Vector3 dir,Vector3 target,float radius)
         {
             Vector3 d=target-start;
@@ -197,7 +197,7 @@ namespace Aeloria
             {
                 var e=SchoolAdversary(i);
                 if(!SchoolDartTarget(e))continue;
-                float d=SchoolDartEntry(p,dir,SchoolDartCenter(e),e.type==Thread?1.02f:.74f);
+                float d=SchoolDartEntry(p,dir,SchoolDartCenter(e),e.type==Thread?1.02f:e.type==ArcOneRootwardenType?1.01f:.74f);
                 if(d>=limit)continue;
                 best=e;limit=d;hitDistance=d;
             }

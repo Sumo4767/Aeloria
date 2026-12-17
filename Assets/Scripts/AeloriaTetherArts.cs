@@ -18,7 +18,7 @@ namespace Aeloria
 
         Adversary TetherEnemy(int index)=>MeridianCombatEnemy(index);
         static bool TetherTargetable(Adversary e)=>e!=null&&!e.ally&&!e.down&&e.root&&e.root.gameObject.activeInHierarchy;
-        static Vector3 TetherCenter(Adversary e)=>e.root.position+Vector3.up*(e.type==Thread?.76f:1.16f);
+        static Vector3 TetherCenter(Adversary e)=>e.root.position+Vector3.up*(e.type==Thread?.76f:e.type==ArcOneRootwardenType?1.51f:1.16f);
         static bool TetherWorldClear(Vector3 a,Vector3 b)=>
             !Physics.Linecast(a,b,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
         Vector3 TetherDirection()=> Quaternion.Euler((pitch-13f)*.79f,yaw,0)*Vector3.forward;
@@ -125,7 +125,7 @@ namespace Aeloria
                 for(int i=0;i<MeridianCombatTargetCount;i++){
                     var candidate=TetherEnemy(i);
                     if(!TetherTargetable(candidate))continue;
-                    if(TetherSphereEntry(tetherFirePos,tetherFireDir,best,TetherCenter(candidate),candidate.type==Thread?.98f:.76f,out float entry)
+                    if(TetherSphereEntry(tetherFirePos,tetherFireDir,best,TetherCenter(candidate),candidate.type==Thread?.98f:candidate.type==ArcOneRootwardenType?1.01f:.76f,out float entry)
                         &&(!wall||entry+.005f<hit.distance)&&(direct==null||entry<best)){
                         best=entry;direct=candidate;
                     }

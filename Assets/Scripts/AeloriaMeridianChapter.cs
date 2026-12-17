@@ -31,6 +31,8 @@ namespace Aeloria {
 
     void LoadMeridianChronicle(MeridianChronicle stored){
         arcOne=stored??new MeridianChronicle();
+        MeridianOutpostReward=CompleteMeridianOutpost;
+        MeridianOutpostResolved=MeridianOutpostWasResolved;
         arcOne.records&=RecordAll;arcOne.brassRoute=Mathf.Clamp(arcOne.brassRoute,0,5);
         arcOne.brassEvidence&=1;arcOne.outposts&=7;meridianArena=0;
         if(arcOne.nightweft){arcOne.threadwidow=true;arcOne.rootwarden=true;}
@@ -149,7 +151,8 @@ namespace Aeloria {
         }
     }
     void DrawMeridianBoss(){
-        if((meridianArena!=1&&meridianArena!=2)||widow==null||widow.down||!widow.root||!widow.root.gameObject.activeInHierarchy)return;
+        if(meridianArena==1){DrawArcOneRootwardenHud();return;}
+        if(meridianArena!=2||widow==null||widow.down||!widow.root||!widow.root.gameObject.activeInHierarchy)return;
         float x=(aelW-480)*.5f;
         AelHudPlate(x,32,480,53,aelHudEdge);
         AelLabel(x+13,32,454,26,meridianArena==1?"THE ROOTWARDEN":"THE THREADWIDOW",16,aelBone,true,TextAnchor.MiddleCenter);

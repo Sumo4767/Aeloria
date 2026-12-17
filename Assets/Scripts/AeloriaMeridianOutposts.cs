@@ -10,7 +10,7 @@ namespace Aeloria
         public Action<int> MeridianOutpostReward;
         public Func<int, bool> MeridianOutpostResolved;
         public const int MeridianOutpostCount = 3;
-        const int MeridianBandit = 3;
+        const int MeridianBandit = 4;
         const int outpostGuardsPerSite = 2;
         const int MeridianCombatTargetCount = 3 + MeridianOutpostCount * outpostGuardsPerSite;
 

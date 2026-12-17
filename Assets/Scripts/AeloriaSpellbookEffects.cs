@@ -35,7 +35,7 @@ namespace Aeloria
             }
             return best;
         }
-        static void StaggerSchoolEnemy(Adversary e,float seconds,bool catchVaelen)
+        void StaggerSchoolEnemy(Adversary e,float seconds,bool catchVaelen)
         {
             if(!SchoolDartTarget(e))return;
             // Vaelen's fight and mana windup remain readable: he shrugs off the field/stinging
@@ -44,6 +44,10 @@ namespace Aeloria
             {
                 if(!catchVaelen||!e.pending||e.manaWind)return;
                 seconds=Mathf.Min(seconds,.27f);
+                if(vaelenSpecials.TryGetValue(e,out var special)&&
+                    (special.pose==VaelenSpecial.Gravehook||special.pose==VaelenSpecial.PaleVespers)){
+                    ClearVaelenNewEffects(special);special.pose=VaelenSpecial.None;e.poseRelease=0;
+                }
             }
             e.guardStagger=Mathf.Max(e.guardStagger,seconds);
             e.pending=false;e.warm=0;

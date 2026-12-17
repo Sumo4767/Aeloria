@@ -238,7 +238,12 @@ namespace Aeloria {
         Color cue=rival.returning?aelGold:aelDull;
         if(rival.guardStagger>0){foot="STAGGERED  /  OPEN TO ATTACK";cue=aelHudMint;}
         else if(rival.pending){
-            foot=rival.manaWind?"MANA CAST  /  LEAVE THE MARK":"BLADE WINDUP  /  PARRY ON IMPACT";
+            foot=VaelenMotionSpecial(rival) switch{
+                VaelenSpecial.EmberSteps=>"EMBER STEPS  /  LEAVE THE CRACKS",
+                VaelenSpecial.Gravehook=>"GRAVEHOOK  /  STEP OUT OR PARRY",
+                VaelenSpecial.PaleVespers=>"PALE VESPERS  /  MOVE BETWEEN THE NEEDLES",
+                _=>rival.manaWind?"MANA CAST  /  LEAVE THE MARK":"BLADE WINDUP  /  PARRY ON IMPACT"
+            };
             cue=rival.manaWind?new Color(.78f,.66f,1):aelGold;
         }
         else if(rival.guardLeft>0){foot="GUARD UP  /  FLANK OR CAST";cue=aelGold;}
