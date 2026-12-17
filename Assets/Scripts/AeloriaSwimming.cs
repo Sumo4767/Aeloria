@@ -75,7 +75,19 @@ namespace Aeloria
             // The same capsule still blocks against terrain and structures. Only
             // its movement velocity changes, so the state needs no new save data.
             moveVelocity=Vector3.MoveTowards(moveVelocity,wish*2.85f,dt*(wish.sqrMagnitude>.01f?10f:14f));
-            float correction=(swimSurface-SwimmerDraft-walker.position.y)*8f;
+            float draft=SwimmerDraft;
+            if(wish.sqrMagnitude>.01f)
+            {
+                // Raise the legs before the capsule meets a shallow bank, where
+                // staying at full draft would keep pushing into the same slope.
+                // The probe is below dry walls/decks and never steps a wall.
+                var ahead=walker.position+wish.normalized*(body.radius+.82f);
+                ahead.y=swimSurface+.14f;
+                if(Physics.Raycast(ahead,Vector3.down,out var shore,1.84f,Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore)&&shore.normal.y>.61f)
+                    draft-=.56f*Mathf.InverseLerp(1.7f,.50f,swimSurface-shore.point.y);
+            }
+            float correction=(swimSurface-draft-walker.position.y)*8f;
             float rise=Mathf.Clamp(correction,-2.4f,5.6f);
             body.Move((moveVelocity+Vector3.up*rise)*dt);
             fall=0;
