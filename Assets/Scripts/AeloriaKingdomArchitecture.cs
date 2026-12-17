@@ -180,8 +180,14 @@ namespace Aeloria {
             Block(21,x,streetY+.41f,hd+.17f,.80f,.15f,.44f);
         }
         if(lot.seed%5==1||style==4){
-            var lamp=P(doorX+.91f,streetY+2.7f,hd+.35f);
-            b.Tube(6,41,lamp+heading*Vector3.back*.29f,lamp+Vector3.up*.08f,.045f,.039f,5);
+            float x=doorX+.91f,y=streetY+2.7f;
+            var lamp=P(x,y,hd+.35f);
+            // Bolt through both the newer masonry and the old ward's face veneer.
+            // The two iron arms tie the casing to the plate, not just to a point beside the wall.
+            Block(6,x,y-.05f,hd+.041f,.205f,.29f,.15f);
+            Block(41,x,y+.043f,hd+.122f,.047f,.05f,.024f);
+            b.Tube(6,41,P(x,y+.035f,hd+.02f),lamp+Vector3.up*.09f,.051f,.037f,5);
+            b.Tube(6,41,P(x,y-.155f,hd+.035f),lamp-Vector3.up*.012f,.038f,.032f,5);
             b.Gem(24,74,lamp-Vector3.up*.16f,new Vector3(.14f,.29f,.09f));
             RegisterCivicPractical(lamp-Vector3.up*.16f,heading*Vector3.forward,new Color(1,.58f,.24f),4.12f,1.34f);
         }

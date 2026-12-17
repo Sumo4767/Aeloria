@@ -357,6 +357,14 @@ namespace Aeloria
             SolAddSprite(p,.94f,2.55f,5);
             b.Disc(amber?4:19,p+Vector3.up*.043f,.82f,.7f,9);
         }
+        // These footings sit the pole on the surface chosen by its builder. The
+        // generic valley height cannot see Solvath's city terrain or bridge caps.
+        void SolLanternOnFooting(SolvathMesh b, Vector3 support)
+        {
+            b.Box(61,support+Vector3.up*.005f,new Vector3(.49f,.27f,.46f),Quaternion.identity);
+            b.Box(64,support+Vector3.up*.139f,new Vector3(.54f,.053f,.51f),Quaternion.identity);
+            SolAddSprite(support+Vector3.up*.155f,.94f,2.55f,5);
+        }
         void SolLight(string label, Vector3 where, Color hue, float power, float reach, bool decorative=false)
         {
             var item = SolObject(label);

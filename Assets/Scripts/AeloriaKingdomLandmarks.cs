@@ -38,7 +38,7 @@ namespace Aeloria {
                     if(!KingdomOldWard(verge.x,verge.y)&&KingdomRoadMargin(verge)>-.02f){
                         var at=KingdomWorld(verge,SolvathKingdomFloor(verge.x,verge.y)+.05f);
                         SolAddSprite(at,R(.57f,1.06f),R(.31f,.79f),i%4==0?18:7);
-                        if(i%14==3&&way%2==0)SolLantern(mesh,at,true);
+                        if(i%14==3&&way%2==0)SolLanternOnFooting(mesh,at);
                     }
                 }
                 if(i%12==7&&way<10){
@@ -94,13 +94,16 @@ namespace Aeloria {
             b.Box(19,at+Vector3.up*.65f,new Vector3(2.23f,.12f,.91f),q);
             SolAddSprite(at+Vector3.up*.71f,2.27f,1.06f,18);
         }
-        SolLantern(b,at+q*new Vector3(1.87f,0,1.04f),true);
+        var lampOffset=q*new Vector3(1.87f,0,1.04f);
+        var lamp=p+new Vector2(lampOffset.x,lampOffset.z);
+        SolLanternOnFooting(b,KingdomWorld(lamp,SolvathKingdomFloor(lamp.x,lamp.y)));
         if(n==0||n==3)SolLight("Warm low window at the Solvath climb",at+Vector3.up*1.9f,new Color(.96f,.56f,.29f),2.05f,6.7f,decorative:true);
     }
     void KingdomStreetMarker(SolvathMesh b,Vector2 p,string text,float yaw){
         var turn=Quaternion.Euler(0,yaw,0);
         var pose=KingdomWorld(p,SolvathKingdomFloor(p.x,p.y));
-        b.Tube(60,62,pose,pose+Vector3.up*1.4f,.112f,.091f,5);
+        b.Tube(60,62,pose-Vector3.up*.08f,pose+Vector3.up*1.71f,.112f,.091f,5);
+        b.Tube(61,64,pose+Vector3.up*1.57f,pose+Vector3.up*1.69f,.14f,.116f,5);
         b.Gem(63,74,pose+Vector3.up*1.79f,new Vector3(.16f,.25f,.14f));
         BuildWildlandsPlate(b,pose+Vector3.up*1.43f,turn,text);
     }
@@ -152,7 +155,8 @@ namespace Aeloria {
                 prev=next;
             }
             var p0=M(side*(half-1.31f),.04f,.15f);
-            SolLantern(b,p0,true);
+            p0.y=SolvathKingdomFloor(p0.x-CivicOrigin.x,p0.z-CivicOrigin.z);
+            SolLanternOnFooting(b,p0);
         }
         b.Gem(63,67,M(0,rise+.14f,.28f),new Vector3(.36f,.58f,.27f));
     }
@@ -190,7 +194,7 @@ namespace Aeloria {
             for(int j=0;j<4;j++)
                 b.Box(j%2==0?60:61,M(side*(6.21f+j*3.27f),7.47f,fz+.1f),new Vector3(1.11f,1.27f,2.86f),Quaternion.identity);
             var lamp=CivicAt(side*3.79f,z+fz-2.39f,SolvathKingdomFloor(side*3.79f,z+fz-2.39f));
-            SolLantern(b,lamp,true);
+            SolLanternOnFooting(b,lamp);
             SolLight("Crown gate / lamplight under the vault",lamp+Vector3.up*2.8f,new Color(1,.56f,.32f),2.7f,8.1f,decorative:true);
             RegisterCivicPractical(lamp+Vector3.up*1.83f,Vector3.zero,new Color(1,.61f,.29f),5.05f,1.55f);
         }

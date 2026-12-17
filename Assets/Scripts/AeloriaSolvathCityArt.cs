@@ -55,7 +55,7 @@ namespace Aeloria
                     var p=new Vector3(xx,floor,Mathf.Lerp(from+.5f,to-.5f,i/11f));
                     b.Box(i%2==0?62:63,p+Vector3.up*.46f,new Vector3(.76f,.92f,.51f),Quaternion.identity);
                     b.Box(64,p+Vector3.up*.99f,new Vector3(.82f,.17f,.58f),Quaternion.identity);
-                    if(i==1||i==10)SolLantern(b,p+Vector3.up*.93f,true);
+                    if(i==1||i==10)SolLanternOnFooting(b,p+Vector3.up*1.075f);
                 }
             }
             // Foundation cutwaters and stone staining extend beneath the visible river.
@@ -196,7 +196,8 @@ namespace Aeloria
                 front.Box(64,buttress+Vector3.up*6.02f,new Vector3(3.0f,.35f,2.45f),Quaternion.identity);
                 SolAddSprite(p+new Vector3(side*.51f,8.22f,-3.63f),2.15f,4.48f,13,false);
                 var lantern=centre+new Vector3(side*6.23f,0,-4.2f);
-                SolLantern(front,lantern,true);
+                lantern.y=SolHeight(lantern.x,lantern.z);
+                SolLanternOnFooting(front,lantern);
                 CityRetainingWall(front,new Vector3(x+side*37, y-.24f,z+.6f),42.0f,9.14f,3.0f,side<0?16:29);
                 SolSolid("River Gate outer curtain wall",new Vector3(x+side*38,y+4.2f,z+.55f),new Vector3(46.5f,9.0f,2.97f));
                 SolSolid("River Gate masonry beside the arch",new Vector3(x+side*8.85f,y+4.25f,z),new Vector3(3.5f,8.5f,7.0f));
