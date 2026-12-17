@@ -7,6 +7,42 @@ namespace Aeloria {
     public GraphicsPreset ActiveGraphicsPreset { get; private set; }=GraphicsPreset.High;
     public int ActiveFrameRateLimit=>frameRateCaps[frameRateStep];
     const int UnlimitedFrameRate=-1;
+    const int NativeDisplay=-1, WindowedDisplay=0, FullscreenDisplay=1;
+    const string WindowModePref=SettingsPrefix+"WindowMode";
+    const string WindowWidthPref=SettingsPrefix+"WindowWidth";
+    const string WindowHeightPref=SettingsPrefix+"WindowHeight";
+    bool WindowModeSupported=>!Application.isEditor&&!Application.isBatchMode&&
+        Application.platform==RuntimePlatform.WindowsPlayer;
+
+    void LoadWindowMode(){
+        int selected=PlayerPrefs.GetInt(WindowModePref,NativeDisplay);
+        if(WindowModeSupported&&(selected==WindowedDisplay||selected==FullscreenDisplay))
+            ApplyWindowMode(selected==FullscreenDisplay);
+    }
+
+    void ChooseWindowMode(bool fullscreen){
+        if(!WindowModeSupported)return;
+        if(fullscreen&&!UnityEngine.Screen.fullScreen){
+            PlayerPrefs.SetInt(WindowWidthPref,UnityEngine.Screen.width);
+            PlayerPrefs.SetInt(WindowHeightPref,UnityEngine.Screen.height);
+        }
+        PlayerPrefs.SetInt(WindowModePref,fullscreen?FullscreenDisplay:WindowedDisplay);
+        PlayerPrefs.Save();
+        ApplyWindowMode(fullscreen);
+    }
+
+    void ApplyWindowMode(bool fullscreen){
+        var mode=fullscreen?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed;
+        if(UnityEngine.Screen.fullScreenMode==mode)return;
+        var monitor=UnityEngine.Screen.mainWindowDisplayInfo;
+        int width=monitor.width>0?monitor.width:Display.main.systemWidth;
+        int height=monitor.height>0?monitor.height:Display.main.systemHeight;
+        if(!fullscreen){
+            width=Mathf.Clamp(PlayerPrefs.GetInt(WindowWidthPref,1280),1,Mathf.Max(1,width-80));
+            height=Mathf.Clamp(PlayerPrefs.GetInt(WindowHeightPref,720),1,Mathf.Max(1,height-96));
+        }
+        UnityEngine.Screen.SetResolution(width,height,mode);
+    }
     const int GraphicsPanelW=868,GraphicsPanelH=588;
     // Real display refresh rates are useful choices; the last stop is intentionally not a number.
     static readonly int[] frameRateCaps={30,45,60,75,90,100,120,144,165,180,200,240,300,360,UnlimitedFrameRate};
@@ -26,6 +62,7 @@ namespace Aeloria {
     partial void ApplyGraphicsPreset();
 
     void LoadDisplaySettings(){
+        LoadWindowMode();
         int preset=PlayerPrefs.GetInt(SettingsPrefix+"GraphicsPreset",(int)GraphicsPreset.High);
         ActiveGraphicsPreset=preset<(int)GraphicsPreset.Low||preset>(int)GraphicsPreset.Ultra?
             GraphicsPreset.High:(GraphicsPreset)preset;
@@ -136,8 +173,14 @@ namespace Aeloria {
         AelFrame(thumb-7,track.y-7,14,19,frameRateFocus?aelGold:aelBone);
         AelLabel(track.x-15,y+423,100,27,"30 FPS",14,aelDull);
         AelLabel(track.xMax-110,y+423,125,27,"Unlimited",14,aelDull,false,TextAnchor.MiddleRight);
-        AelLabel(l,y+455,812,29,"Drag or use Left / Right. Home sets 30 FPS; End sets Unlimited. Tab switches rows.",14,aelDull);
-        AelLabel(l,y+483,812,24,"Applies to every chronicle. Unlimited removes the game cap and may use more power.",14,aelDull);
+        AelFill(l,y+455,812,1,aelBorder);
+        AelLabel(l,y+465,235,26,"Display mode",19,aelBone,true);
+        AelLabel(l,y+492,409,24,WindowModeSupported?"Applies immediately and is saved.":"Available in the Windows game.",14,aelDull);
+        if(WindowModeSupported){
+            bool fullscreen=UnityEngine.Screen.fullScreen;
+            if(AelAction(l+408,y+474,163,36,"Windowed",!fullscreen))ChooseWindowMode(false);
+            if(AelAction(l+585,y+474,227,36,"Borderless Fullscreen",fullscreen))ChooseWindowMode(true);
+        }
     }
  }
 }

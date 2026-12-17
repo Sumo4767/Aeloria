@@ -80,3 +80,8 @@ Added the standalone [Windows launcher](Tools/Launcher/README.md). It checks the
 ## Sumo - 2026-12-17
 
 The v0.3.0 candidate connects the Charterlight hill campus beyond Crown Lantern Road with the local minimap, includes 289 enterable housing and frontier doors, and gives Solvath residents their own errands and merchants their own working hours. The academy uses the original lesson and known-rune save model; other spellbooks still come from wilderness chests. I opens a rebindable, per-chronicle equipment and stats panel. Root, Ember, Frost and Storm now behave differently; the separate learned rune input stays G. Vaelen's new attacks use his held cross and raised magical warnings. No marketplace assets or fixture saves are shipped.
+
+
+## Sumo - 2026-12-17
+
+0.4.2 adds a Windows display mode toggle under Settings > Graphics. Windowed mode is resizable. Borderless Fullscreen uses the game's current monitor; switching back restores the previous window size within the monitor bounds. The choice is saved separately from chronicles.
