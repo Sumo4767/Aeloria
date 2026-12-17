@@ -67,3 +67,7 @@ The Solvath frontier measures 96 km² (12 by 8 km). Enter through either physica
 ## Sumo - 2026-12-17
 
 The v0.2.0 Windows preview adds a local command console. Open it with the backtick key from a chronicle and type help. Debug invulnerability resets when the chronicle ends. The title now has Delete save: it names the selected slot and requests explicit confirmation before erasing it. Other chronicle slots and settings are kept. The title displays the running build version.
+
+## Sumo - 2026-12-17
+
+Settings now has a Graphics tab in the local Unity source. The frame-rate slider starts at 30 FPS and ends at Unlimited; the game disables VSync so it respects the selected cap. High and Unlimited preserve the previous defaults. Low VFX, Medium, High, and Ultra change world render resolution and decorative visual effects without changing combat cues or collision. Settings are shared by all chronicles. The published v0.2.0 Windows ZIP has not changed.

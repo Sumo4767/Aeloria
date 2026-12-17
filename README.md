@@ -16,6 +16,8 @@ Download the [v0.2.0 Windows x64 ZIP](https://github.com/Sumo4767/Aeloria/releas
 
 Open **Settings** from the title or pause menu (or press **F10** there) to rebind gameplay controls. **Audio & camera** has separate music and effects levels, mouse sensitivity, and an invert look option. In **Graphics**, choose **Low VFX**, **Medium**, **High** (default), or **Ultra**. The frame-rate slider offers caps from **30 FPS** to **360 FPS**, with **Unlimited** at the far right as the default. Drag it or use Left/Right; Home selects 30 and End selects Unlimited. These preferences are shared by all chronicles.
 
+The Graphics tab is in the current Unity project. The published v0.2.0 Windows ZIP predates this tab.
+
 | Input | Action |
 | --- | --- |
 | W, A, S, D | Move |
