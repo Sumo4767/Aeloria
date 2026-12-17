@@ -7,6 +7,7 @@ namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     readonly List<(Light Light,float Power)> aelAmbientGraphicsLights=new();
     Light aelGraphicsKey;
+    LightShadows aelOriginalKeyShadows;
 
     // Only the low-resolution world image changes. Native-resolution UI, terrain and gameplay remain unchanged.
     static int AeloriaInkLines(GraphicsPreset preset)=>preset switch {
@@ -21,12 +22,15 @@ namespace Aeloria {
         ApplyInkGraphicsPreset(preset);
         if(!aelGraphicsKey){
             var lamp=transform.Find("Violet twilight key");
-            if(lamp)aelGraphicsKey=lamp.GetComponent<Light>();
+            if(lamp){
+                aelGraphicsKey=lamp.GetComponent<Light>();
+                if(aelGraphicsKey)aelOriginalKeyShadows=aelGraphicsKey.shadows;
+            }
         }
         if(aelGraphicsKey){
             bool soft=preset==GraphicsPreset.Ultra &&
                 GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline && pipeline.supportsSoftShadows;
-            aelGraphicsKey.shadows=preset==GraphicsPreset.Low?LightShadows.None:soft?LightShadows.Soft:LightShadows.Hard;
+            aelGraphicsKey.shadows=preset==GraphicsPreset.Low?LightShadows.None:soft?LightShadows.Soft:aelOriginalKeyShadows;
         }
         for(int i=0;i<solvathSwarms.Count;i++){
             var swarm=solvathSwarms[i];
