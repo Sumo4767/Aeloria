@@ -153,7 +153,7 @@ namespace Aeloria
                     arcOneSpiderStep=(cross*.92f+ahead*(d>5?.40f:-.18f)).normalized;
                     arcOneSpiderPaceLeft=SpiderRandom(.20f,.44f);
                 }
-                else if(d>4.4f||r>.69f)
+                else if(d>8.15f||(d>4.4f&&r>.58f)||r>.78f)
                 {arcOneSpiderPace=WidowPace.Approach;arcOneSpiderStep=ahead;arcOneSpiderPaceLeft=SpiderRandom(.38f,.79f);}
                 else
                 {arcOneSpiderPace=WidowPace.Wait;arcOneSpiderStep=Vector3.zero;arcOneSpiderPaceLeft=SpiderRandom(.22f,.60f);}
