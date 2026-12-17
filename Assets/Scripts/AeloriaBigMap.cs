@@ -71,6 +71,7 @@ namespace Aeloria
                 AelLabel(picture.x+12,picture.center.y+29,picture.width-24,35,
                     charted?"Charting the area…":"No chart is available for this location.",16,aelDull,false,TextAnchor.MiddleCenter);
             DrawBigMapLegend(x+788,y+106,charted?MiniAreaTitle(p,zone):"UNCHARTED",indoors);
+            DrawMeridianObjective(x+795,y+454,246);
         }
 
         void DrawBigMapLegend(float x,float y,string region,bool indoors)

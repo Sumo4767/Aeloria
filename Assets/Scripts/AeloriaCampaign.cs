@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
-    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding }
+    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk }
     [Serializable] sealed class StorySave {
         public int stage,rootFate,solvathMapVersion,solvathRest;
         public Vector3 position;
@@ -18,7 +18,7 @@ namespace Aeloria {
         public HorseChronicle horse;
         public CivicChronicle civic;
         public FrontierChronicle frontier;
-        public GearChronicle gear;
+        public GearChronicle gear;public MeridianChronicle meridian;
     }
     sealed class Adversary {
         public Transform root,rig,arm,forelimb;
@@ -124,11 +124,12 @@ namespace Aeloria {
         hp=Mathf.Clamp(state?.hp??100,1,100);energy=Mathf.Clamp(state?.energy??100,0,100);
         yaw=state?.yaw??0;pitch=13;chosenMagic=0;attack=dodge=blink=0;ResetDefense(true);
         solvathRest=state?.solvathRest==1?1:0;
+        LoadMeridianChronicle(state?.meridian);
         ResetCivicChronicle(state?.civic);
         LoadSolvathFrontier(state?.frontier);
         ResetAeloriaHouseRoom();
         ResetUpperSolvathLight();
-        SetWalker(state!=null?SolvathRestoreMapPosition(state.position,state.solvathMapVersion):Home);
+        SetWalker(state!=null?MeridianRestore(SolvathRestoreMapPosition(state.position,state.solvathMapVersion)):Home);
         RestoreAeloriaHorse(state?.horse);
         LoadSchoolMagic(state);
         LoadAeloriaGear(state?.gear);
@@ -167,8 +168,8 @@ namespace Aeloria {
     void StoryNote(string message){notice=message;noticeUntil=Time.unscaledTime+5.6f;}
     void SaveWorld(){
         if(!sessionStarted||screen==Screen.Title||screen==Screen.Intro||!body)return;
-        var state=new StorySave{stage=stage,rootFate=rootFate,position=AeloriaHouseSavePosition(walker.position),yaw=yaw,hp=Mathf.Max(1,hp),
-            energy=energy,threadDown=threadDown,echo=echo,solvathMapVersion=SolvathTravelVersion,solvathRest=solvathRest,horse=CaptureAeloriaHorse(),civic=civic,frontier=frontier,gear=gear};
+        var state=new StorySave{stage=stage,rootFate=rootFate,position=MeridianSavePosition(AeloriaHouseSavePosition(walker.position)),yaw=yaw,hp=Mathf.Max(1,hp),
+            energy=energy,threadDown=threadDown,echo=echo,solvathMapVersion=SolvathTravelVersion,solvathRest=solvathRest,horse=CaptureAeloriaHorse(),civic=civic,frontier=frontier,gear=gear,meridian=arcOne};
         SaveSchoolMagic(state);
         PlayerPrefs.SetString(StoryKey(selectedSlot),JsonUtility.ToJson(state));PlayerPrefs.Save();
         StoryNote("World "+(selectedSlot+1)+" saved.");
@@ -176,6 +177,7 @@ namespace Aeloria {
     void SetWalker(Vector3 position){
         if(!SolvathCanRestore(position))position=Home;
         ResetAeloriaSwimming();
+        PrepareMeridianLocation(position);
         CaptureAeloriaHouseTransition(position);
         PrewarmSolvathFrontier(position);
         body.enabled=false;walker.position=position;body.enabled=true;fall=0;
@@ -185,6 +187,8 @@ namespace Aeloria {
     void Update(){
         TickAeloriaWorld(Time.unscaledTime);
         var k=Keyboard.current;var m=Mouse.current;SampleBoundInput(k);
+        if(TickMeridianFlight(k))return;
+        if(screen==Screen.BrassTalk){if(escapePressed)CloseBrassDialogue();return;}
         if(TickDesignerInput(k)||TickAeloriaBigMap(k)||TickAeloriaInventory(k))return;
         if(!escapePressed)TickCivicClock(Time.deltaTime);
         TickUpperSolvathLight();TickSolvathCivicLight();TickCivicCrowd(Time.deltaTime);
@@ -244,8 +248,9 @@ namespace Aeloria {
         RefreshAdversaries();
         TickStrike(dt);
         if(screen==Screen.Play)TickTetherArts(dt);
+        if(screen==Screen.Play)TickMeridianPockets(dt);
         if(screen!=Screen.Play)return;
-        if(!InSolvathCivic(walker.position)&&!InAeloriaHouseInterior(walker.position)){TickAdversary(rival,dt);TickAdversary(scout,dt);TickAdversary(widow,dt);}
+        if(!IsMeridianPocket(walker.position)&&!InSolvathCivic(walker.position)&&!InAeloriaHouseInterior(walker.position)){TickAdversary(rival,dt);TickAdversary(scout,dt);TickAdversary(widow,dt);}
         AnimateAeloriaPlayer(dt,animatedSpeed,body.isGrounded);
         TickBladeFeedback(dt);TickDefenseVisuals(dt);TickVaelenEffects(dt);
         TickContext(BoundDown(Binding.Interact,k));
@@ -276,6 +281,8 @@ namespace Aeloria {
             eye=new Vector3(-9.6f+drift*1.9f,7.7f+drift*.44f,-34.6f);
             look=new Vector3(4.9f,12.7f,42);
             storyCamera.fieldOfView=55;
+        }else if(screen==Screen.ArcFlight){
+            MeridianFlightCamera(out eye,out look);storyCamera.fieldOfView=60;
         }else if(screen==Screen.VaelenYield&&rival!=null&&rival.root){
             GetVaelenYieldCamera(out eye,out look);storyCamera.fieldOfView=42;
         }else if(screen==Screen.Intro){
@@ -331,6 +338,7 @@ namespace Aeloria {
         }
         if(!dashing&&!guardHeld&&guardParryLeft<=0&&walk.sqrMagnitude>.01f&&!(attack>0&&pendingMagic==AeloriaEcho.Magic.Unmarked))
             walkerArt.rotation=Quaternion.Slerp(walkerArt.rotation,Quaternion.LookRotation(walk),1-Mathf.Exp(-dt*14));
+        if(TryMeridianFallRecovery())return 0;
         if(walker.position.y<-10.5f){ResetDefense(false);ResetAeloriaHorseAfterFall();ClearSchoolEffects();ClearTetherArts();SetWalker(SolvathRespawnPosition());}
         RefreshAeloriaSwimming();
         Vector3 actual=body.velocity;
@@ -376,6 +384,8 @@ namespace Aeloria {
         }
     }
     void HitAdversary(Adversary e,AeloriaEcho.Magic magic,float strength){
+        if(meridianArena==1&&TryHitArcOneRootwarden(e,magic,strength))return;
+        if(meridianArena==2&&TryHitArcOneSpider(e,magic,strength))return;
         if(e==null||e.down||e.ally)return;
         float factor=e.type==Vaelen&&e.returning?echo.DamageMultiplier(magic):1f;
         float guardFactor=VaelenGuardFactor(e,magic);
@@ -397,7 +407,7 @@ namespace Aeloria {
         }
     }
     void RefreshAdversaries(){
-        if(stage<1||InSolvathCivic(walker.position)||InAeloriaHouseInterior(walker.position))return;
+        if(stage<1||IsMeridianPocket(walker.position)||InSolvathCivic(walker.position)||InAeloriaHouseInterior(walker.position))return;
         if(rival==null&&echo.stage==AeloriaEcho.Stage.FirstEncounter)rival=MakeAdversary(Vaelen,new Vector3(0,.06f,17));
         if(echo.stage==AeloriaEcho.Stage.Adapting&&walker.position.z>=SolvathReturnThreshold&&echo.TryBeginReturn()){
             if(rival?.root)Destroy(rival.root.gameObject);
@@ -512,6 +522,8 @@ namespace Aeloria {
     void TickContext(bool e){
         nearbyText="";
         Vector3 p=walker.position;
+        if(meridianArena==2&&TryArcOneSpiderContext(p,e))return;
+        if(TryVeridiaContext(p,e)||TryArcOneOverworldContext(p,e))return;
         if(TryAeloriaHouseContext(p,e)||TryCharterlightContext(p,e)||TrySchoolMagicContext(p,e)||TryGrimoireChestContext(p,e)||TrySolvathFrontierSettlementContext(p,e)||TryCivicContext(p,e)||TryContextAeloriaHorse(p,e)||TickSolvathJourneyContext(p,e))return;
         if(stage==0&&FlatDistance(p,Core)<5.2f){
             nearbyText=InteractHint("Touch Ashward's broken core");
@@ -561,7 +573,7 @@ namespace Aeloria {
         if(screen!=Screen.SpireDecision||rootFate!=0||!echo.IsResolved)return;
         rootFate=stabilize?1:2;SetStoryScreen(Screen.Play);AeloriaCoreSound(true);
         castGlyph.transform.position=RootCourt+Vector3.up*.15f;SetRing(castGlyph,stabilize?goldVein:rootGlow);spellTimer=.45f;
-        StoryNote(stabilize?"You held the Root-Spire together. Ashward's skiff waits at the dock.":"You released the Root-Spire's Tether. Ashward's skiff waits at the dock.");
+                StoryNote(stabilize?"You held the Root-Spire together. Its keeper stirs beyond the broken threshold.":"You released the Root-Spire's Tether. Its keeper wakes below the roots.");
     }
 
     Color MagicTint(AeloriaEcho.Magic m)=>m switch{AeloriaEcho.Magic.Ember=>ember,AeloriaEcho.Magic.Frost=>new(.52f,.86f,1),AeloriaEcho.Magic.Storm=>new(.75f,.53f,1),_=>rootGlow};

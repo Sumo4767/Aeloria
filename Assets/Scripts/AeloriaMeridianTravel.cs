@@ -1,0 +1,175 @@
+
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Aeloria {
+ public sealed partial class AeloriaCampaign {
+    enum BrassDialogue { Kaelen, TrenchGate, Foreman, Marrow, Ledger, None }
+    BrassDialogue brassTalk=BrassDialogue.None;
+    bool veridiaBuilt;
+    static Vector3 BrassSite(float x,float z)=>IronDockFloor+new Vector3(x,.13f,z);
+    static Vector3 BrassKaelen=>BrassSite(0,-22);
+    static Vector3 BrassForeman=>BrassSite(25,20);
+    static Vector3 BrassTrench=>BrassSite(-27,19);
+    static Vector3 BrassLedger=>BrassSite(-32,30);
+    static Vector3 BrassMarrow=>BrassSite(-36,37);
+
+    void EnsureVeridia(){
+        if(veridiaBuilt)return;
+        BuildVeridiaIronDock(IronDockFloor);
+        veridiaBuilt=true;
+    }
+    void FinishMeridianChapter(){
+        if(!ArcOneFinished||arcOne.endingSeen)return;
+        // Store Seen only on completion/skip so quitting during the sequence does not consume it.
+        BeginArcOneEndCinematic(()=>{
+            arcOne.endingSeen=true;SaveWorld();
+            StoryNote("Arc I complete. The wind-skiff can now descend to Veridia.");
+        });
+    }
+
+    void BuildMeridianSkiff(){
+        if(meridianSkiff)return;
+        var b=new SolvathMesh();
+        int sides=10;
+        for(int i=0;i<sides;i++){
+            float t=i*Mathf.PI*2/sides,next=(i+1)*Mathf.PI*2/sides;
+            Vector3 Rim(float a)=>new(Mathf.Cos(a)*1.35f,0,Mathf.Sin(a)*3.2f);
+            Vector3 Keel(float a)=>new(Mathf.Cos(a)*.79f,-.68f,Mathf.Sin(a)*2.47f);
+            b.Quad(69,Rim(t),Rim(next),Keel(next),Keel(t));
+            b.Face(76,new Vector3(0,.031f,0),Rim(next)+Vector3.up*.02f,Rim(t)+Vector3.up*.02f);
+        }
+        b.Tube(69,24,Vector3.zero,Vector3.up*3.20f,.062f,.052f,5);
+        b.Tube(69,24,new Vector3(-1.44f,2.78f,0),new Vector3(1.44f,2.78f,0),.046f,.044f,5);
+        b.Quad(36,new Vector3(-1.43f,2.76f,0),new Vector3(1.43f,2.76f,0),new Vector3(1.02f,1.26f,-.54f),new Vector3(-1.02f,1.26f,-.54f));
+        b.Quad(37,new Vector3(-.09f,2.76f,-.03f),new Vector3(.09f,2.76f,-.03f),new Vector3(.09f,1.35f,-.55f),new Vector3(-.09f,1.35f,-.55f));
+        b.Gem(24,74,new Vector3(0,.26f,2.68f),new Vector3(.16f,.26f,.14f));
+        b.Gem(24,74,new Vector3(.60f,.23f,-1.62f),new Vector3(.12f,.18f,.12f));
+        meridianSkiff=SolRender("Meridian wind-skiff / wrought ash and oxblood sail",b);
+        meridianSkiff.gameObject.SetActive(false);
+    }
+    void BeginMeridianFlight(){
+        if(!ArcOneFinished||!arcOne.endingSeen||screen!=Screen.Play)return;
+        if(HorseMounted&&!DismountAeloriaHorse()){StoryNote("Find level ground before leaving Bracken.");return;}
+        EnsureVeridia();BuildMeridianSkiff();ClearSchoolEffects();ClearTetherArts();
+        arcOneFlight=true;arcOneFlightTime=arcOneFlightSteer=0;
+        meridianSkiff.gameObject.SetActive(true);
+        SetStoryScreen(Screen.ArcFlight);UpdateMeridianSkiff();UpdateStoryCamera(true);
+    }
+    void MarkMeridianFlightDone(bool landed){
+        if(!arcOneFlight)return;
+        arcOneFlight=false;
+        if(meridianSkiff)meridianSkiff.gameObject.SetActive(false);
+        SetStoryScreen(Screen.Play);
+        if(landed){
+            arcOne.veridiaUnlocked=true;
+            EnterMeridian(VeridiaArrival,0);
+            SaveWorld();
+            StoryNote("ARC II / VERIDIA. The Iron Conclave controls this landing. Speak to the auditor.");
+        }else EnterMeridian(SurfaceMeridian(Dock),0);
+    }
+    bool TickMeridianFlight(Keyboard keys){
+        if(screen!=Screen.ArcFlight)return false;
+        if(!arcOneFlight){SetStoryScreen(Screen.Play);return true;}
+        if(escapePressed){MarkMeridianFlightDone(false);return true;}
+        float guide=(BoundHeld(Binding.Right,keys)?1:0)-(BoundHeld(Binding.Left,keys)?1:0);
+        arcOneFlightSteer=Mathf.MoveTowards(arcOneFlightSteer,guide*7.5f,Time.unscaledDeltaTime*8.8f);
+        arcOneFlightTime+=Mathf.Min(.05f,Time.unscaledDeltaTime);
+        if(arcOneFlightTime>14f)MarkMeridianFlightDone(true);
+        else UpdateMeridianSkiff();
+        return true;
+    }
+    void UpdateMeridianSkiff(){
+        if(!meridianSkiff)return;
+        float t=Mathf.SmoothStep(0,1,Mathf.Clamp01(arcOneFlightTime/14));
+        Vector3 offset=Vector3.Lerp(new Vector3(48,123,-143),new Vector3(0,.52f,-46),t);
+        float cross=Mathf.Sin(t*Mathf.PI)*arcOneFlightSteer;
+        meridianSkiff.SetPositionAndRotation(IronDockFloor+offset+new Vector3(cross,Mathf.Sin(t*14)*.38f,0),
+            Quaternion.Euler(-4+6*t,-25*(1-t),-cross*.95f));
+    }
+    void MeridianFlightCamera(out Vector3 eye,out Vector3 look){
+        Vector3 p=meridianSkiff?meridianSkiff.position:VeridiaArrival;
+        eye=p+new Vector3(7,4.3f,-12.8f);
+        look=p+new Vector3(-2,-5.1f,14);
+    }
+    void DrawMeridianFlight(){
+        AelFill(0,aelH-111,aelW,111,new Color(.017f,.013f,.022f,.85f));
+        AelLabel(38,aelH-96,740,32,"DESCENT   /   THE CROWN OF BRASS",20,aelGold,true);
+        AelLabel(39,aelH-56,820,29,"Steer with your movement keys. Esc returns to Solvath.",16,aelBone);
+        AelHudGauge(aelW-277,aelH-56,234,10,Mathf.Clamp01(arcOneFlightTime/14),aelGold,false);
+    }
+
+    void OpenBrassDialogue(BrassDialogue topic){
+        brassTalk=topic;SetStoryScreen(Screen.BrassTalk);
+    }
+    void CloseBrassDialogue(){
+        brassTalk=BrassDialogue.None;SetStoryScreen(Screen.Play);
+    }
+    bool TryVeridiaContext(Vector3 p,bool pressed){
+        if(!arcOne.veridiaUnlocked||!InVeridiaApproach(p))return false;
+        if(NearMeridian(p,BrassKaelen)){
+            nearbyText=InteractHint("Speak with Inspector Kaelen");if(pressed)OpenBrassDialogue(BrassDialogue.Kaelen);return true;
+        }
+        if(NearMeridian(p,BrassForeman)){
+            nearbyText=InteractHint("Approach the Foundry foreman's gate");if(pressed)OpenBrassDialogue(BrassDialogue.Foreman);return true;
+        }
+        if(NearMeridian(p,BrassTrench)){
+            nearbyText=InteractHint("Enter the Ash-Trenches through the scrappers' post");if(pressed)OpenBrassDialogue(BrassDialogue.TrenchGate);return true;
+        }
+        if(NearMeridian(p,BrassLedger,2.65f)){
+            nearbyText=InteractHint("Examine the Soul-Stoking manifest");if(pressed)OpenBrassDialogue(BrassDialogue.Ledger);return true;
+        }
+        if(NearMeridian(p,BrassMarrow)){
+            nearbyText=InteractHint("Speak with Marrow");if(pressed)OpenBrassDialogue(BrassDialogue.Marrow);return true;
+        }
+        if(NearMeridian(p,VeridiaArrival+Vector3.back*1.9f,2.7f)){
+            nearbyText=InteractHint(arcOne.brassRoute>=4?"Take the service cutter back to Solvath":"Inspect the impounded skiff");
+            if(pressed){
+                if(arcOne.brassRoute>=4)EnterMeridian(SurfaceMeridian(Dock),180);
+                else StoryNote("A Conclave seal binds the skiff to the pier. Find a way through the inspection gate or into the trenches.");
+            }
+            return true;
+        }
+        return false;
+    }
+    void DrawBrassDialogue(){
+        AelDialog(770,451,out float x,out float y);
+        string name="The Crown of Brass",line="",option="";
+        BrassDialogue topic=brassTalk;
+        switch(topic){
+            case BrassDialogue.Kaelen:
+                name="Inspector Kaelen, the Iron Auditor";
+                line="By charter of the Iron Conclave, your skiff is impounded. I can issue a work writ for the Foundry. What you do with it is an accounting question.";
+                option=arcOne.brassRoute<2?"Take the inspection writ":"Keep my current route";break;
+            case BrassDialogue.TrenchGate:
+                name="Old Ore Chute";line="The union has kept this old tram route open. Yellow marks lead under the inspection gallery and into Marrow’s yard.";
+                option=arcOne.brassRoute<4?"Go in through the Ash-Trenches":"Follow the scrappers’ marks";break;
+            case BrassDialogue.Ledger:
+                name="Soul-Stoking manifest";line="The inbound column lists amber vessels and slag. The outbound column lists miners who haven't come home. Their names have been crossed out, not paid.";
+                option="Copy the Soul-Stoking record";break;
+            case BrassDialogue.Marrow:
+                name="Marrow, union steward";
+                line=(arcOne.brassEvidence&1)!=0?"You saw the names. Help us get the next crew out, and we'll open the service cutter. Or carry your proof to the Directorate and see what it buys.":
+                    "They pull heat from the miners, not just the coal. Find the manifest by the pump yard, then come find me again.";
+                option=(arcOne.brassEvidence&1)!=0&&arcOne.brassRoute<4?"Agree to help the scrappers":"Leave for now";break;
+        }
+        if(topic==BrassDialogue.Foreman){
+            name="Foundry inspection foreman";line="The Ring is under tighter guard. A writ gets you to the inspection gallery; a record of shortages goes straight to the Directorate.";
+            option=(arcOne.brassEvidence&1)!=0&&arcOne.brassRoute<4?"Give the manifest to the Directorate":
+                arcOne.brassRoute==2?"Show the inspection writ":"Return to the fork";
+        }
+        AelLabel(x+31,y+26,700,34,"VERIDIA   /   ASH-TRENCHES",16,aelGold,true);
+        AelLabel(x+30,y+64,704,62,name,34,aelBone,true);
+        AelLabel(x+31,y+142,705,105,line,22,aelBone,false);
+        if(AelAction(x+31,y+284,693,57,option,true)){
+            if(topic==BrassDialogue.Kaelen&&arcOne.brassRoute<2)arcOne.brassRoute=2;
+            if(topic==BrassDialogue.TrenchGate&&arcOne.brassRoute<4)arcOne.brassRoute=3;
+            if(topic==BrassDialogue.Ledger)arcOne.brassEvidence|=1;
+            if(topic==BrassDialogue.Marrow&&(arcOne.brassEvidence&1)!=0&&arcOne.brassRoute<4)arcOne.brassRoute=4;
+            if(topic==BrassDialogue.Foreman&&(arcOne.brassEvidence&1)!=0&&arcOne.brassRoute<4)arcOne.brassRoute=5;
+            CloseBrassDialogue();SaveWorld();
+        }
+        if(AelAction(x+31,y+360,694,44,"Leave",false))CloseBrassDialogue();
+    }
+ }
+}

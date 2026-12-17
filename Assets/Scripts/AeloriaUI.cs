@@ -44,6 +44,8 @@ namespace Aeloria {
                 case Screen.Designer:DrawDesigner();break;
                 case Screen.Inventory:DrawAeloriaInventory();break;
                 case Screen.Map:DrawAeloriaBigMap();break;
+                case Screen.ArcFlight:DrawMeridianFlight();break;
+                case Screen.BrassTalk:DrawBrassDialogue();break;
             }
         }finally{GUI.matrix=old;GUI.depth=depth;}
     }
@@ -339,7 +341,7 @@ namespace Aeloria {
     void AelHud(){
         if(Event.current.type!=EventType.Repaint)return;
         AelHudBoss();
-        DrawSolvathMiniMap();
+        DrawSolvathMiniMap();DrawMeridianBoss();
         AelHudVitals(22,aelH-111);
         if(stage>0)AelHudTethers();
         AelHudSchoolMagic();

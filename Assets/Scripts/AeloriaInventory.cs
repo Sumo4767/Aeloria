@@ -21,7 +21,7 @@ namespace Aeloria {
     }
     // Index is the permanent save ID. Never reorder entries; append new equipment.
     const int RoadBlade=0,TravelerKit=1,CopperSword=2,RookStaff=3,SablePlate=4,MereCoat=5,
-        LampBook=6,MereBook=7,WayfarerBook=8,StillBook=9,BriarBook=10,BellSword=11,ArchiveStaff=12,BriarMail=13;
+        LampBook=6,MereBook=7,WayfarerBook=8,StillBook=9,BriarBook=10,BellSword=11,ArchiveStaff=12,BriarMail=13,NightweftBook=14;
     const int GearFirstVaelen=5,GearReturnVaelen=6,GearStatMax=5;
     static readonly GearItem[] gearItems={
         new(GearSlot.Weapon,"Roadworn blade","Starting kit","The short blade you brought to Ashward."),
@@ -37,7 +37,8 @@ namespace Aeloria {
         new(GearSlot.Grimoire,"Briar Cantos","Watcher Stones chest","A thornbound folio of intertwined tethers.",5,mana:.07f),
         new(GearSlot.Weapon,"Bellmetal sword","Threefold Shrine chest","A pale, heavy blade with an old bell-metal fuller.",3,6),
         new(GearSlot.Weapon,"Ashen Archive staff","Ashen Archive chest","A forked ash staff with a bright, efficient focus.",4,-5,mana:.18f),
-        new(GearSlot.Armor,"Briar mail","Watcher Stones chest","Layered green iron with an overlapping shoulder guard.",3,armor:.14f)
+                new(GearSlot.Armor,"Briar mail","Watcher Stones chest","Layered green iron with an overlapping shoulder guard.",3,armor:.14f),
+        new(GearSlot.Grimoire,"Nightweft Grimoire","The Underkeep / Floor One","Ash-silk diagrams record where a spell can fold into its own shadow.",4,mana:.14f)
     };
     static readonly string[] gearStatNames={"Might","Guard","Focus"};
     static readonly string[] gearStatEffects={"+1.5 melee damage per rank","2.5% less incoming harm per rank","4% less mana used per rank"};
@@ -72,6 +73,8 @@ namespace Aeloria {
         if(!GearSlotMatches(gear.book,GearSlot.Grimoire))gear.book=-1;
         // Clean upgrades for chronicles that had already finished the original duel.
         if(stage>=2)GrantGearReceipt(GearFirstVaelen);
+        if(echo.stage==AeloriaEcho.Stage.AwaitingChoice||echo.IsResolved)GrantGearReceipt(GearReturnVaelen);
+        if(arcOne.nightweft)gear.owned|=1<<NightweftBook;
         gearPreviewAngle=1;gearNotice="";RefreshGearPixelArt();
     }
     bool GrantGearReceipt(int receipt){
