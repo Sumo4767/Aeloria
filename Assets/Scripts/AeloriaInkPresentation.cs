@@ -7,7 +7,6 @@ namespace Aeloria {
     Material aelInkMaterial;
     Camera aelInkOutput;
     int aelInkProcessed=-1;
-    const int InkLines=360;
     void InitInkPresentation(){
         var shader=Resources.Load<Shader>("AeloriaInkGrade");
         if(!shader||!shader.isSupported||SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)return;
@@ -22,6 +21,18 @@ namespace Aeloria {
         aelInkOutput.cullingMask=0;aelInkOutput.clearFlags=CameraClearFlags.SolidColor;
         aelInkOutput.backgroundColor=Color.black;
         aelInkOutput.allowHDR=false;aelInkOutput.allowMSAA=false;aelInkOutput.useOcclusionCulling=false;
+        ApplyInkGraphicsPreset(ActiveGraphicsPreset);
+    }
+    void ApplyInkGraphicsPreset(GraphicsPreset preset){
+        if(!aelInkMaterial||!storyCamera)return;
+        var data=storyCamera.GetUniversalAdditionalCameraData();
+        // Aeloria's art doesn't sample the opaque copy; leave High's pipeline defaults intact.
+        data.requiresColorOption=preset==GraphicsPreset.Low||preset==GraphicsPreset.Medium?
+            CameraOverrideOption.Off:CameraOverrideOption.UsePipelineSettings;
+        aelInkMaterial.SetKeyword(new UnityEngine.Rendering.LocalKeyword(aelInkMaterial.shader,"AELORIA_INK_LOW"),preset==GraphicsPreset.Low);
+        aelInkMaterial.SetKeyword(new UnityEngine.Rendering.LocalKeyword(aelInkMaterial.shader,"AELORIA_INK_MEDIUM"),preset==GraphicsPreset.Medium);
+        aelInkMaterial.SetKeyword(new UnityEngine.Rendering.LocalKeyword(aelInkMaterial.shader,"AELORIA_INK_ULTRA"),preset==GraphicsPreset.Ultra);
+        aelInkProcessed=-1;
         ResizeInkPresentation();
     }
     void ResizeInkPresentation(){
@@ -29,12 +40,18 @@ namespace Aeloria {
         // Only replace our own target. A capture or spectator camera can supply a different one.
         if(storyCamera.targetTexture&&storyCamera.targetTexture!=aelInkSource)return;
         int sw=Mathf.Max(1,UnityEngine.Screen.width),sh=Mathf.Max(1,UnityEngine.Screen.height);
-        int h=Mathf.Min(InkLines,sh),w=Mathf.Clamp(Mathf.RoundToInt((float)sw/sh*h),64,2048);
+        int h=Mathf.Min(AeloriaInkLines(ActiveGraphicsPreset),sh),w=Mathf.Clamp(Mathf.RoundToInt((float)sw/sh*h),64,2048);
         if(aelInkSource&&aelInkSource.width==w&&aelInkSource.height==h)return;
-        FreeInkTarget(ref aelInkSource);FreeInkTarget(ref aelInkDisplay);
-        aelInkSource=NewInkTarget(w,h,24,"Aeloria scene / art grid");
-        aelInkDisplay=NewInkTarget(w,h,0,"Aeloria master / ink grade");
+        var nextSource=NewInkTarget(w,h,24,"Aeloria scene / art grid");
+        var nextDisplay=NewInkTarget(w,h,0,"Aeloria master / ink grade");
+        if(!nextSource.IsCreated()||!nextDisplay.IsCreated()){
+            FreeInkTarget(ref nextSource);FreeInkTarget(ref nextDisplay);
+            return;
+        }
+        var oldSource=aelInkSource;var oldDisplay=aelInkDisplay;
+        aelInkSource=nextSource;aelInkDisplay=nextDisplay;
         storyCamera.targetTexture=aelInkSource;
+        FreeInkTarget(ref oldSource);FreeInkTarget(ref oldDisplay);
         storyCamera.aspect=(float)sw/sh;
         aelInkProcessed=-1;
     }

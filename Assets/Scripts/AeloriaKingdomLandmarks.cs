@@ -95,7 +95,7 @@ namespace Aeloria {
             SolAddSprite(at+Vector3.up*.71f,2.27f,1.06f,18);
         }
         SolLantern(b,at+q*new Vector3(1.87f,0,1.04f),true);
-        if(n==0||n==3)SolLight("Warm low window at the Solvath climb",at+Vector3.up*1.9f,new Color(.96f,.56f,.29f),2.05f,6.7f);
+        if(n==0||n==3)SolLight("Warm low window at the Solvath climb",at+Vector3.up*1.9f,new Color(.96f,.56f,.29f),2.05f,6.7f,decorative:true);
     }
     void KingdomStreetMarker(SolvathMesh b,Vector2 p,string text,float yaw){
         var turn=Quaternion.Euler(0,yaw,0);
@@ -191,7 +191,7 @@ namespace Aeloria {
                 b.Box(j%2==0?60:61,M(side*(6.21f+j*3.27f),7.47f,fz+.1f),new Vector3(1.11f,1.27f,2.86f),Quaternion.identity);
             var lamp=CivicAt(side*3.79f,z+fz-2.39f,SolvathKingdomFloor(side*3.79f,z+fz-2.39f));
             SolLantern(b,lamp,true);
-            SolLight("Crown gate / lamplight under the vault",lamp+Vector3.up*2.8f,new Color(1,.56f,.32f),2.7f,8.1f);
+            SolLight("Crown gate / lamplight under the vault",lamp+Vector3.up*2.8f,new Color(1,.56f,.32f),2.7f,8.1f,decorative:true);
         }
         float rear=233.1f;
         SolidKingdom("Crown court / closed rear building",CivicAt(0,rear,crown+4.6f),new Vector3(19.4f,9.18f,2.37f),Quaternion.identity);

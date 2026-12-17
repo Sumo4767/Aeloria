@@ -8,6 +8,7 @@ Shader "Aeloria/InkAndEmber"
  CGPROGRAM
  #pragma vertex vert_img
  #pragma fragment frag
+ #pragma multi_compile_local_fragment _ AELORIA_INK_LOW AELORIA_INK_MEDIUM AELORIA_INK_ULTRA
  #include "UnityCG.cginc"
  sampler2D _MainTex;
  float4 _MainTex_TexelSize;
@@ -51,10 +52,22 @@ Shader "Aeloria/InkAndEmber"
     float preserve=saturate(.43+max(heat,moss)*.18);
     float3 result=lerp(ramp,original,preserve);
     // Seal broken silhouettes with ink, leaving highlights on the lit side of the cuts.
+    #if !defined(AELORIA_INK_LOW)
     float n1=luma(artColor(tex2D(_MainTex,uv+float2(px.x,0)).rgb));
+    #if defined(AELORIA_INK_MEDIUM)
+    float edge=smoothstep(.08,.32,n1-y);
+    #else
     float n2=luma(artColor(tex2D(_MainTex,uv-float2(0,px.y)).rgb));
     float edge=smoothstep(.08,.32,max(n1,n2)-y);
+    #endif
+    #if defined(AELORIA_INK_ULTRA)
+    float n3=luma(artColor(tex2D(_MainTex,uv-float2(px.x,0)).rgb));
+    float n4=luma(artColor(tex2D(_MainTex,uv+float2(0,px.y)).rgb));
+    // Shallow strokes on the other sides retain the asymmetry of the hand-inked highlight.
+    edge=max(edge,.57*smoothstep(.10,.39,max(n3,n4)-y));
+    #endif
     result*=1-edge*.30;
+    #endif
     float2 offset=(i.uv-.5)*float2(.97,.9);
     result*=1-.29*smoothstep(.22,.60,length(offset));
     return float4(outColor(saturate(result)),1);

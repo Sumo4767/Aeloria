@@ -165,7 +165,7 @@ namespace Aeloria {
         CivicBlock(b,60,-24,.29f,-4f,.81f,.58f,.80f);
         CivicBlock(b,63,-24,.66f,-4f,1.21f,.18f,.61f);
         CivicBlock(b,74,-23.6f,.80f,-4f,.27f,.085f,.11f);
-        SolLight("Embermarket coals",CivicAt(-25,-5,.83f),new Color(1,.57f,.28f),2.0f,7.8f);
+        SolLight("Embermarket coals",CivicAt(-25,-5,.83f),new Color(1,.57f,.28f),2.0f,7.8f,decorative:true);
     }
     void CivicFountain(SolvathMesh b){
         var p=CivicAt(0,11.8f);

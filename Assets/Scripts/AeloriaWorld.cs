@@ -129,7 +129,7 @@ namespace Aeloria
             DisposeSolvathFrontier();
             if (solvathRoot) { solvathRoot.SetActive(false); Destroy(solvathRoot); solvathRoot = null; }
             foreach (var r in solvathResources) if (r) Destroy(r);
-            solvathResources.Clear(); solvathSwarms.Clear(); solvathSwarmBases.Clear();
+            solvathResources.Clear(); solvathSwarms.Clear(); solvathSwarmBases.Clear(); aelAmbientGraphicsLights.Clear();
             solvathPaint?.Clear();
             solSprites.Clear(); solCampSprite=null; solAtlasUv=null;
         }
@@ -140,9 +140,11 @@ namespace Aeloria
             TickSolSpriteArt(seconds);
             for (int i = 0; i < solvathSwarms.Count; i++)
             {
+                var swarm=solvathSwarms[i];
+                if(!swarm||!swarm.gameObject.activeSelf)continue;
                 float a = seconds * (.28f + .04f * (i % 5)) + i * 1.71f;
-                solvathSwarms[i].position = solvathSwarmBases[i] + new Vector3(Mathf.Sin(a) * .74f, Mathf.Cos(a * 1.33f) * .48f, Mathf.Cos(a) * .64f);
-                solvathSwarms[i].rotation = Quaternion.Euler(0, seconds * 4f + i * 31f, 0);
+                swarm.position = solvathSwarmBases[i] + new Vector3(Mathf.Sin(a) * .74f, Mathf.Cos(a * 1.33f) * .48f, Mathf.Cos(a) * .64f);
+                swarm.rotation = Quaternion.Euler(0, seconds * 4f + i * 31f, 0);
             }
         }
 
@@ -297,7 +299,7 @@ namespace Aeloria
             SolRing(hamlet, stove, 1.16f, 11, 32, 33);
             hamlet.Disc(24, stove + Vector3.up * .021f, 1.02f, 1.02f);
             SolAddSprite(stove + Vector3.up*.025f,2.35f,2.6f,10);
-            SolLight("Ashward brazier warm bounce", stove + Vector3.up * .8f, new Color(1f, .52f, .24f), 2.3f, 8f);
+            SolLight("Ashward brazier warm bounce", stove + Vector3.up * .8f, new Color(1f, .52f, .24f), 2.3f, 8f, decorative:true);
             SolRender("Ashward • patched bark huts and market stoops", hamlet);
         }
         void SolCabin(SolvathMesh b, Vector3 p, float yaw, bool shelter)
@@ -345,12 +347,13 @@ namespace Aeloria
             SolAddSprite(p,.94f,2.55f,5);
             b.Disc(amber?4:19,p+Vector3.up*.043f,.82f,.7f,9);
         }
-        void SolLight(string label, Vector3 where, Color hue, float power, float reach)
+        void SolLight(string label, Vector3 where, Color hue, float power, float reach, bool decorative=false)
         {
             var item = SolObject(label);
             item.transform.position = where;
             var light = item.AddComponent<Light>();
             light.type = LightType.Point; light.color = hue; light.intensity = power; light.range = reach; light.shadows = LightShadows.None;
+            if(decorative)TrackAeloriaAmbientFill(light);
         }
         static void SolRing(SolvathMesh b, Vector3 p, float r, int pieces, int dark, int light)
         {
@@ -809,6 +812,7 @@ namespace Aeloria
                 }
                 var o = SolRender("Motes / " + (j+1),swarm);
                 o.position=SolTravelOldPoint(positions[j]);
+                o.gameObject.SetActive(ShowsAeloriaAmbientFx(ActiveGraphicsPreset,j));
                 solvathSwarms.Add(o);
                 solvathSwarmBases.Add(o.position);
             }
