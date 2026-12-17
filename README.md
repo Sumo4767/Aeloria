@@ -33,6 +33,6 @@ Download the Windows x64 ZIP from Releases and extract the entire archive. Open 
 
 - Directional pixel animation over 3D scenery, with a skippable opening.
 - Vaelen's adaptive return, choices for resolving his encounter, and the optional Threadwidow fight.
-- Three independent local chronicle slots and an original procedural score and sound effects.
+- Three independent local chronicle slots and an original soundtrack arranged for piano, chapel organ, and strings, plus original sound effects.
 
 Early prototype: keyboard and mouse are the supported controls. Areas beyond Ashward Basin are not playable in this build.

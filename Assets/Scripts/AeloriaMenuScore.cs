@@ -116,70 +116,57 @@ namespace Aeloria
             {74,0,67,0,0},{0,0,0,69,0},{76,0,73,69,0},{74,0,0,0,0}
         };
 
-        enum AelInstrument { Cello,Strings,Piano,Harp,Flute,Celesta,Drum }
+        enum AelInstrument { ChapelOrgan,Cello,Violins,Piano }
 
         static float[] AelWriteOrchestra(int mode,double bar,int measures,int[,] harmony,int[,] melody)
         {
-            int frameCount=(int)Math.Round(measures*bar*AelSoundRate);
-            var pcm=new float[frameCount*2];
+            int frames=(int)Math.Round(measures*bar*AelSoundRate);
+            var pcm=new float[frames*2];
             bool sparse=mode==4;
+            AelHoldOrgan(pcm,mode,bar,measures,harmony);
+
+            var noteTimes=new System.Collections.Generic.List<double>();
+            var notes=new System.Collections.Generic.List<int>();
+            var bars=new System.Collections.Generic.List<int>();
+            var beats=new System.Collections.Generic.List<int>();
             for(int b=0;b<measures;b++)
             {
                 double at=b*bar;
                 bool middle=b>=8&&b<16, reprise=b>=16, coda=b>=measures-2;
-                float shape=coda?.67f:middle?1.04f:reprise?.92f:.86f;
-                if(mode==0&&b<8)shape=.92f;
+                double shape=coda?.72:middle?1.04:reprise?.93:.88;
                 int bass=harmony[b,0];
-                AelOrch(pcm,at-.28,bar+1.04,bass,.073*shape*(sparse?.73:1),-.16,AelInstrument.Cello);
-                for(int n=1;n<5;n++)
+                int inner=harmony[b,2];
+
+                // Under the pipe organ, the ensemble trades long phrase arcs.
+                // Avoid doubling the pulses: the past drum, chimes and running harp voices are gone.
+                if(mode==2||b%2==0||middle&&mode==1)
                 {
-                    double level=(n<3?.038:.026)*shape*(sparse?.72:1);
-                    double ahead=mode==2?.09+n*.074:-.40+n*.115;
-                    AelOrch(pcm,at+ahead,bar+.86-n*.071,harmony[b,n],level,-.46+n*.21,AelInstrument.Strings);
+                    int cello=bass+(mode==2||bass<39?12:0);
+                    AelOrch(pcm,at-.21,bar+1.12,cello,(mode==2?.069:sparse?.035:.048)*shape,-.29,AelInstrument.Cello);
+                    if(!coda&&middle&&mode!=4&&b%4==1)
+                        AelOrch(pcm,at+bar*.59,bar*.68,harmony[b,1]+12,.027*shape,-.34,AelInstrument.Cello);
                 }
-                if(!sparse && !(mode==0&&b<4) && !coda)
+                if(!sparse && (middle||b%2==0))
                 {
-                    if(mode==2)
+                    int held=harmony[b,4]+(mode==3||mode==1?12:0);
+                    AelOrch(pcm,at+.63,bar+.42,held,(middle?.041:.026)*shape,.39,AelInstrument.Violins);
+                }
+
+                if(!sparse && !coda && (!(mode==0&&b<4)) && (mode!=0||b%2==0))
+                {
+                    // Felt piano harmony falls once per phrase instead of alternating beats.
+                    double chordTime=at+(mode==3?.12:mode==1?.29:mode==2?.42:.50);
+                    double chordStrength=(mode==1?.048:mode==3?.043:.041)*shape;
+                    for(int i=0;i<3;i++)
                     {
-                        // Six-eighth journey rhythm; accented one and four without a modern drum grid.
-                        for(int k=0;k<6;k++)
-                        {
-                            int chordTone=k switch{0=>1,1=>2,2=>4,3=>1,4=>3,_=>2};
-                            int key=harmony[b,chordTone]+(k%3==0?0:12);
-                            AelOrch(pcm,at+k*bar/6.0+.018,.91,key,(k%3==0?.043:.061)*shape,k%2==0?-.42:-.16,AelInstrument.Harp);
-                        }
-                        if((b%2==0&&b>=4)||middle)
-                        {
-                            AelOrch(pcm,at+.017,.78,bass-8,.057*shape,-.10,AelInstrument.Drum);
-                            AelOrch(pcm,at+bar*.59,.57,bass-5,.034*shape,.21,AelInstrument.Drum);
-                        }
-                    }
-                    else if(mode==3)
-                    {
-                        // Sparse bass and two small answering chords give this piece a waltz pulse.
-                        AelOrch(pcm,at+.042,1.6,bass+12,.065*shape,-.32,AelInstrument.Piano);
-                        for(int k=1;k<3;k++)
-                        {
-                            AelOrch(pcm,at+k*bar/3+.026,1.34,harmony[b,1+k],.056*shape,-.36,AelInstrument.Piano);
-                            AelOrch(pcm,at+k*bar/3+.052,1.31,harmony[b,2+k],.034*shape,-.19,AelInstrument.Piano);
-                        }
-                    }
-                    else
-                    {
-                        int count=(mode==1&&middle)?7:5;
-                        for(int k=0;k<count;k++)
-                        {
-                            if((b+k)%8==3)continue;
-                            int tone=1+((k+(b&1))%4);
-                            int key=harmony[b,tone]+(k%4==0?0:12);
-                            double start=at+.23+k*bar/(count+.7)+(k%2==0?0:.054);
-                            AelOrch(pcm,start,1.48,key,(k==0?.067:.039)*shape,-.47+k*.055,AelInstrument.Harp);
-                        }
+                        int tone=harmony[b,i+1]+(i==2&&mode==2?12:0);
+                        AelOrch(pcm,chordTime+i*.031,bar*(.82+i*.031)+.68,tone,chordStrength*(1-i*.15),
+                            -.32+i*.168,AelInstrument.Piano);
                     }
                 }
-                else if(sparse&&middle&&b%2==0)
+                else if(sparse&&b%4==1)
                 {
-                    AelOrch(pcm,at+2.07,2.2,harmony[b,3],.031,.35,AelInstrument.Harp);
+                    AelOrch(pcm,at+.53,bar+1.13,inner,.039,-.30,AelInstrument.Piano);
                 }
 
                 for(int beat=0;beat<5;beat++)
@@ -190,43 +177,109 @@ namespace Aeloria
                         mode==2?beat switch{0=>.073,1=>.53,2=>1.06,3=>1.61,_=>2.31}:
                         mode==3?beat switch{0=>.17,1=>.65,2=>1.35,3=>2.12,_=>2.88}:
                         beat switch{0=>.15,1=>.69,2=>1.49,3=>2.04,_=>2.70};
-                    var lead=mode==0?(b<8?AelInstrument.Celesta:middle?AelInstrument.Flute:AelInstrument.Piano):
-                        mode==1?(middle||b%4>1?AelInstrument.Flute:AelInstrument.Piano):
-                        mode==2?(middle?AelInstrument.Flute:AelInstrument.Strings):
-                        mode==3?(middle&&b%3!=2?AelInstrument.Flute:AelInstrument.Celesta):AelInstrument.Celesta;
-                    double duration=lead==AelInstrument.Flute?(beat==0?.97:.67):
-                        lead==AelInstrument.Strings?(beat==0?1.08:.76):2.12;
-                    double lift=(coda&&beat==0)?1.22:1;
-                    AelOrch(pcm,at+offset,duration,key,(beat==0?.137:beat==4?.069:.103)*shape*lift*(sparse?.66:1),.14+beat*.035,lead);
-                    if((mode==0&&b<8)||lead==AelInstrument.Celesta)
-                        AelOrch(pcm,at+offset+.231,2.04,key,.014*shape,-.48,AelInstrument.Celesta);
-                    if(!sparse&&reprise&&!coda&&beat==0&&b%3!=2)
-                        AelOrch(pcm,at+offset+.09,1.31,key-12,.034*shape,-.34,mode==2?AelInstrument.Cello:AelInstrument.Piano);
+                    noteTimes.Add(at+offset);notes.Add(key);bars.Add(b);beats.Add(beat);
                 }
 
-                if(!coda&&(middle||reprise)&&!sparse&&b%3==1)
-                {
-                    int alt=harmony[b,3]+12;
-                    AelOrch(pcm,at+bar*.57,.91,alt,.050*shape,.47,AelInstrument.Flute);
-                    if(mode!=3)AelOrch(pcm,at+bar*.81,.82,harmony[b,2]+12,.034*shape,.41,AelInstrument.Flute);
-                }
                 if(b==measures-1)
                 {
-                    int final=bass+24;
-                    AelOrch(pcm,at+.30,bar+1,final,.079,-.16,mode==3?AelInstrument.Celesta:AelInstrument.Piano);
-                    AelOrch(pcm,at+bar*.54,bar*.60,final+7,.042,.29,AelInstrument.Harp);
+                    AelOrch(pcm,at+.36,bar+1.66,bass+24,sparse?.060:.089,-.16,AelInstrument.Piano);
+                    AelOrch(pcm,at+bar*.42,bar*.78,bass+19,sparse?.027:.045,.21,AelInstrument.Cello);
                 }
             }
-            // Spatial/arrangement headroom is deliberate. The bus can fade under one-shots without clipping.
+
+            for(int i=0;i<notes.Count;i++)
+            {
+                int b=bars[i],beat=beats[i],key=notes[i];
+                double at=noteTimes[i];
+                double span=(i+1<notes.Count?noteTimes[i+1]:measures*bar+noteTimes[0])-at;
+                bool middle=b>=8&&b<16, reprise=b>=16, coda=b>=measures-2;
+                double phrase=(coda?.73:middle?1.08:reprise?1:.94)*(beat==0?1:beat==4?.66:.82);
+                double pianoLevel=mode==0?.152:mode==1?.167:mode==2?.121:mode==3?.149:.101;
+                double stringLevel=mode==2?.081:mode==3?.058:mode==1?.047:middle?.072:.038;
+                bool stringLead=!sparse&&(mode==2||middle||reprise&&b%3!=2);
+                AelOrch(pcm,at,Math.Max(2.34,Math.Min(5.2,span+1.08)),key,
+                    pianoLevel*phrase,-.12+(key-70)*.0105,AelInstrument.Piano);
+                if(stringLead || !sparse&&beat==0&&b%2==0)
+                {
+                    double bow=stringLead?Math.Max(.78,Math.Min(3.86,span+.29)):Math.Max(1.75,Math.Min(3.40,span+.63));
+                    int violinMode=mode==2&&key>80?key-12:key;
+                    AelOrch(pcm,at+.034,bow,violinMode,stringLevel*phrase,.31,AelInstrument.Violins);
+                }
+                if(!sparse&&reprise&&!coda&&beat==0&&b%3==0)
+                    AelOrch(pcm,at+.12,Math.Max(1.97,span+.68),key-12,.043*phrase,-.33,AelInstrument.Cello);
+            }
+
+            AelChapelRoom(pcm,mode);
             double squares=0,peak=0;
             foreach(float sample in pcm){squares+=sample*sample;peak=Math.Max(peak,Math.Abs(sample));}
             double rms=Math.Sqrt(squares/pcm.Length);
-            float gain=(float)Math.Min(1.31,Math.Min(.46/Math.Max(.001,peak),(sparse?.046:.064)/Math.Max(.001,rms)));
+            float gain=(float)Math.Min(1.23,Math.Min(.46/Math.Max(.001,peak),(sparse?.047:.067)/Math.Max(.001,rms)));
             if(gain<.998f||gain>1.002f)for(int i=0;i<pcm.Length;i++)pcm[i]*=gain;
             return pcm;
         }
 
-        // Small band-limited oscillators instead of samples; all calls are local/original and valid on the audio worker.
+        static void AelHoldOrgan(float[] pcm,int mode,double bar,int measures,int[,] harmony)
+        {
+            for(int tone=33;tone<=76;tone++)
+            {
+                var weights=new float[measures];
+                int active=0;
+                for(int b=0;b<measures;b++)
+                {
+                    for(int n=0;n<5;n++)if(harmony[b,n]==tone){
+                        float weight=n==0?.083f:n<=2?.054f:n==3?.047f:.037f;
+                        weights[b]=Math.Max(weights[b],weight);
+                    }
+                    if(weights[b]>0)active++;
+                }
+                if(active==0)continue;
+                double gain=mode==4?.82:mode==3?.96:mode==1?.86:mode==2?1.04:1;
+                if(active==measures)
+                {
+                    AelOrch(pcm,-.24,bar*measures+.55,tone,weights[0]*gain,(tone-55)*.008,AelInstrument.ChapelOrgan);
+                    continue;
+                }
+                for(int b=0;b<measures;b++)
+                {
+                    if(weights[b]==0||weights[(b+measures-1)%measures]>0)continue;
+                    int run=1;
+                    float amount=weights[b];
+                    while(run<measures&&weights[(b+run)%measures]>0){amount+=weights[(b+run)%measures];run++;}
+                    // The common pitch is never re-attacked across adjacent bars, even over the loop seam.
+                    double stagger=(tone%6)*.025;
+                    AelOrch(pcm,b*bar-.36+stagger,run*bar+1.02-stagger,tone,amount/run*gain,(tone-55)*.009,AelInstrument.ChapelOrgan);
+                }
+            }
+        }
+
+        static void AelChapelRoom(float[] pcm,int mode)
+        {
+            // Damped four-line room: a soft stereo tail, not a series of audible delay taps.
+            var d0=new float[1831];var d1=new float[2221];var d2=new float[2683];var d3=new float[3163];
+            int p0=0,p1=0,p2=0,p3=0;
+            float f0=0,f1=0,f2=0,f3=0;
+            float wet=mode==3?.36f:mode==4?.32f:.30f;
+            int total=pcm.Length/2;
+            int warm=Math.Min(total-1,AelSoundRate*5);
+            for(int frame=-warm;frame<total;frame++)
+            {
+                int j=(frame<0?frame+total:frame)*2;
+                float l=pcm[j],r=pcm[j+1];
+                f0+=(d0[p0]-f0)*.19f;f1+=(d1[p1]-f1)*.17f;
+                f2+=(d2[p2]-f2)*.13f;f3+=(d3[p3]-f3)*.11f;
+                d0[p0]=(.39f*l+.071f*r)+.356f*(f0+f1+f2+f3);
+                d1[p1]=(.071f*l+.38f*r)+.356f*(f0-f1+f2-f3);
+                d2[p2]=(.22f*l-.13f*r)+.356f*(f0+f1-f2-f3);
+                d3[p3]=(-.12f*l+.21f*r)+.356f*(f0-f1-f2+f3);
+                if(++p0==d0.Length)p0=0;if(++p1==d1.Length)p1=0;
+                if(++p2==d2.Length)p2=0;if(++p3==d3.Length)p3=0;
+                if(frame<0)continue;
+                pcm[j]=l*.94f+wet*(.63f*f0+.39f*f2-.29f*f3);
+                pcm[j+1]=r*.94f+wet*(.63f*f1+.39f*f3-.23f*f2);
+            }
+        }
+
+        // Sampled sine components from an original synthesis. Long envelopes and damped harmonics keep it legato.
         const int AelTableBits=13;
         static readonly float[] AelWave=AelMakeWave();
         static float[] AelMakeWave()
@@ -244,58 +297,42 @@ namespace Aeloria
             int j=((int)Math.Round(at*AelSoundRate)%frames+frames)%frames*2;
             float left=(float)(volume*Math.Sqrt((1-pan)*.5)),right=(float)(volume*Math.Sqrt((1+pan)*.5));
             double hz=440*Math.Pow(2,(midi-69)/12.0);
-            bool held=instrument==AelInstrument.Cello||instrument==AelInstrument.Strings||instrument==AelInstrument.Flute;
-            float attack=(float)(instrument switch{AelInstrument.Cello=>.61,AelInstrument.Strings=>duration>2?.53:.19,
-                AelInstrument.Flute=>.091,AelInstrument.Harp=>.008,AelInstrument.Drum=>.010,_=>.014});
-            float tail=(float)(instrument switch{AelInstrument.Cello=>.97,AelInstrument.Strings=>.61,
-                AelInstrument.Flute=>.18,AelInstrument.Drum=>.14,_=>.20});
-            if(duration<tail*1.5)tail=(float)duration*.36f;
+            bool organ=instrument==AelInstrument.ChapelOrgan,piano=instrument==AelInstrument.Piano,cello=instrument==AelInstrument.Cello;
+            float attack=organ?.72f:piano?.030f:cello?.57f:.32f;
+            float tail=organ?.91f:piano?.69f:cello?.88f:.51f;
+            attack=Math.Min(attack,(float)duration*.34f);
+            tail=Math.Min(tail,(float)duration*.46f);
             float aStep=1/(AelSoundRate*attack),rStep=1/(AelSoundRate*tail);
-            uint p=0,p2=27000000,p3=(uint)(17*midi)*701223,p4=367000000,vib=0;
-            bool fine=instrument==AelInstrument.Flute;
-            uint d=AelDelta(hz),d2=AelDelta(hz*(instrument==AelInstrument.Celesta?2.012:instrument==AelInstrument.Drum?1.79:2)),
-                d3=AelDelta(hz*(instrument==AelInstrument.Strings?1.0033:instrument==AelInstrument.Cello?.501:instrument==AelInstrument.Celesta?3.987:instrument==AelInstrument.Drum?2.337:3)),
-                d4=AelDelta(hz*(instrument==AelInstrument.Celesta?6.81:instrument==AelInstrument.Harp?5.011:4)),
-                vibStep=AelDelta(fine?4.54:3.34);
-            float decay=1,bright=1,lowNoise=0;
-            float fall=(float)Math.Exp(-(instrument switch{AelInstrument.Harp=>2.58,AelInstrument.Celesta=>1.47,AelInstrument.Piano=>1.99,AelInstrument.Drum=>6.8,_=>.072})/AelSoundRate);
-            float darken=(float)Math.Exp(-(instrument==AelInstrument.Drum?11.9:instrument==AelInstrument.Piano?3.32:1.42)/AelSoundRate);
-            uint noise=unchecked((uint)(841479 + midi*179 +(int)(at*873.1)));
+            uint p=0,p2=27000000,p3=(uint)(17*midi)*701223,p4=367000000,p5=230000000,vib=0,swell=(uint)((midi*7022099)%89557643);
+            uint d=AelDelta(hz),d2=AelDelta(hz*(piano?2.0035:2)),
+                d3=AelDelta(hz*(organ?3:cello?.9988:piano?3.0167:1.00195)),
+                d4=AelDelta(hz*(piano?4.028:4)),d5=AelDelta(hz*(organ?.5004:piano?5.048:3)),
+                vibStep=AelDelta(cello?3.21:4.41),swellStep=AelDelta(organ?.14:.31);
+            float body=1,treble=1,upper=1;
+            float fall=(float)Math.Exp(-(piano?.68+Math.Max(0,midi-66)*.019:.09)/AelSoundRate),
+                damp=(float)Math.Exp(-(piano?1.72:.23)/AelSoundRate),
+                felt=(float)Math.Exp(-(piano?5.35:.30)/AelSoundRate);
             for(int i=0;i<len;i++)
             {
-                float env=Math.Min(1,i*aStep)*Math.Min(1,(len-i)*rStep);env*=env*(3-2*env);
-                int detune=held?(int)((fine?d*.0038:d*.0019)*AelRead(vib)*Math.Min(1,i*.000104f)):0;
-                float wave=AelRead(p), hi=AelRead(p2), part=AelRead(p3), gloss=AelRead(p4);
+                float envelope=Math.Min(1,i*aStep)*Math.Min(1,(len-i)*rStep);
+                envelope*=envelope*(3-2*envelope);
+                int detune=piano||organ?0:(int)(d*(cello?.00185:.00255)*AelRead(vib)*Math.Min(1,i*.000029f));
+                float first=AelRead(p),second=AelRead(p2),third=AelRead(p3),fourth=AelRead(p4),fifth=AelRead(p5);
                 float f;
-                switch(instrument)
-                {
-                    case AelInstrument.Cello:
-                        f=wave*.71f+hi*.18f+part*.17f+gloss*.041f;break;
-                    case AelInstrument.Strings:
-                        f=(wave*.47f+part*.35f+hi*.129f+gloss*.041f)*(.95f+AelRead(vib>>1)*.05f);break;
-                    case AelInstrument.Piano:
-                        f=(wave*.72f+part*.14f*bright+hi*.25f*bright+gloss*.052f*bright)
-                            *decay + wave*.085f*bright;break;
-                    case AelInstrument.Harp:
-                        f=(wave*.73f+hi*.21f*bright+part*.14f*bright+gloss*.047f*bright)*decay;break;
-                    case AelInstrument.Flute:
-                        noise=unchecked(1664525*noise+1013904223);
-                        float air=((noise>>16)/32768f-1);
-                        lowNoise+=(air-lowNoise)*.073f;
-                        f=wave*.86f+hi*.086f+part*.044f+lowNoise*.085f;break;
-                    case AelInstrument.Celesta:
-                        f=(wave*.65f+hi*.22f*bright+part*.081f*bright+gloss*.035f*bright)*decay;break;
-                    default:
-                        noise=unchecked(1664525*noise+1013904223);
-                        lowNoise+=(((noise>>16)/32768f-1)-lowNoise)*.066f;
-                        f=(wave*.83f+hi*.17f*bright+part*.064f*bright+lowNoise*.13f)*decay;break;
-                }
-                pcm[j]+=f*left*env;
-                pcm[j+1]+=f*right*env;
-                j+=2;
-                if(j>=pcm.Length)j=0;
-                unchecked{p+=d+(uint)detune;p2+=d2+(uint)(detune*2);p3+=d3;p4+=d4;vib+=vibStep;}
-                decay*=fall;bright*=darken;
+                if(organ)
+                    f=(.76f*first+.139f*second+.072f*third+.024f*fourth+.087f*fifth)
+                        *(.91f+.07f*AelRead(swell));
+                else if(piano)
+                    f=(first*.79f+second*.157f*treble+third*.074f*treble+fourth*.023f*upper+fifth*.013f*upper)
+                        *body*(.89f+.081f*treble);
+                else
+                    f=(first*(cello?.56f:.49f)+third*(cello?.27f:.31f)+second*.12f+fifth*.065f+fourth*.038f)
+                        *(.93f+.07f*AelRead(swell));
+                pcm[j]+=f*left*envelope;
+                pcm[j+1]+=f*right*envelope;
+                j+=2;if(j>=pcm.Length)j=0;
+                unchecked{p+=d+(uint)detune;p2+=d2+(uint)(detune*2);p3+=d3+(uint)detune;p4+=d4;p5+=d5;vib+=vibStep;swell+=swellStep;}
+                if(piano){body*=fall;treble*=damp;upper*=felt;}
             }
         }
     }
