@@ -17,8 +17,35 @@ namespace Aeloria {
     void EnsureVeridia(){
         if(veridiaBuilt)return;
         BuildVeridiaIronDock(IronDockFloor);
+        BuildBrassCast();
         veridiaBuilt=true;
     }
+    readonly System.Collections.Generic.List<SpriteRenderer> brassCast=new();
+    void BuildBrassCast(){
+        void Person(string name,Vector3 at,int portrait,Color tint,float height){
+            var person=SolObject("Veridia / "+name).AddComponent<SpriteRenderer>();
+            person.transform.position=at-Vector3.up*.105f;person.transform.localScale=Vector3.one*height;
+            person.sprite=FrontierSprite(portrait,0,0);person.color=tint;
+            brassCast.Add(person);
+        }
+        Person("Inspector Kaelen",BrassKaelen+new Vector3(1.2f,0,.65f),14,new Color(1,.89f,.76f),1.15f);
+        Person("Foundry foreman",BrassForeman+new Vector3(-1.25f,0,1.16f),11,new Color(.96f,.85f,.72f),1.13f);
+        Person("Marrow",BrassMarrow+new Vector3(1.36f,0,.89f),13,new Color(.89f,.78f,.70f),1.10f);
+        Person("City scrapper",BrassSite(-27.9f,18.6f),4,new Color(.82f,.76f,.66f),1.02f);
+        Person("Impound guard",BrassSite(-2.8f,-37.6f),11,new Color(.88f,.87f,.77f),1.12f);
+        Person("Crewhand",BrassSite(-15.3f,10.7f),8,new Color(.82f,.84f,.75f),.98f);
+        Person("Trench mechanic",BrassSite(-32.2f,26.7f),9,new Color(.84f,.74f,.61f),1.02f);
+        Person("Pipe fitter",BrassSite(22.8f,18.1f),10,new Color(.92f,.78f,.64f),1.02f);
+    }
+    void FaceBrassCast(){
+        if(!veridiaBuilt||!storyCamera||(meridianArena!=3&&!arcOneFlight))return;
+        foreach(var person in brassCast){
+            if(!person)continue;
+            Vector3 toward=person.transform.position-storyCamera.transform.position;toward.y=0;
+            if(toward.sqrMagnitude>.04f)person.transform.rotation=Quaternion.LookRotation(toward);
+        }
+    }
+
     void FinishMeridianChapter(){
         if(!ArcOneFinished||arcOne.endingSeen)return;
         // Store Seen only on completion/skip so quitting during the sequence does not consume it.

@@ -260,7 +260,7 @@ namespace Aeloria {
     }
     void PickTether(int i){chosenMagic=i;if(stage>0)StoryNote(SelectedTether+" tether selected.");}
     void LateUpdate(){
-        ResizeInkPresentation();UpdateStoryCamera(false);UpdatePrologueWalker();TickAeloriaHorsePresentation();
+        ResizeInkPresentation();UpdateStoryCamera(false);UpdatePrologueWalker();TickAeloriaHorsePresentation();FaceBrassCast();
         TickAeloriaSound(Time.unscaledDeltaTime,screen==Screen.Title||(screen==Screen.Settings&&settingsReturn==Screen.Title),screen==Screen.Intro,screen==Screen.Play,
             !HorseMounted&&!aeloriaSwimming&&soundTravelSpeed>.15f&&dodge<=0&&body.isGrounded,
             soundTravelSpeed>=4.65f);
