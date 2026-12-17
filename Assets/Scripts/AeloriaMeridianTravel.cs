@@ -122,7 +122,7 @@ namespace Aeloria {
         if(HorseMounted&&!DismountAeloriaHorse()){StoryNote("Find level ground before leaving Bracken.");return;}
         EnsureVeridia();BuildMeridianSkiff();ClearSchoolEffects();ClearTetherArts();
         arcOneFlight=true;arcOneFlightTime=arcOneFlightSteer=0;meridianStrikePlayed=false;meridianPeacefulFlight=arcOne.veridiaUnlocked;
-        HideMeridianAmbushInk();
+        ResetMeridianCrashCues();
         meridianSkiff.gameObject.SetActive(true);
         SetStoryScreen(Screen.ArcFlight);UpdateMeridianSkiff();UpdateStoryCamera(true);
     }
@@ -152,23 +152,43 @@ namespace Aeloria {
     }
     void UpdateMeridianSkiff(){
         if(!meridianSkiff)return;
-        float t=Mathf.SmoothStep(0,1,Mathf.Clamp01(arcOneFlightTime/MeridianCrashFinish));
-        float drop=meridianPeacefulFlight?0:FlightResponse(arcOneFlightTime,MeridianCrashImpact,MeridianCrashFinish);
-        Vector3 offset=Vector3.Lerp(new Vector3(48,123,-143),new Vector3(6.35f,.12f,-43.1f),t);
-        float cross=Mathf.Sin(t*Mathf.PI)*arcOneFlightSteer+Mathf.Sin(drop*Mathf.PI)*7.6f;
-        float jolt=meridianPeacefulFlight?0:Mathf.Sin((arcOneFlightTime-MeridianCrashImpact)*33)*Mathf.Max(0,.45f-Mathf.Abs(arcOneFlightTime-MeridianCrashImpact))*.44f;
-        meridianSkiff.SetPositionAndRotation(IronDockFloor+offset+new Vector3(cross,Mathf.Sin(t*14)*.38f+jolt,0),
-            Quaternion.Euler(-4+6*t-23*drop,-25*(1-t)+26*drop,-cross*.95f-33*drop));
+        float age=arcOneFlightTime;
+        float t=FlightResponse(age,0,MeridianCrashFinish);
+        float drop=meridianPeacefulFlight?0:FlightResponse(age,MeridianCrashImpact,MeridianTouchdown);
+        Vector3 offset=Vector3.Lerp(new Vector3(48,123,-143),MeridianImpactPier,t);
+        float drift=Mathf.Sin(t*Mathf.PI)*arcOneFlightSteer;
+        float bank=Mathf.Sin(drop*Mathf.PI)*7.6f;
+        float shockAge=age-MeridianCrashImpact;
+        float jolt=!meridianPeacefulFlight&&shockAge>=0?Mathf.Sin(shockAge*33)*Mathf.Max(0,.45f-shockAge)*.60f:0;
+        float slam=meridianPeacefulFlight?0:Mathf.Pow(drop,2.1f);
+        offset+=new Vector3(drift+bank,Mathf.Sin(t*14)*.38f+jolt,0);
+        offset=Vector3.Lerp(offset,MeridianImpactPier,slam);
+        meridianSkiff.SetPositionAndRotation(IronDockFloor+offset,
+            Quaternion.Euler(-4+6*t-40*drop,-25*(1-t)+26*drop,-(drift+bank)*1.35f-39*drop));
     }
     void MeridianFlightCamera(out Vector3 eye,out Vector3 look){
         Vector3 p=meridianSkiff?meridianSkiff.position:VeridiaArrival;
         eye=p+new Vector3(7,4.3f,-12.8f);
         look=p+new Vector3(-2,-5.1f,14);
+        if(meridianPeacefulFlight)return;
+        float age=arcOneFlightTime;
+        float frame=FlightResponse(age,9.25f,10.63f);
+        float ground=FlightResponse(age,MeridianTouchdown-1.33f,MeridianTouchdown);
+        float strike=age-MeridianCrashImpact,touch=age-MeridianTouchdown;
+        float shake=(strike>=0?Mathf.Max(0,.36f-strike)*1.32f:0)+(touch>=0?Mathf.Max(0,.48f-touch)*1.60f:0);
+        eye=Vector3.Lerp(eye,p+new Vector3(Mathf.Lerp(8.8f,10.2f,ground),Mathf.Lerp(3.05f,3.8f,ground),-10.5f),frame);
+        eye+=new Vector3(Mathf.Sin(age*63),Mathf.Sin(age*81),0)*shake;
+        look=Vector3.Lerp(look,p+new Vector3(Mathf.Lerp(-.35f,-2.65f,ground),Mathf.Lerp(.62f,.13f,ground),1.2f),frame);
     }
     void DrawMeridianFlight(){
         AelFill(0,aelH-111,aelW,111,new Color(.017f,.013f,.022f,.85f));
-        AelLabel(38,aelH-96,740,32,MeridianFlightIsHit?"VERIDIA   /   SKIFF HIT":"DESCENT   /   THE CROWN OF BRASS",20,aelGold,true);
-        string line=MeridianFlightIsHit?"Their shot tore through the lift sail.":MeridianFlightUnderFire?
+        bool landed=MeridianFlightIsHit&&arcOneFlightTime>=MeridianTouchdown;
+        bool ripped=MeridianFlightIsHit&&arcOneFlightTime>=MeridianRupture;
+        AelLabel(38,aelH-96,740,32,landed?"VERIDIA   /   IMPOUND PIER":MeridianFlightIsHit?
+            "VERIDIA   /   SKIFF HIT":"DESCENT   /   THE CROWN OF BRASS",20,aelGold,true);
+        string line=landed?"The broken hull slides across the iron pier.":ripped?
+            "The keel is splitting. Brace for the pier.":MeridianFlightIsHit?
+            "Conclave magic has torn through the lift sail.":MeridianFlightUnderFire?
             "Shots from the Conclave watchtowers cross the lane.":"Steer with your movement keys. Esc returns to Solvath.";
         AelLabel(39,aelH-56,820,29,line,16,aelBone);
         AelHudGauge(aelW-277,aelH-56,234,10,Mathf.Clamp01(arcOneFlightTime/MeridianCrashFinish),aelGold,false);
