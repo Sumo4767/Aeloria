@@ -58,8 +58,9 @@ namespace Aeloria {
         }
     }
 
-    int BindStrength=>1+gear.might+gear.ward+gear.focus+(stage>=2?2:0)+(echo.IsResolved?1:0)
+    int AeloriaCharacterLevel=>1+gear.might+gear.ward+gear.focus+(stage>=2?2:0)+(echo.IsResolved?1:0)
         +(arcOne.rootwarden?2:0)+(arcOne.threadwidow?2:0);
+    int BindStrength=>AeloriaCharacterLevel;
     static int CalculateBindChance(int id,int strength){
         int baseOdds=id==FateVaelen?26:id==FateRootwarden?13:id==FateThreadwidow?18:id==FateGrove?21:id==FateScout?45:55;
         int cap=id>=FateScout&&id!=FateGrove?98:90;
@@ -131,7 +132,7 @@ namespace Aeloria {
             " is bound. Its echo will strike beside you."));
     }
 
-    string BindStrengthLine=>"Bind strength "+BindStrength+"  /  Higher combat stats and story milestones improve your odds.";
+    string BindStrengthLine=>"Bind strength "+BindStrength+"  /  Spend stat points and advance the story to raise your level and odds.";
     void AelEncounterFate(){
         if(!ValidFateId(fateSelection))return;
         bool broken=FateStatus(fateSelection)==FateBindBroken;

@@ -197,6 +197,7 @@ namespace Aeloria {
         if(AelAction(x+347,y+100,178,35,"Equipment [1]",!gearShowStats))gearShowStats=false;
         if(AelAction(x+537,y+100,182,35,"Stats [2]",gearShowStats))gearShowStats=true;
         AelLabel(x+759,y+100,261,35,gear.points+" unspent stat point"+(gear.points==1?"":"s"),16,aelGold,true,TextAnchor.MiddleRight);
+        AelLabel(x+26,y+100,299,35,"LEVEL "+AeloriaCharacterLevel+"   /   BIND STRENGTH "+BindStrength,14,aelGold,true);
         AelFill(x+25,y+148,1000,1,aelBorder);
         DrawEquippedTraveler(x+25,y+165);
         if(gearShowStats)DrawGearStats(x+347,y+165);
