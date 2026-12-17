@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
-    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map }
+    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding }
     [Serializable] sealed class StorySave {
         public int stage,rootFate,solvathMapVersion,solvathRest;
         public Vector3 position;
@@ -144,7 +144,8 @@ namespace Aeloria {
     }
     void FinishIntro(){
         if(screen!=Screen.Intro)return;
-        SetStoryScreen(Screen.Play);StoryNote("Ashward Basin. Follow the lanterns or explore on your own.");
+        SetStoryScreen(Screen.Play);UpdateStoryCamera(true);
+        StoryNote("Ashward Basin. Follow the lanterns or explore on your own.");
     }
     void SetStoryScreen(Screen next){
         screen=next;introLensBeat=-1;prologueSoundBeat=-1;
@@ -197,9 +198,10 @@ namespace Aeloria {
         }
         if(screen==Screen.Intro){
             if(escapePressed||Time.unscaledTime-introAt>=PrologueBeatSeconds*4)FinishIntro();
-            else if(k?.enterKey.wasPressedThisFrame==true)AdvanceIntro();
+            else if(k?.enterKey.wasPressedThisFrame==true||k?.numpadEnterKey.wasPressedThisFrame==true)AdvanceIntro();
             return;
         }
+        if(screen==Screen.ArcOneEnding){TickArcOneEndCinematic(k);return;}
         if(screen==Screen.VaelenYield){
             TickVaelenYield(escapePressed||k?.enterKey.wasPressedThisFrame==true||BoundDown(Binding.Interact,k));
             return;

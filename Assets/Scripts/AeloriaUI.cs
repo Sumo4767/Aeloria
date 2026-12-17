@@ -8,12 +8,12 @@ namespace Aeloria {
     static readonly Color aelGold=new(.91f,.65f,.36f),aelBlood=new(.77f,.27f,.33f);
     static readonly Color aelBlack=new(.030f,.035f,.057f),aelPlate=new(.048f,.055f,.076f,.97f);
     static readonly Color aelBorder=new(.34f,.32f,.32f,.88f),aelVeil=new(.017f,.020f,.034f,.68f);
-    static readonly string[] aelIntroHeads={"The breaking","Something answers","The Choir returns","Choose where you stand"};
+    static readonly string[] aelIntroHeads={"The night the Spires cracked","Ashward keeps a spark","The Sundered Choir","The road into Ashward"};
     static readonly string[] aelIntroLines={
-        "A century ago, the five Meridian Spires cracked. Kingdoms fell. Something survived beneath them.",
-        "Beneath the Ashward Basin, a buried core answers a hand it shouldn't know. Its light leaves a Tether behind.",
-        "The Sundered Choir strikes the roads out of Solvath. And with them comes Vaelen, a name the city had buried.",
-        "Solvath can't tell you what to do with this power. You can step in, follow the trail, or see what's beyond the walls."
+        "Five Spires held five lands in balance. A hundred years ago, they cracked in the same night. Daylight never quite came back.",
+        "Ashward rebuilt around a little Spire. There is still light beneath its roots. The people keep their hearths lit and try not to ask why.",
+        "The Sundered Choir is back on the roads out of Solvath. At its head rides Vaelen the Ash-Stained, a name the city thought it had buried.",
+        "At the first lantern the road opens into Ashward Basin. Beyond it, a buried core waits for the hand that will wake it."
     };
     readonly Texture2D[] aelPanels=new Texture2D[5];
     GUIStyle aelText, aelButton;
@@ -33,6 +33,7 @@ namespace Aeloria {
             switch(screen){
                 case Screen.Title:AelTitle();break;
                 case Screen.Intro:AelIntro();break;
+                case Screen.ArcOneEnding:DrawArcOneEnding();break;
                 case Screen.Play:AelHud();AelVaelenSpeech(false);break;
                 case Screen.VaelenYield:AelVaelenYield();break;
                 case Screen.Pause:AelPause();break;
@@ -127,21 +128,17 @@ namespace Aeloria {
     }
     void AelIntro(){
         int beat=IntroCard;
-        float bandH=145,y=aelH-bandH,x=Mathf.Max(48,(aelW-1060)*.5f);
-        if(!aelInkDisplay){AelFill(0,0,aelW,aelH,aelBlack);AelArt(beat+1,0,0,aelW,y+30);}
-        AelIntroCurtain();
-        AelFill(0,0,aelW,29,aelBlack);
-        AelFill(0,y+1,aelW,bandH,aelBlack);
-        AelFill(x,y+1,aelW-2*x,1,aelGold);
-        for(int i=0;i<4;i++)AelFill(x+i*22,y+17,15,2,i<=beat?aelGold:aelBorder);
-        AelLabel(x+102,y+7,590,22,"P R O L O G U E    /    0"+(beat+1),12,aelDull,true);
-        AelLabel(x,y+30,670,42,aelIntroHeads[beat],32,aelBone,true);
-        AelLabel(x,y+72,Mathf.Min(700,aelW-2*x-285),55,aelIntroLines[beat],17,aelBone);
-        float bx=aelW-x-174;
-        if(AelAction(bx,y+37,174,40,beat==3?"Enter Solvath":"Continue   [Enter]",true)){
-            AdvanceIntro();return;
+        float age=IntroBeatAge;
+        if(Event.current.type==EventType.Repaint)
+        {
+            if(beat==0)DrawArcCinematicInk(0,age/PrologueBeatSeconds);
+            else if(!aelInkDisplay)AelArt(beat+1,0,0,aelW,aelH);
+            DrawCinematicMotes(age,beat,beat==2?new Color(.88f,.48f,.46f):aelGold);
+            DrawCinematicFade(age,PrologueBeatSeconds);
         }
-        if(AelAction(bx,y+88,174,33,"Skip opening   [Esc]"))FinishIntro();
+        DrawCinematicBand("PROLOGUE   /   THE MERIDIAN CYCLE",aelIntroHeads[beat],aelIntroLines[beat],
+            beat,aelIntroHeads.Length,age/PrologueBeatSeconds,beat==3?"Enter Ashward   [Enter]":"Continue   [Enter]",
+            "Skip opening   [Esc]",AdvanceIntro,FinishIntro);
     }
     // UI is redrawn at the same logical scale as the menus; only the HUD uses these tiny ink cels.
     Texture2D aelHudGlyphAtlas;
@@ -402,6 +399,7 @@ namespace Aeloria {
     }
     void DisposeAeloriaUI(){
         DisposeSolvathMiniMap();
+        DisposeArcCinematicInk();
         if(aelTitleInk)Destroy(aelTitleInk);
         if(aelHudGlyphAtlas)Destroy(aelHudGlyphAtlas);
         for(int i=0;i<aelPanels.Length;i++)if(aelPanels[i]){
@@ -442,10 +440,10 @@ namespace Aeloria {
                     Rect(Mathf.CeilToInt(edges[i-1]),y,Mathf.CeilToInt(edges[i])-Mathf.CeilToInt(edges[i-1]),1,ink);
             }
         }
-        public Texture2D Finish(){
-            var t=new Texture2D(w,h,TextureFormat.RGBA32,false){name="Aeloria original woodcut",
+        public Texture2D Finish(bool readable=false){
+            var t=new Texture2D(w,h,TextureFormat.RGBA32,false){hideFlags=HideFlags.DontSave,name="Aeloria original woodcut",
                 filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
-            t.SetPixels32(pixels);t.Apply(false,true);return t;
+            t.SetPixels32(pixels);t.Apply(false,!readable);return t;
         }
     }
     static Color32 AelInk(byte r,byte g,byte b)=>new(r,g,b,255);

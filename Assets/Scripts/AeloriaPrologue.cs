@@ -2,25 +2,26 @@ using UnityEngine;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign {
-    const float PrologueBeatSeconds=6.2f;
+    const float PrologueBeatSeconds=7.1f;
     int introLensBeat=-1;
     SpriteRenderer prologueWalker;
     Texture2D aelTitleInk;
     float IntroBeatAge=>Mathf.Clamp(Time.unscaledTime-introAt-IntroCard*PrologueBeatSeconds,0,PrologueBeatSeconds);
     void GetIntroShot(out Vector3 eye,out Vector3 aim,out float fov){
         float time=Mathf.SmoothStep(0,1,IntroBeatAge/PrologueBeatSeconds);
+        float lensDrift=(IntroCard==2?2.8f:4.2f)*time;
         Vector3 start,end,target,last;
         switch(IntroCard){
-            case 0: // basin silhouette beneath the red moon
+            case 0: // the five-Spires ink plate covers this camera
                 start=new Vector3(-10.8f,8.6f,-37.5f);end=new Vector3(-6.0f,7.2f,-34.0f);
                 target=new Vector3(5.0f,12.0f,33f);last=new Vector3(8.2f,13.6f,43f);fov=58;
                 break;
             case 1: // the sleeper beneath the old arch
-                start=new Vector3(-4.7f,2.5f,-8.4f);end=new Vector3(-3.25f,2.55f,-6.9f);
-                target=new Vector3(.2f,3.15f,1.6f);last=new Vector3(.1f,3.45f,1.7f);fov=48;
+                start=new Vector3(-5.5f,2.7f,-8.7f);end=new Vector3(-3.2f,2.25f,-6.9f);
+                target=new Vector3(.2f,3.35f,1.6f);last=new Vector3(.1f,2.35f,1.7f);fov=50;
                 break;
             case 2: // traced across the ruined gate of the Sundered Choir
-                start=new Vector3(8.2f,3.0f,22f);end=new Vector3(10.4f,4.7f,26.6f);
+                start=new Vector3(10.3f,2.95f,22f);end=new Vector3(6.65f,4.8f,26.9f);
                 target=new Vector3(-2f,7.25f,45);last=new Vector3(-2f,8.45f,54);fov=55;
                 break;
             default: // the knight physically crosses the real start of the playable route
@@ -30,6 +31,7 @@ namespace Aeloria {
         }
         eye=Vector3.Lerp(start,end,time);
         aim=Vector3.Lerp(target,last,time);
+        fov-=lensDrift;
     }
     void UpdatePrologueWalker(){
         bool show=screen==Screen.Intro&&IntroCard==3&&walkerPixelFrames!=null&&walkerPixelMaterial;
@@ -45,13 +47,13 @@ namespace Aeloria {
             prologueWalker.sharedMaterial=walkerPixelMaterial;
         }
         float t=IntroBeatAge;
-        float travel=Mathf.SmoothStep(0,1,Mathf.Clamp01((t-.38f)/5.0f));
+        float travel=Mathf.SmoothStep(0,1,Mathf.Clamp01((t-.45f)/(PrologueBeatSeconds-1.12f)));
         // Separate cinematic actor; this never moves or writes the saved player.
         Vector3 position=new Vector3(-.65f+travel*.45f,.106f,-25.0f+travel*7f);
         Vector3 planar=Vector3.ProjectOnPlane(storyCamera.transform.position-position,Vector3.up);
         float direction=Vector3.SignedAngle(Vector3.forward,planar,Vector3.up);
         int side=Mathf.Clamp(Mathf.FloorToInt((Mathf.Abs(direction)+22.5f)/45f),0,4);
-        int frame=t<.48f||t>5.38f?pxIdleStart+(int)(t*2)%3:pxWalkStart+(int)(t*7)%6;
+        int frame=t<.52f||t>PrologueBeatSeconds-.72f?pxIdleStart+(int)(t*2)%3:pxWalkStart+(int)(t*7)%6;
         prologueWalker.sprite=walkerPixelFrames[side*pixelFrames+frame];
         prologueWalker.enabled=true;
         prologueWalker.transform.SetPositionAndRotation(position,storyCamera.transform.rotation);
@@ -92,12 +94,6 @@ namespace Aeloria {
             aelTitleInk.SetPixels32(px);aelTitleInk.Apply(false,true);
         }
         GUI.DrawTexture(new Rect(x,y,64*cell,16*cell),aelTitleInk,ScaleMode.StretchToFill);
-    }
-    void AelIntroCurtain(){
-        float age=IntroBeatAge;
-        float alpha=Mathf.Max(1-Mathf.SmoothStep(0,1,Mathf.Clamp01(age/.45f)),
-              Mathf.SmoothStep(0,1,Mathf.Clamp01((age-(PrologueBeatSeconds-.34f))/.34f)));
-        if(alpha>.005f)AelFill(0,0,aelW,aelH,new Color(.018f,.015f,.023f,alpha*.94f));
     }
  }
 }
