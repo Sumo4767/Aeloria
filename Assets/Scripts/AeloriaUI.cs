@@ -352,7 +352,7 @@ namespace Aeloria {
     void AelHud(){
         if(Event.current.type!=EventType.Repaint)return;
         AelHudBoss();
-        DrawSolvathMiniMap();DrawMeridianBoss();DrawHostileTargetLock();
+        DrawSolvathMiniMap();DrawMeridianBoss();DrawHostileTargetLock();DrawStoryWaypointHud();
         AelHudVitals(22,aelH-111);
         DrawSwordLoadoutHud();
         if(stage>0)AelHudTethers();

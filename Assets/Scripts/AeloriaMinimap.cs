@@ -518,6 +518,7 @@ namespace Aeloria
             {
                 AelLabel(picture.x+8,picture.y+picture.height*.75f,picture.width-16,19,"Charting the area…",11,aelDull,false,TextAnchor.MiddleCenter);
             }
+            DrawStoryChartMarker(picture,view,walker.position,6);
             DrawMiniPlayer(picture.center,MiniHeading(HorseMounted?AeloriaHorseFacing:walkerArt.forward));
             float bar=zone==MiniFrontier?300f:zone==MiniCity?30f:50f;
             float distance=picture.width*bar/view.width;

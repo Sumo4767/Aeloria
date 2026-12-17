@@ -65,8 +65,10 @@ namespace Aeloria
                 DrawMiniLandmarks(picture,view,10);
                 DrawBigMapScale(picture,view,zone);
             }
-            if(charted)
+            if(charted){
+                DrawStoryChartMarker(picture,view,AeloriaHouseSavePosition(position),8);
                 DrawMiniPlayer(picture.center,indoors?0:MiniHeading(HorseMounted?AeloriaHorseFacing:walkerArt.forward));
+            }
             if(!ready)
                 AelLabel(picture.x+12,picture.center.y+29,picture.width-24,35,
                     charted?"Charting the area…":"No chart is available for this location.",16,aelDull,false,TextAnchor.MiddleCenter);
@@ -86,7 +88,8 @@ namespace Aeloria
             DrawBigMapLegendLine(x,y+165,miniDeep,"Water");
             DrawBigMapLegendLine(x,y+196,miniBuilding[1],"Buildings and ruins");
             DrawBigMapLegendLine(x,y+227,aelGold,"Named landmarks");
-            AelFill(x+15,y+264,236,1,aelBorder);
+            DrawStoryDiamond(new Vector2(x+26,y+266),6);
+            AelLabel(x+49,y+253,198,28,"Next story objective",14,aelBone);
             AelLabel(x+16,y+275,230,40,indoors?"The chart marks the door outside.":"North is always at the top.",13,aelDull);
         }
 
