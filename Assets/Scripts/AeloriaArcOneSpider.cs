@@ -186,6 +186,8 @@ namespace Aeloria
             {
                 LaunchArcOneSpiderSilk(move==ThreadwidowAttack.SpindleFan);return;
             }
+            bool needle=move==ThreadwidowAttack.TwinNeedle;
+            BossBurst(foe.root.position,needle?5.7f:6.15f,BossInk.Silk,needle?.83f:1.03f,needle?23:31,foe.root.forward,needle?45.57f:98.63f);
             var to=walker.position-foe.root.position;
             if(Mathf.Abs(to.y)>1.55f)return;
             to.y=0;float distance=to.magnitude;
@@ -225,6 +227,8 @@ namespace Aeloria
             if(foe==null||foe!=arcOneSpider)return false;
             if(foe.down||!arcOneSpiderFighting||arcOneSpiderDefeated||!InArcOneSpiderChamber(walker.position))return true;
             foe.health=Mathf.Max(0,foe.health-strength);foe.hit=.23f;
+            if(magic==AeloriaEcho.Magic.Unmarked&&strength>0&&foe.root)
+                BossBlood(foe.root.position+Vector3.up*2.15f,foe.root.position-walker.position,true,foe.health<=0);
             if(foe.health>0)return true;
             foe.down=true;arcOneSpiderDefeated=true;arcOneSpiderFighting=false;arcOneSpiderFall=0;
             if(widow==foe)widow=null;

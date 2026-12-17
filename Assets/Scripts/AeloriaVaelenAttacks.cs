@@ -169,6 +169,7 @@ namespace Aeloria
         if(s.pose==VaelenSpecial.Gravehook){
             e.pending=false;e.poseRelease=e.poseReleaseMax=.66f;e.recover=e.returning?1.17f:1.33f;
             s.hookAge=0f;DrawGravehook(s,0f,true);PlayVaelenAttackCue(e,s,false,true);
+            BossBurst(s.origin,0f,BossInk.Amber,.72f,22,s.axis,100f);
             if(clear&&VaelenHookHits(s.origin,s.axis,walker.position,s.reach)){
                 HurtWalker(e,e.returning?24f:19f);
                 if(e.guardStagger>0){e.poseRelease=0;s.pose=VaelenSpecial.None;}
@@ -178,6 +179,7 @@ namespace Aeloria
         if(s.pose!=VaelenSpecial.PaleVespers)return false;
         e.pending=false;e.poseRelease=e.poseReleaseMax=.79f;e.recover=1.52f;
         s.chorusAge=0f;s.chorusHit=false;
+        BossBurst(s.needleAt[1],0f,BossInk.Sorcery,.43f,21,s.axis,43f);
         PlayVaelenAttackCue(e,s,true,true);
         Vector3 aim=s.chorusTarget-s.needleAt[1];aim.y=0;
         Vector3 horizontal=aim.sqrMagnitude>.01f?aim.normalized:s.axis;

@@ -130,6 +130,7 @@ namespace Aeloria {
                     e.manaGap=e.returning?5.65f:7.35f;
                     HideVaelenManaMark(e);
                     VaelenManaRelease(e);
+                    BossBurst(e.manaTarget,1.72f,BossInk.Sorcery,1.14f,33);
                     if(clear&&VaelenManaHitsLockedPoint(e.manaTarget,walker.position))
                         ApplyWalkerHarm(e,e.returning?20:14,false);
                 }else if(clear&&distance<=2.44f&&distance>.01f&&Vector3.Dot(e.root.forward,delta/distance)>.22f)

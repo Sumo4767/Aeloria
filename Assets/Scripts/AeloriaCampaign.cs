@@ -94,7 +94,7 @@ namespace Aeloria {
     }
     void OnDestroy(){
         DesignerListen(null);RestoreDisplayPacing();DisposeControlTutorial();
-        RestoreMeridianSky();ResetCivicLight();DisposeSchoolMagic();DisposeAeloriaHorse();DisposeSolvathValleyAudio();ResetUpperSolvathLight();DisposeDefenseFeedback();DisposeAeloriaSound();DisposeBladeFeedback();DisposeAshwardAtlas();DisposeInkPresentation();DisposeAeloriaUI();DisposeAeloriaPlayerArt();DisposeAeloriaBossArt();DisposeAeloriaWorld();
+        RestoreMeridianSky();ResetCivicLight();DisposeSchoolMagic();DisposeAeloriaHorse();DisposeSolvathValleyAudio();ResetUpperSolvathLight();DisposeDefenseFeedback();DisposeAeloriaSound();DisposeBladeFeedback();DisposeAshwardAtlas();DisposeInkPresentation();DisposeAeloriaUI();DisposeAeloriaPlayerArt();DisposeAeloriaBossArt();DisposeAeloriaWorld();DisposeBossCombatArt();
         if(twilightSky){if(RenderSettings.skybox==twilightSky)RenderSettings.skybox=null;Destroy(twilightSky);}
         foreach(var mat in aeloriaMaterials.Values)if(mat)Destroy(mat);
         Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
@@ -267,7 +267,7 @@ namespace Aeloria {
     }
     void PickTether(int i){chosenMagic=i;if(stage>0)StoryNote(SelectedTether+" tether selected.");}
     void LateUpdate(){
-        ResizeInkPresentation();UpdateStoryCamera(false);UpdatePrologueWalker();TickAeloriaHorsePresentation();FaceBrassCast();
+        ResizeInkPresentation();UpdateBossCombatArt(Time.unscaledDeltaTime);UpdateStoryCamera(false);UpdatePrologueWalker();TickAeloriaHorsePresentation();FaceBrassCast();
         TickAeloriaSound(Time.unscaledDeltaTime,screen==Screen.Title||(screen==Screen.Settings&&settingsReturn==Screen.Title),screen==Screen.Intro,screen==Screen.Play,
             !HorseMounted&&!aeloriaSwimming&&soundTravelSpeed>.15f&&dodge<=0&&body.isGrounded,
             soundTravelSpeed>=4.65f);
@@ -307,6 +307,7 @@ namespace Aeloria {
             eye=look+dir*length;storyCamera.fieldOfView=58;
         }
         var t=storyCamera.transform;
+        RemoveBossShake(t);
         float k=snap?1:1-Mathf.Exp(-Time.unscaledDeltaTime*18);
         t.position=Vector3.Lerp(t.position,eye,k);
         var aim=look+(screen==Screen.Title||screen==Screen.Intro||screen==Screen.VaelenYield?Vector3.zero:Vector3.up*.52f);
@@ -314,6 +315,7 @@ namespace Aeloria {
         t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(aim-t.position),k);
         if(screen==Screen.Play&&bladeJolt>0)
             t.rotation*=Quaternion.Euler(-.32f*(bladeJolt/.115f)*Mathf.Sin((.115f-bladeJolt)*43f),0,0);
+        ApplyBossShake(t);
     }
     Vector3 CameraRelativeMove(Keyboard k){
         var axis=new Vector3((BoundHeld(Binding.Right,k)?1:0)-(BoundHeld(Binding.Left,k)?1:0),0,(BoundHeld(Binding.Forward,k)?1:0)-(BoundHeld(Binding.Backward,k)?1:0));
@@ -409,7 +411,11 @@ namespace Aeloria {
         float guardFactor=VaelenGuardFactor(e,magic);
         e.health=Mathf.Max(0,e.health-strength*factor*guardFactor);e.hit=.22f;
         if(guardFactor<1)StoryNote("Vaelen caught your blade. Change your angle or use a Tether.");
-        if(e.type==Vaelen)vaelenHp=e.health;
+        if(e.type==Vaelen){
+            vaelenHp=e.health;
+            if(magic==AeloriaEcho.Magic.Unmarked&&guardFactor>=1&&strength>0&&e.root)
+                BossBlood(e.root.position+Vector3.up*1.18f,e.root.position-walker.position,false,e.health<=0);
+        }
         if(factor<1)StoryNote("His scars resist "+magic+". Try "+echo.CounterMagic+".");
         if(e.health>0)return;
         e.down=true;e.pending=false;e.warm=0;
@@ -527,7 +533,13 @@ namespace Aeloria {
         float damage=GearHarm(ApplySchoolWard(canGuard?ResolveGuardStrike(source,amount,out blocked):amount));
         if(damage<=0)return;
         InterruptSchoolMend();hp=Mathf.Max(0,hp-damage);
-        if(!blocked)blink=.44f;
+        if(!blocked){
+            blink=.44f;
+            if(source!=null&&source.root&&(source==wardBoss||source==arcOneSpider||source==rival)){
+                BossBlood(walker.position+Vector3.up*1.05f,walker.position-source.root.position,false,hp<=0);
+                BossQuake(walker.position,.45f);
+            }
+        }
         if(hp>0)return;if(InBossPractice){FinishBossPractice("Practice ended. Your chronicle is unchanged.");return;}
         bool promoted=source!=null&&source.type==Scout&&echo.RecordPlayerDeath();
         hp=100;energy=100;attack=dodge=0;CancelBladeFeedback();ResetDefense(true);ResetAeloriaHorseAfterFall();ClearSchoolEffects();ClearTetherArts();SetWalker(SolvathRespawnPosition());

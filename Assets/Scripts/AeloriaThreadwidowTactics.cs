@@ -171,14 +171,27 @@ namespace Aeloria
         {
             var f=arcOneSpider;
             arcOneSpiderAttackOrigin=f.root.position;
-            Vector3 direction=arcOneSpiderAim-arcOneSpiderAttackOrigin;direction.y=0;
+            arcOneSpiderAttackGoal=ArcOneSpiderTravelGoal(f,move);
+            if(move==ThreadwidowAttack.SkitterLunge)
+                BossBurst(f.root.position+f.root.forward*.65f,0f,BossInk.Silk,.59f,23,f.root.forward,40f);
+            arcOneSpiderActive=arcOneSpiderActiveDuration=move==ThreadwidowAttack.SkitterLunge?.39f:.61f;
+            arcOneSpiderActionContact=false;arcOneSpiderHop=0;
+        }
+
+        Vector3 ArcOneSpiderTravelGoal(Adversary f,ThreadwidowAttack move){
+            Vector3 origin=f.root.position;
+            if(f.tetherRootLeft>0)return origin;
+            Vector3 direction=arcOneSpiderAim-origin;direction.y=0;
             float range=direction.magnitude;
             if(range<.03f)direction=f.root.forward;else direction/=range;
             float travel=move==ThreadwidowAttack.SkitterLunge?Mathf.Clamp(range-1.25f,2.4f,6.5f):
                 Mathf.Clamp(range-1.65f,0,4.8f);
-            arcOneSpiderAttackGoal=arcOneSpiderAttackOrigin+(f.tetherRootLeft>0?Vector3.zero:direction*travel);
-            arcOneSpiderActive=arcOneSpiderActiveDuration=move==ThreadwidowAttack.SkitterLunge?.39f:.61f;
-            arcOneSpiderActionContact=false;arcOneSpiderHop=0;
+            if(Physics.SphereCast(origin+Vector3.up*.74f,.33f,direction,out var wall,travel+.09f,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))travel=Mathf.Min(travel,Mathf.Max(0f,wall.distance-.12f));
+            Vector3 goal=origin+direction*travel;
+            goal.x=Mathf.Clamp(goal.x,arcOneSpiderFloor.x-12.55f,arcOneSpiderFloor.x+12.55f);
+            goal.z=Mathf.Clamp(goal.z,arcOneSpiderFloor.z-8.55f,arcOneSpiderFloor.z+12.25f);
+            return goal;
         }
 
         void TickArcOneSpiderTravelStrike(float dt)
@@ -211,8 +224,9 @@ namespace Aeloria
             arcOneSpiderHop=0;arcOneSpiderLand=.28f;
             f.recover=ArcOneSpiderRecovery(move);
             if(!vault)return;
+            BossBurst(f.root.position,WidowLoomRadius,BossInk.Silk,1.83f,54);
             if(Mathf.Abs(walker.position.y-f.root.position.y)<1.55f&&
-                FlatDistance(walker.position,f.root.position)<=4.25f&&
+                FlatDistance(walker.position,f.root.position)<=WidowLoomRadius&&
                 TetherWorldClear(f.root.position+Vector3.up*.9f,walker.position+Vector3.up*.9f))
             {
                 // An impact on the ground isn't a blade: it can be dodged, not parried.

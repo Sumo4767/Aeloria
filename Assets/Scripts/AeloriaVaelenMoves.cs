@@ -273,12 +273,15 @@ namespace Aeloria
         if(e.down||e.ally||!e.root.gameObject.activeInHierarchy){
             ClearVaelenSpecial(e);return;
         }
+        float previousWaveAge=s.waveAge;
         s.waveAge+=dt;
         if(s.waveAge>(s.count-1)*s.waveSpan+.24f){
             HideVaelenSpecialMarks(s);s.waveAge=-1;return;
         }
         for(int i=0;i<s.count;i++){
             float age=s.waveAge-i*s.waveSpan;
+            if(previousWaveAge<=i*s.waveSpan&&age>0f)
+                BossBurst(s.centers[i],.88f,BossInk.Ember,i==0?.91f:.52f,14);
             var pool=s.pools[i];
             if(age<0f){
                 pool.transform.localScale=Vector3.one*.49f;

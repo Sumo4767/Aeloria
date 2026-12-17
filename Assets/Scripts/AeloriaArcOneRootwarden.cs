@@ -303,6 +303,7 @@ namespace Aeloria {
     }
     void ReleaseWard(Adversary foe){
         foe.pending=false;
+        PaintRootwardenImpact();
         if(ReleaseExtraWard())return;
         wardRelease=wardReleaseSpan=.33f;
         wardRecover=wardMove==RootwardenMove.RootEruption?1.46f:1.2f;

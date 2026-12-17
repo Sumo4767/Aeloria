@@ -158,6 +158,7 @@ namespace Aeloria {
             for(int i=0;i<3;i++){
                 if((wardAmberFired&(1<<i))==0&&elapsed>=WardPulseAt[i]){
                     wardAmberFired|=1<<i;wardAmberFlight[i]=WardAmberRange;
+                    BossBurst(wardAmberAt[i],0f,BossInk.Amber,.31f,12,wardAmberAim[i],37f);
                     AeloriaCastSound(i==0?0:1);
                 }
                 if(wardAmberFlight[i]<=0)continue;
