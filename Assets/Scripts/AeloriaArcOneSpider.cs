@@ -7,7 +7,7 @@ namespace Aeloria
     {
         const float ArcOneSpiderMax=184f;
         const string ArcOneSpiderName="The Threadwidow";
-        enum ThreadwidowAttack { None, TwinNeedle, Shear, CastWeb }
+        enum ThreadwidowAttack { None, TwinNeedle, Shear, CastWeb, SkitterLunge, SpindleFan, Loomfall }
         Transform arcOneSpiderArena, arcOneSpiderBook;
         Vector3 arcOneSpiderFloor, arcOneSpiderAim, arcOneSpiderWebAt, arcOneSpiderWebVelocity, arcOneSpiderLootAt, arcOneSpiderLootFrom, arcOneSpiderBladeContact;
         Adversary arcOneSpider;
@@ -38,6 +38,7 @@ namespace Aeloria
             RestoreArcOneSpiderLootAtAltar();
             arcOneSpiderThreat=SpiderSilkLine("Visible silk strain",.018f,15,new Color(.72f,.65f,.84f,.83f));
             arcOneSpiderWeb=SpiderSilkLine("Flying spindle",.052f,7,new Color(.84f,.76f,1,.96f));
+            BuildArcOneSpiderAttackSilk();
             RefreshArcOneSpiderBook();
         }
 
@@ -56,8 +57,9 @@ namespace Aeloria
         void ClearArcOneSpiderAttack()
         {
             arcOneSpiderMove=ThreadwidowAttack.None;arcOneSpiderWind=arcOneSpiderWindMax=arcOneSpiderWebLeft=arcOneSpiderLand=0;
-            if(arcOneSpiderThreat)arcOneSpiderThreat.enabled=false;
+            ClearArcOneSpiderTell();
             if(arcOneSpiderWeb)arcOneSpiderWeb.enabled=false;
+            ResetArcOneSpiderMotion();
         }
 
         void StartArcOneSpiderFight()
@@ -76,7 +78,7 @@ namespace Aeloria
             arcOneSpider.hit=arcOneSpider.tetherChillLeft=arcOneSpider.tetherRootLeft=arcOneSpider.tetherChillGap=arcOneSpider.tetherRootGap=0;
             arcOneSpider.guardStagger=0;arcOneSpider.recover=.80f;
             arcOneSpiderFighting=true;arcOneSpiderAge=arcOneSpiderFall=0;arcOneSpiderAttacks=0;widow=arcOneSpider;
-            ClearArcOneSpiderAttack();PoseArcOneSpider(0,0,0,0);
+            ClearArcOneSpiderAttack();ResetArcOneSpiderTactics();PoseArcOneSpider(0,0,0,0);
             StoryNote("The Threadwidow wakes. Watch the forelegs. Strike where they touch stone.");
         }
 
@@ -115,13 +117,15 @@ namespace Aeloria
             TickTetherStatuses(foe,dt);
             foe.recover=Mathf.Max(0,foe.recover-dt);
             arcOneSpiderLand=Mathf.Max(0,arcOneSpiderLand-dt);
+            MeasureArcOneSpiderSpacing(p,dt);
             TickArcOneSpiderWeb(dt);
             if(!foe.root||!InArcOneSpiderChamber(walker.position)||widow!=foe)return; // player may have fallen
             if(foe.guardStagger>0)
             {
                 foe.guardStagger=Mathf.Max(0,foe.guardStagger-dt);
                 arcOneSpiderMove=ThreadwidowAttack.None;arcOneSpiderWind=0;
-                if(arcOneSpiderThreat)arcOneSpiderThreat.enabled=false;
+                arcOneSpiderActive=arcOneSpiderHop=0;
+                ClearArcOneSpiderTell();
                 PoseArcOneSpider(0,0,0,Mathf.Sin(foe.guardStagger*4.15f)*.32f);return;
             }
             Vector3 to=p-foe.root.position;to.y=0;
@@ -130,32 +134,26 @@ namespace Aeloria
             {
                 arcOneSpiderWind=Mathf.Max(0,arcOneSpiderWind-dt);
                 float ready=1f-arcOneSpiderWind/arcOneSpiderWindMax;
-                if(arcOneSpiderMove==ThreadwidowAttack.CastWeb)DrawArcOneSpiderStrain(ready);
+                if(ArcOneSpiderUsesSilk(arcOneSpiderMove))DrawArcOneSpiderStrain(ready);
                 PoseArcOneSpider(0,ready,0,0);
                 if(arcOneSpiderWind<=0)ReleaseArcOneSpiderAttack();
                 return;
             }
+            if(arcOneSpiderActive>0){TickArcOneSpiderTravelStrike(dt);return;}
             if(d>.04f)
                 foe.root.rotation=Quaternion.Slerp(foe.root.rotation,Quaternion.LookRotation(to),1-Mathf.Exp(-dt*5.8f));
-            if(foe.recover<=0&&d>=.05f&&d<=16.5f&&(d<=7.1f||arcOneSpiderAttacks%2==1))
+            if(foe.recover<=0&&d>=.05f&&d<=17.4f&&!ArcOneSpiderSilkInFlight)
             {
-                StartArcOneSpiderAttack(d>7.1f?ThreadwidowAttack.CastWeb:
-                    arcOneSpiderAttacks%3==1?ThreadwidowAttack.Shear:
-                    arcOneSpiderAttacks%3==2?ThreadwidowAttack.CastWeb:ThreadwidowAttack.TwinNeedle);
-                return;
+                // A far-off player sometimes gets a short approach first rather than
+                // being subjected to a metronome of ranged volleys.
+                if(d<=10.3f||SpiderRandom(0,1)>.31f)
+                {
+                    var move=ChooseArcOneSpiderAttack(d);
+                    if(move!=ThreadwidowAttack.None){StartArcOneSpiderAttack(move);return;}
+                }
+                foe.recover=SpiderRandom(.26f,.47f);
             }
-            float gait=0;
-            if(d>.95f&&foe.recover<.48f&&foe.tetherRootLeft<=0)
-            {
-                float retreat=d<2.15f?-.65f:d>3.9f?1:0;
-                float speed=(foe.health<foe.max*.42f?3.95f:3.4f)*retreat*(foe.tetherChillLeft>0?.55f:1);
-                var next=foe.root.position+to/d*(speed*dt);
-                Vector3 limit=next-arcOneSpiderFloor;
-                if(Mathf.Abs(limit.x)<12.6f&&limit.z>-8.6f&&limit.z<12.3f&&
-                    !Physics.Linecast(foe.root.position+Vector3.up*.7f,next+Vector3.up*.7f,
-                        Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                {foe.root.position=next;gait=Mathf.Abs(retreat);}
-            }
+            float gait=TickArcOneSpiderSpacing(to,d,dt);
             PoseArcOneSpider(gait,0,arcOneSpiderLand/.28f,0);
         }
 
@@ -163,8 +161,12 @@ namespace Aeloria
         {
             if(arcOneSpider==null||!arcOneSpider.root)return;
             arcOneSpiderAttacks++;arcOneSpiderMove=move;
+            arcOneSpiderPrevious=arcOneSpiderLast;arcOneSpiderLast=move;
             arcOneSpiderAim=walker.position+Vector3.up*.86f;
-            arcOneSpiderWind=arcOneSpiderWindMax=move==ThreadwidowAttack.TwinNeedle?1.08f:move==ThreadwidowAttack.Shear?.91f:1.12f;
+            Vector3 facing=arcOneSpiderAim-arcOneSpider.root.position;facing.y=0;
+            if(facing.sqrMagnitude>.015f)arcOneSpider.root.rotation=Quaternion.LookRotation(facing);
+            arcOneSpiderPaceLeft=0;
+            arcOneSpiderWind=arcOneSpiderWindMax=ArcOneSpiderWindTime(move);
             PoseArcOneSpider(0,.03f,0,0);
         }
 
@@ -173,15 +175,16 @@ namespace Aeloria
             if(arcOneSpider==null||!arcOneSpider.root)return;
             var foe=arcOneSpider;
             var move=arcOneSpiderMove;
-            arcOneSpiderLand=.28f;
-            foe.recover=move==ThreadwidowAttack.TwinNeedle?1.33f:move==ThreadwidowAttack.Shear?1.24f:1.38f;
-            if(arcOneSpiderThreat)arcOneSpiderThreat.enabled=false;
-            if(move==ThreadwidowAttack.CastWeb)
+            ClearArcOneSpiderTell();
+            if(move is ThreadwidowAttack.SkitterLunge or ThreadwidowAttack.Loomfall)
             {
-                arcOneSpiderWebAt=arcOneSpiderArt.silkMouth.position;
-                arcOneSpiderWebVelocity=(arcOneSpiderAim-arcOneSpiderWebAt).normalized*14.7f;
-                arcOneSpiderWebLeft=1.35f;
-                return;
+                BeginArcOneSpiderTravelStrike(move);return;
+            }
+            arcOneSpiderLand=.28f;
+            foe.recover=ArcOneSpiderRecovery(move);
+            if(ArcOneSpiderUsesSilk(move))
+            {
+                LaunchArcOneSpiderSilk(move==ThreadwidowAttack.SpindleFan);return;
             }
             var to=walker.position-foe.root.position;
             if(Mathf.Abs(to.y)>1.55f)return;
@@ -198,6 +201,7 @@ namespace Aeloria
             if(!arcOneSpiderThreat)return;
             var from=arcOneSpiderArt?.silkMouth?arcOneSpiderArt.silkMouth.position:arcOneSpider.root.position+Vector3.up*2.7f;
             var target=arcOneSpiderAim;
+            DrawArcOneSpiderFanThreads(from,ready);
             arcOneSpiderThreat.enabled=ready>.14f;
             arcOneSpiderThreat.widthMultiplier=Mathf.Lerp(.012f,.055f,ready);
             for(int i=0;i<arcOneSpiderThreat.positionCount;i++)
@@ -210,27 +214,10 @@ namespace Aeloria
 
         void TickArcOneSpiderWeb(float dt)
         {
-            if(arcOneSpiderWebLeft<=0||!arcOneSpiderWeb)return;
-            arcOneSpiderWebLeft=Mathf.Max(0,arcOneSpiderWebLeft-dt);
-            var next=arcOneSpiderWebAt+arcOneSpiderWebVelocity*dt;
-            if(!TetherWorldClear(arcOneSpiderWebAt,next))arcOneSpiderWebLeft=0;
-            else
-            {
-                Vector3 target=walker.position+Vector3.up*.91f,step=next-arcOneSpiderWebAt;
-                float t=Mathf.Clamp01(Vector3.Dot(target-arcOneSpiderWebAt,step)/Mathf.Max(.0001f,step.sqrMagnitude));
-                if((target-arcOneSpiderWebAt-t*step).sqrMagnitude<.58f*.58f)
-                {
-                    arcOneSpiderWebLeft=0;
-                    var source=arcOneSpider;
-                    if(source!=null)HurtWalker(source,18);
-                }
-            }
-            arcOneSpiderWebAt=next;arcOneSpiderWeb.enabled=arcOneSpiderWebLeft>0;
-            if(!arcOneSpiderWeb.enabled)return;
-            var tail=arcOneSpiderWebVelocity.normalized;
-            var sideways=Vector3.Cross(Vector3.up,tail);
-            for(int i=0;i<arcOneSpiderWeb.positionCount;i++)
-                arcOneSpiderWeb.SetPosition(i,next-tail*(i*.24f)+sideways*(i*.028f*Mathf.Sin(i*2.07f+arcOneSpiderAge*19f)));
+            if(!ArcOneSpiderSilkInFlight)return;
+            StepArcOneSpiderSilk(dt,ref arcOneSpiderWebAt,arcOneSpiderWebVelocity,ref arcOneSpiderWebLeft,arcOneSpiderWeb);
+            for(int i=0;i<2;i++)
+                StepArcOneSpiderSilk(dt,ref arcOneSpiderFlankAt[i],arcOneSpiderFlankVel[i],ref arcOneSpiderFlankLeft[i],arcOneSpiderFlankWeb[i]);
         }
 
         bool TryHitArcOneSpider(Adversary foe,AeloriaEcho.Magic magic,float strength)
@@ -261,7 +248,7 @@ namespace Aeloria
             var from=walker.position+Vector3.up*1.05f;
             for(int i=0;i<arcOneSpiderArt.feet.Length;i++)
             {
-                Vector3 target=foe.root.TransformPoint(arcOneSpiderArt.feet[i]+Vector3.up*.31f);
+                Vector3 target=arcOneSpiderArt.root.TransformPoint(arcOneSpiderArt.feet[i]+Vector3.up*.31f);
                 Vector3 to=target-from;float height=Mathf.Abs(to.y);to.y=0;
                 float distance=to.magnitude;
                 if(distance<.04f||distance>reach||distance>=nearest||height>1.16f)continue;

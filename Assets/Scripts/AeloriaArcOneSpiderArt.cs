@@ -170,12 +170,16 @@ namespace Aeloria
         {
             var a=arcOneSpiderArt;if(a==null||!a.root)return;
             float pulse=Mathf.Sin(arcOneSpiderAge*3.4f),raise=Mathf.SmoothStep(0,1,wind);
-            bool sheer=arcOneSpiderMove==ThreadwidowAttack.Shear,web=arcOneSpiderMove==ThreadwidowAttack.CastWeb;
+            bool sheer=arcOneSpiderMove==ThreadwidowAttack.Shear,web=ArcOneSpiderUsesSilk(arcOneSpiderMove);
+            bool lunge=arcOneSpiderMove==ThreadwidowAttack.SkitterLunge,vault=arcOneSpiderMove==ThreadwidowAttack.Loomfall;
             float strike=web?0:land;
             float slump=Mathf.SmoothStep(0,1,collapse);
+            float coil=raise*(lunge?1:vault?1.26f:0);
+            float fold=vault?Mathf.Clamp01(coil*.76f+arcOneSpiderHop*.21f):0;
+            a.root.localPosition=Vector3.up*(arcOneSpiderHop*(1-slump));
             a.breast.localPosition=new Vector3(sheer?-raise*.35f:0,
-                Mathf.Lerp(4.67f+pulse*.10f+(web?1.02f:.43f)*raise-.90f*strike,1.08f,slump),
-                (sheer?-.30f:.55f)*raise);
+                Mathf.Lerp(4.67f+pulse*.10f+(web?1.02f:.43f)*raise-.90f*strike-coil*.96f,1.08f,slump),
+                (sheer?-.30f:lunge?-.92f:.55f)*raise);
             a.breast.localRotation=Quaternion.Euler((web?-18f:-8f)*raise+14f*strike+27f*slump,0,
                 raise*(sheer?-12:2)+slump*30f);
             a.abdomen.localRotation=Quaternion.Euler(raise*(web?16:3)+pulse*2f,0,slump*16f);
@@ -192,14 +196,14 @@ namespace Aeloria
                 float phase=arcOneSpiderAge*7.05f+((i+i/4)%2)*Mathf.PI+j*.24f;
                 float swing=Mathf.Cos(phase)*motion,lift=Mathf.Max(0,Mathf.Sin(phase))*motion;
                 float lead=j==0?1:j==1?.56f:0;
-                float cue=lead*raise*(web?.46f:sheer?(side<0?.95f:.26f):1);
+                float cue=lead*raise*(web?.46f:sheer?(side<0?.95f:.26f):vault?.18f:lunge?.76f:1);
                 var hip=a.breast.localPosition+new Vector3(side*.80f,-.12f,lane*.60f-.25f);
                 var knee=new Vector3(side*(2.32f+.53f*(1.5f-Mathf.Abs(lane))+.52f*cue),
                     Mathf.Lerp(6.38f+.39f*lift+pulse*.085f+cue*.79f,1.47f-.18f*j,slump),
                     lane*1.33f+.38f*swing+cue*.38f);
-                var foot=new Vector3(side*(4.47f+.55f*(1.5f-Mathf.Abs(lane))-.94f*cue+.41f*slump),
-                    .055f+(.56f*lift+cue*2.48f)*(1-slump),
-                    lane*2.11f+.77f*swing+cue*(sheer?-.39f:1.48f)+lead*.91f*strike);
+                var foot=new Vector3(side*(4.47f+.55f*(1.5f-Mathf.Abs(lane))-.94f*cue+.41f*slump-1.46f*fold),
+                    .055f+(.56f*lift+cue*2.48f+fold*.60f)*(1-slump),
+                    lane*2.11f+.77f*swing+cue*(sheer?-.39f:lunge?-.82f:1.48f)+lead*.91f*strike-lane*fold*.41f);
                 a.feet[i]=foot;
                 var ankle=foot+new Vector3(-side*.17f,.48f,-.10f);
                 var tip=foot+new Vector3(side*.28f,-.035f,.15f);
