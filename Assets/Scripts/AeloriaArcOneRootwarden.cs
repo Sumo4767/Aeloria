@@ -272,7 +272,7 @@ namespace Aeloria {
             PoseWard(foe,0,0);
             return;
         }
-        wardRiposte=false;TickTetherStatuses(foe);
+        wardRiposte=false;TickTetherStatuses(foe,dt);
         var toward=walker.position-foe.root.position;toward.y=0;
         float dist=toward.magnitude;
         var forward=dist>.01f?toward/dist:foe.root.forward;
