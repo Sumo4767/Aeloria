@@ -123,8 +123,12 @@ namespace Aeloria {
         BreakSwordGuard(foe);
         float strength=force+ConsumeParryRiposte(foe);
         if(foe==arcOneSpider)strength=AdjustThreadwidowBladeDamage(foe,strength);
-        if(strength<=0)return;
+        if(strength<=0){
+            if(foe==arcOneSpider)arcOneSpiderBladePart=ThreadwidowMiss;
+            return;
+        }
         HitAdversary(foe,AeloriaEcho.Magic.Unmarked,strength);
+        if(foe==arcOneSpider)arcOneSpiderBladePart=ThreadwidowMiss;
         if(!bladeMasteryAwarded&&foe.health<healthBefore){
             bladeMasteryAwarded=true;AwardSwordMasteryContact();
         }

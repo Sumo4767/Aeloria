@@ -111,3 +111,8 @@ Added 27 optional story conversation topics: Vaelen before his decision, Lark an
 ## Sumo - 2026-12-17
 
 0.4.2 adds a Windows display mode toggle under Settings > Graphics. Windowed mode is resizable. Borderless Fullscreen uses the game's current monitor; switching back restores the previous window size within the monitor bounds. The choice is saved separately from chronicles.
+
+
+## Sumo - 2026-12-17
+
+The Crown of Brass has an armored hull with four visible mana drives. The first descent cranes out to frame the active near engine before Conclave magic splits the skiff; hull sections and the mast break away, the pilot reaches the pier, and wreck pieces remain. Return flights are unaffected.
