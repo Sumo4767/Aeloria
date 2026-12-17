@@ -243,8 +243,8 @@ namespace Aeloria
         {
             nearest=float.PositiveInfinity;
             if(foe==null||foe!=arcOneSpider||arcOneSpiderArt==null||!arcOneSpiderFighting||foe.down||!foe.root)return false;
-            float reach=bladePattern==2?3.05f:2.75f;
-            float low=bladePattern==1?-88f:bladePattern==2?-32f:-74f,high=bladePattern==1?72f:bladePattern==2?32f:84f;
+            float reach=BladeReach();
+            float low=BladeAngleLow(),high=BladeAngleHigh();
             var from=walker.position+Vector3.up*1.05f;
             for(int i=0;i<arcOneSpiderArt.feet.Length;i++)
             {
