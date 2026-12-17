@@ -59,7 +59,7 @@ namespace Aeloria {
     void RestoreAeloriaHorse(HorseChronicle saved){
         if(horseRiding)SetAeloriaHorseBody(false);
         horseOwned=saved!=null&&saved.owned;horseRiding=horseTrot=false;
-        horsePace=horseIdle=horseCycle=0;horseHoofBeat=0;horseLastCel=-1;
+        horsePace=horseIdle=horseCycle=0;horseHoofBeat=0;horseLastCel=-1;ResetBrackenVisualGait();
         horsePark=AelHorseHome;horseParkYaw=23;
         if(!horseOwned)return;
         if(AelHorseSafeHeading(saved.yaw))horseParkYaw=Mathf.Repeat(saved.yaw,360);
@@ -133,7 +133,7 @@ namespace Aeloria {
            !AelHorseClearance(walker.position,AelHorseHeight,AelHorseRadius)){
             StoryNote("Move into the open to mount Bracken.");return false;
         }
-        horseRiding=true;horseTrot=false;horsePace=horseIdle=horseCycle=0;horseYaw=horseParkYaw;
+        horseRiding=true;horseTrot=false;horsePace=horseIdle=horseCycle=0;horseYaw=horseParkYaw;ResetBrackenVisualGait();
         SetAeloriaHorseBody(true);walkerArt.rotation=Quaternion.Euler(0,horseYaw,0);
         StoryNote("You mount Bracken. Hold sprint to trot.");return true;
     }
@@ -144,13 +144,13 @@ namespace Aeloria {
             if(notice!="Find level ground to dismount.")StoryNote("Find level ground to dismount.");
             return false;
         }
-        horsePark=safe;horseParkYaw=horseYaw;horseRiding=horseTrot=false;horsePace=horseIdle=0;
+        horsePark=safe;horseParkYaw=horseYaw;horseRiding=horseTrot=false;horsePace=horseIdle=0;ResetBrackenVisualGait();
         SetAeloriaHorseBody(false);
         return true;
     }
     void ResetAeloriaHorseAfterFall(){
         if(!horseOwned||!horseRiding)return;
-        horseRiding=horseTrot=false;horsePace=horseCycle=horseIdle=0;horsePark=AelHorseHome;horseParkYaw=23;
+        horseRiding=horseTrot=false;horsePace=horseCycle=horseIdle=0;horsePark=AelHorseHome;horseParkYaw=23;ResetBrackenVisualGait();
         SetAeloriaHorseBody(false);
     }
 
@@ -228,12 +228,7 @@ namespace Aeloria {
         speed=new Vector2(velocity.x,velocity.z).magnitude;
         if(speed<.16f&&request)horsePace=Mathf.Min(horsePace,1.1f);
         horseTrot=horseTrot?speed>6.35f:trot&&speed>6.8f;
-        if(speed>.25f&&body.isGrounded){
-            float old=horseCycle;
-            float next=old+speed*dt*(horseTrot?.37f:.29f);
-            horseHoofBeat+=Mathf.FloorToInt(next*2f)-Mathf.FloorToInt(old*2f);
-            horseCycle=Mathf.Repeat(next,1f);
-        }else if(speed<.25f) horseIdle+=dt;
+        StepBrackenVisualGait(speed,dt,body.isGrounded);
         return true;
     }
 
@@ -251,11 +246,11 @@ namespace Aeloria {
         float angle=Vector3.SignedAngle(Quaternion.Euler(0,heading,0)*Vector3.forward,view,Vector3.up);
         int direction=Mathf.Clamp(Mathf.FloorToInt((Mathf.Abs(angle)+22.5f)/45f),0,4);
         bool frozen=screen!=Screen.Play;
-        bool moving=horseRiding&&!frozen&&horsePace>.55f&&body.isGrounded;
-        float clock=horseRiding?horseIdle:Time.unscaledTime;
-        int cel=moving?3+(horseTrot?8:0)+Mathf.Clamp(Mathf.FloorToInt(horseCycle*8),0,7):
-            frozen?0:Mathf.FloorToInt(Mathf.Repeat(clock*1.1f,3f));
-        int frame=(direction+(horseRiding?5:0))*HorseFrameCount+cel;
+        var gait=horseRiding&&body.isGrounded?horseArtGait:HorseGait.Idle;
+        int count=HorseGaitCels(gait);
+        int cel=gait!=HorseGait.Idle?HorseGaitBase(gait)+Mathf.Min(count-1,Mathf.FloorToInt(horseCycle*count)):
+            frozen?0:BrackenIdleCel(horseRiding?horseIdle:Time.unscaledTime);
+        int frame=BrackenSpriteIndex(direction,horseRiding,cel);
         if(horseLastCel!=frame){horseRenderer.sprite=horseCels[frame];horseLastCel=frame;}
         horseRenderer.flipX=angle<0f&&direction>0&&direction<4;
         horseRenderer.transform.SetPositionAndRotation(world,cam.rotation);

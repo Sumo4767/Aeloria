@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign {
-    const int HorseWidth=156,HorseHeight=166,HorseFrameCount=19,HorseGroundPixel=138;
+    const int HorseWidth=156,HorseHeight=166,HorseGroundPixel=138;
     const float HorsePixelsPerMetre=40;
     static readonly Color32 BrackenCoat=new(145,91,63,255),BrackenShoulder=new(155,98,67,255),
         BrackenRump=new(139,83,59,255),BrackenLeg=new(113,69,56,255),BrackenSock=new(84,54,48,255),
@@ -20,25 +20,37 @@ namespace Aeloria {
     // A shared depth buffer gives the five directions real overlap, rather than
     // rearranging flat pieces across a shifting ground line.
     void BuildAeloriaHorseCels(){
-        int width=HorseWidth*HorseFrameCount,height=HorseHeight*10;
+        const int columns=16;
+        int count=5*(HorseIdleCels+HorseMountedCels),rows=(count+columns-1)/columns;
+        int width=HorseWidth*columns,height=HorseHeight*rows;
         var pixels=new Color32[width*height];
         var cel=new BrackenRaster();
-        for(int row=0;row<10;row++)for(int frame=0;frame<HorseFrameCount;frame++){
-            cel.Begin(row%5);
-            PaintHorseCel(cel,frame,row>=5);
-            cel.CopyTo(pixels,frame*HorseWidth,row*HorseHeight,width);
+        horseCels=new Sprite[count];
+        void Render(int direction,bool mounted,HorseGait gait){
+            for(int frame=0;frame<HorseGaitCels(gait);frame++){
+                int index=BrackenSpriteIndex(direction,mounted,HorseGaitBase(gait)+frame);
+                cel.Begin(direction);
+                PaintHorseCel(cel,gait,frame,mounted);
+                cel.CopyTo(pixels,(index%columns)*HorseWidth,(index/columns)*HorseHeight,width);
+            }
+        }
+        for(int direction=0;direction<5;direction++){
+            Render(direction,false,HorseGait.Idle);
+            Render(direction,true,HorseGait.Idle);
+            Render(direction,true,HorseGait.Walk);
+            Render(direction,true,HorseGait.Trot);
+            Render(direction,true,HorseGait.Canter);
         }
         horseTexture=new Texture2D(width,height,TextureFormat.RGBA32,false){
-            name="Bracken / original articulated ink cels",filterMode=FilterMode.Point,
+            name="Bracken / original planted hoof ink cels",filterMode=FilterMode.Point,
             wrapMode=TextureWrapMode.Clamp,anisoLevel=0
         };
         horseTexture.SetPixels32(pixels);horseTexture.Apply(false,true);
-        horseCels=new Sprite[10*HorseFrameCount];
-        for(int row=0;row<10;row++)for(int frame=0;frame<HorseFrameCount;frame++){
-            var sprite=Sprite.Create(horseTexture,new Rect(frame*HorseWidth,row*HorseHeight,HorseWidth,HorseHeight),
+        for(int i=0;i<count;i++){
+            var sprite=Sprite.Create(horseTexture,new Rect(i%columns*HorseWidth,i/columns*HorseHeight,HorseWidth,HorseHeight),
                 new Vector2(.5f,1f-HorseGroundPixel/(float)HorseHeight),HorsePixelsPerMetre,0,SpriteMeshType.FullRect);
-            sprite.name="Bracken "+(row>=5?"mounted ":"loose ")+(row%5)+":"+frame;
-            horseCels[row*HorseFrameCount+frame]=sprite;
+            sprite.name="Bracken gait cel "+i;
+            horseCels[i]=sprite;
         }
     }
 
@@ -182,24 +194,33 @@ namespace Aeloria {
         }
     }
 
-    static void PaintHorseCel(BrackenRaster p,int frame,bool mounted){
-        bool walk=frame>=3,trot=frame>=11;
-        float cycle=walk?((frame-3)%8)/8f:0;
-        double phase=cycle*Math.PI*2;
-        float bob=walk?(float)Math.Cos(phase*2)*(trot?.037f:.015f):0;
-        float nod=walk?(float)Math.Sin(phase)*(trot?.063f:.035f):frame==1?-.032f:0;
-        float tail=walk?(float)Math.Sin(phase+.7)*(trot?.12f:.07f):(frame-1)*.035f;
-        float hy=nod+bob,hz=-nod*.48f;
-        var top=Hp(0,1.92f+hy,.87f+hz);
-        var poll=Hp(0,2.12f+hy,1.03f+hz);
-        var cheek=Hp(0,2.00f+hy,1.135f+hz);
-        var nose=Hp(0,1.827f+hy,1.465f+hz);
-        var root=Hp(0,1.433f+bob,.45f);
-        var neck=Hp(0,1.707f+hy*.45f,.704f);
+    static void PaintHorseCel(BrackenRaster p,HorseGait gait,int frame,bool mounted){
+        bool moving=gait!=HorseGait.Idle,trot=gait==HorseGait.Trot,canter=gait==HorseGait.Canter;
+        float cycle=moving?(float)frame/HorseGaitCels(gait):0f;
+        float phase=cycle*Mathf.PI*2,twice=phase*2f;
+        float breath=moving?0f:frame switch{1=>.014f,2=>.026f,3=>.015f,4=>.007f,5=>.019f,_=>0f};
+        float back=canter?-Mathf.Cos(phase-.46f)*.068f:
+            trot?-Mathf.Cos(twice)*.046f: moving?Mathf.Cos(twice-.37f)*.031f:breath;
+        float front=canter?-Mathf.Cos(phase-2.06f)*.133f:
+            trot?-Mathf.Cos(twice-.23f)*.059f:moving?-Mathf.Cos(twice-.14f)*.037f:breath*.68f;
+        float bob=(back+front)*.47f;
+        float nod=canter?Mathf.Sin(phase-1.10f)*.118f:
+            trot?Mathf.Sin(twice-.78f)*.046f:moving?Mathf.Sin(twice-.72f)*.068f:frame switch{3=>-.037f,4=>-.056f,5=>-.027f,_=>0f};
+        float tail=moving?Mathf.Sin(phase-.91f)*(canter?.165f:trot?.115f:.077f):
+            frame switch{3=>-.055f,4=>-.16f,5=>-.085f,_=>.015f};
+        float forward=canter?.09f+.115f*Mathf.Sin(phase+1.04f):trot?.036f:moving?.012f:0;
+        float hy=front+nod,hz=forward-nod*.62f;
+        float yawHead=!moving&&frame>=3?((frame==4)?-.07f:-.035f):0f;
+        var top=Hp(yawHead*.36f,1.92f+hy*.83f,.87f+hz*.74f);
+        var poll=Hp(yawHead,2.12f+hy,1.03f+hz);
+        var cheek=Hp(yawHead,2.00f+hy,1.135f+hz);
+        var nose=Hp(yawHead*1.23f,1.827f+hy+nod*.53f,1.465f+hz-nod*.22f);
+        var root=Hp(0,1.433f+front,.45f);
+        var neck=Hp(yawHead*.16f,1.707f+front+nod*.34f,.704f+hz*.34f);
 
         p.Egg(Hp(0,1.37f+bob,-.08f),.395f,.415f,.82f,BrackenCoat);
-        p.Egg(Hp(0,1.435f+bob,-.66f),.405f,.410f,.435f,BrackenRump);
-        p.Egg(Hp(0,1.41f+bob,.465f),.345f,.418f,.420f,BrackenShoulder);
+        p.Egg(Hp(0,1.435f+back,-.66f),.405f,.410f,.435f,BrackenRump);
+        p.Egg(Hp(0,1.41f+front,.465f),.345f,.418f,.420f,BrackenShoulder);
         p.Tube(root,neck,.276f,.327f,.194f,.215f,BrackenShoulder);
         p.Egg(neck,.194f,.202f,.213f,BrackenShoulder);
         p.Tube(neck,top,.19f,.213f,.135f,.147f,BrackenShoulder);
@@ -213,7 +234,7 @@ namespace Aeloria {
         p.Egg(nose,.104f,.087f,.094f,BrackenMuzzle);
         p.Tube(poll+Hp(0,-.028f,.145f),nose+Hp(0,.031f,.031f),.022f,.025f,.017f,.019f,BrackenMuzzle);
         for(int side=-1;side<=1;side+=2){
-            float s=side,tilt=walk?(float)Math.Sin(phase+s*.33f)*.008f:frame==2?.026f*s:0;
+            float s=side,tilt=moving?Mathf.Sin(phase+s*.47f)*.009f:frame>=3?.042f*s:0;
             var ear=poll+Hp(.076f*s,.038f,-.008f);
             var tip=ear+Hp((.023f+tilt)*s,.172f,.018f+tilt);
             p.Tube(ear,tip,.028f,.038f,.006f,.008f,BrackenMane);
@@ -224,58 +245,52 @@ namespace Aeloria {
             p.TintLine(eye+Hp(.008f*s,.010f,.010f),eye+Hp(.008f*s,.010f,.017f),BrackenGlint,.008f);
             var nostril=nose+Hp(.077f*s,.010f,.064f);
             p.Egg(nostril,.011f,.017f,.016f,BrackenHoof);
-            var breast=Hp(.270f*s,1.62f+bob,.555f);
-            var hip=Hp(.287f*s,1.53f+bob,-.627f);
-            DrawBrackenLeg(p,breast,true,s,walk,trot,cycle+(side<0?(trot?0f:.625f):(trot?.5f:.125f)));
-            DrawBrackenLeg(p,hip,false,s,walk,trot,cycle+(side<0?(trot?.5f:.875f):(trot?0f:.375f)));
+            var breast=Hp(.270f*s,1.59f+front,.555f);
+            var hip=Hp(.287f*s,1.54f+back,-.627f);
+            DrawBrackenLeg(p,breast,true,side,gait,cycle);
+            DrawBrackenLeg(p,hip,false,side,gait,cycle);
         }
 
         var hair=poll+Hp(0,.051f,-.056f);
-        var mid=Hp(-.045f,1.90f+hy,.563f);
-        var withers=Hp(-.042f,1.76f+bob,.31f);
+        var mid=Hp(-.045f+yawHead*.33f,1.90f+front+nod*.53f,.563f+hz*.31f);
+        var withers=Hp(-.042f,1.76f+front,.31f);
         p.Tube(hair,mid,.074f,.076f,.093f,.068f,BrackenMane);
         p.Tube(mid,withers,.094f,.075f,.036f,.035f,BrackenMane);
         p.Tube(hair+Hp(0,.016f,.026f),poll+Hp(0,-.045f,.188f),.034f,.041f,.012f,.010f,BrackenHair);
         p.Tube(mid+Hp(-.044f,.025f,.036f),mid+Hp(-.142f,-.18f,.003f),.035f,.039f,.009f,.010f,BrackenMane);
         p.Tube(hair+Hp(-.041f,.017f,.002f),mid+Hp(-.073f,.060f,.011f),.018f,.018f,.020f,.018f,BrackenHair);
-        var tailRoot=Hp(0,1.62f+bob,-1.022f);
-        var tailBend=Hp(tail*.38f,1.29f+bob,-1.245f);
-        var tailDrop=Hp(tail,.89f+bob,-1.42f-(trot?.13f:0));
-        var tailEnd=Hp(tail*.8f,.53f+(trot?.13f:0)+bob,-1.46f-(trot?.21f:0));
+        var tailRoot=Hp(0,1.62f+back,-1.022f);
+        var tailBend=Hp(tail*.38f,1.29f+back,-1.245f-(canter?.08f:0));
+        var tailDrop=Hp(tail,.89f+back+(canter?.098f:0),-1.42f-(canter?.25f:trot?.13f:0));
+        var tailEnd=Hp(tail*.84f,.53f+(canter?.32f:trot?.13f:0)+back,-1.46f-(canter?.32f:trot?.21f:0));
         p.Tube(tailRoot,tailBend,.073f,.069f,.112f,.087f,BrackenMane);
         p.Egg(tailBend,.108f,.115f,.101f,BrackenMane);
         p.Tube(tailBend,tailDrop,.104f,.082f,.071f,.063f,BrackenMane);
         p.Tube(tailDrop,tailEnd,.069f,.067f,.015f,.016f,BrackenMane);
         p.Tube(tailBend+Hp(-.052f,.029f,-.018f),tailDrop+Hp(-.039f,.014f,-.019f),.018f,.022f,.012f,.009f,BrackenHair);
         DrawBrackenTack(p,bob,poll,cheek,nose,mounted);
-        if(mounted)DrawBrackenRider(p,bob,cycle,walk,trot,nose);
+        if(mounted)DrawBrackenRider(p,bob,cycle,gait,nose);
     }
 
-    static void DrawBrackenLeg(BrackenRaster p,HorsePoint baseJoint,bool fore,float side,bool moving,bool trot,float phase){
-        float t=HorseRepeat(phase),swing=trot?.55f:.68f,reach=trot?.425f:.265f;
-        float lift=0,lead=0;
-        if(moving){
-            if(t<swing)lead=HorseMix(reach,-reach,t/swing);
-            else{
-                float u=(t-swing)/(1-swing),ease=u*u*(3-2*u);
-                lead=HorseMix(-reach,reach,ease);
-                lift=(float)Math.Sin(u*Math.PI)*(trot?.235f:.132f);
-            }
-        }
-        if(!moving)lead=side*(fore?.041f:-.067f);
-        float z=fore?.622f:-.714f;
-        var elbow=Hp(side*(fore?.278f:.285f),fore?1.005f:1.026f,(fore?.532f:-.483f)+lead*.26f);
-        var bend=Hp(side*(fore?.267f:.306f),(fore?.605f:.578f)+lift*.82f,
-            (fore?.641f:-.843f)+lead*.68f+(fore?-lift*.57f:lift*.29f));
-        var ankle=Hp(side*(fore?.272f:.312f),.168f+lift,z+lead-(fore?lift*.16f:0));
-        var toe=Hp(side*(fore?.272f:.312f),.075f+lift,z+.056f+lead);
+    static void DrawBrackenLeg(BrackenRaster p,HorsePoint baseJoint,bool fore,int side,HorseGait gait,float cycle){
+        var foot=BrackenFootfall(gait,fore,side,cycle);
+        float x=baseJoint.x,z=fore?.622f:-.714f;
+        // The proximal hinge follows the weight transfer from the torso. The
+        // distal hinge solves to the planted sole rather than stretching to a guessed knee.
+        float zDrive=(fore?-.083f:.177f)+foot.z*(fore?.65f:.55f);
+        float upperLength=fore?.525f:.539f;
+        float along=Mathf.Sqrt(Mathf.Max(.026f,upperLength*upperLength-zDrive*zDrive));
+        var elbow=Hp(x,baseJoint.y-along,baseJoint.z+zDrive);
+        var ankle=Hp(x,.166f+foot.lift,z+foot.z-(fore?foot.flex*.064f:foot.flex*.037f));
+        var knee=BrackenHinge(elbow,ankle,fore?.512f:.504f,fore?.547f:.566f,fore?1f:-1f);
+        var toe=Hp(x,.074f+foot.lift,z+.056f+foot.z+foot.flex*.024f);
         p.Tube(baseJoint,elbow,fore?.139f:.173f,fore?.168f:.187f,.093f,fore?.105f:.131f,BrackenLeg);
         p.Egg(elbow,.092f,.096f,.105f,BrackenLeg);
-        p.Tube(elbow,bend,.092f,.104f,.052f,.058f,BrackenLeg);
-        p.Egg(bend,.055f,.067f,.064f,BrackenLeg);
-        p.Tube(bend,ankle,.050f,.053f,.042f,.048f,BrackenSock);
+        p.Tube(elbow,knee,.092f,.104f,.056f,.061f,BrackenLeg);
+        p.Egg(knee,.057f,.068f,.064f,BrackenLeg);
+        p.Tube(knee,ankle,.050f,.053f,.042f,.048f,BrackenSock);
         p.Tube(ankle,toe,.045f,.053f,.078f,.090f,BrackenSock);
-        p.Tube(toe+Hp(0,.036f,-.016f),toe+Hp(0,-.073f,.012f),.077f,.088f,.090f,.111f,BrackenHoof);
+        p.Tube(toe+Hp(0,.036f,-.015f),toe+Hp(0,-.065f,.013f-foot.flex*.035f),.077f,.088f,.090f,.111f,BrackenHoof);
     }
 
     static void DrawBrackenTack(BrackenRaster p,float bob,HorsePoint poll,HorsePoint cheek,HorsePoint nose,bool mounted){
@@ -306,12 +321,16 @@ namespace Aeloria {
         }
     }
 
-    static void DrawBrackenRider(BrackenRaster p,float bob,float cycle,bool moving,bool trot,HorsePoint nose){
-        float bounce=moving?(float)Math.Sin(cycle*Math.PI*4)*(trot?.044f:.018f):0;
-        float lean=trot?.161f:moving?.116f:.077f;
-        var seat=Hp(0,1.875f+bob,-.115f);
-        var ribs=Hp(0,2.174f+bob+bounce,seat.z+lean*.58f);
-        var crown=Hp(0,2.394f+bob+bounce,seat.z+lean+.038f);
+    static void DrawBrackenRider(BrackenRaster p,float bob,float cycle,HorseGait gait,HorsePoint nose){
+        bool canter=gait==HorseGait.Canter,trot=gait==HorseGait.Trot,moving=gait!=HorseGait.Idle;
+        float phase=cycle*Mathf.PI*2;
+        float damp=canter?Mathf.Sin(phase-1.26f)*.074f:trot?Mathf.Sin(phase*2-1.40f)*.043f:
+            moving?Mathf.Sin(phase*2-.74f)*.018f:0f;
+        float post=trot?Mathf.Max(0,Mathf.Sin(phase-.85f))*.049f:0f;
+        float lean=canter?.208f+Mathf.Sin(phase-.33f)*.081f:trot?.158f+Mathf.Sin(phase-1.09f)*.033f:moving?.104f:.077f;
+        var seat=Hp(0,1.875f+bob+post,-.115f);
+        var ribs=Hp(0,2.174f+bob*.71f+post+damp,seat.z+lean*.58f);
+        var crown=Hp(0,2.394f+bob*.62f+post+damp*.76f,seat.z+lean+.038f);
         p.Egg(seat,.164f,.127f,.141f,RiderCloth);
         p.Tube(seat+Hp(0,.055f,0),ribs,.148f,.121f,.197f,.118f,RiderCloth);
         p.Egg(ribs,.198f,.135f,.123f,RiderSteel);
@@ -322,7 +341,7 @@ namespace Aeloria {
             .103f,.044f,.092f,.044f,RiderBoot);
         p.Egg(crown+Hp(0,-.128f,-.005f),.126f,.047f,.119f,RiderScarf);
         var scarf=crown+Hp(-.087f,-.131f,-.066f);
-        var scarfMid=scarf+Hp(-.063f,-.045f,-.197f-(trot?.048f:0));
+        var scarfMid=scarf+Hp(-.063f,-.045f,-.197f-(canter?.092f:trot?.048f:0));
         var scarfTip=scarfMid+Hp(.028f,-.040f,-.163f-(moving?.053f:0));
         p.Tube(scarf,scarfMid,.050f,.028f,.044f,.022f,RiderScarf);
         p.Tube(scarfMid,scarfTip,.041f,.021f,.010f,.011f,RiderScarf);
@@ -339,7 +358,7 @@ namespace Aeloria {
             p.TintLine(ankle+Hp(.058f*s,-.072f,.013f),ankle+Hp(.057f*s,-.073f,.136f),BrackenBrass);
             var shoulder=ribs+Hp(.148f*s,.009f,-.002f);
             var elbow=ribs+Hp(.207f*s,-.159f,.071f);
-            var hand=ribs+Hp(.111f*s,-.145f,.344f+(trot?.06f:0));
+            var hand=ribs+Hp(.111f*s,-.145f-damp*.4f,.344f+(canter?.095f:trot?.06f:0));
             p.Tube(shoulder,elbow,.064f,.068f,.053f,.054f,RiderSteel);
             p.Egg(elbow,.061f,.061f,.062f,RiderSteel);
             p.Tube(elbow,hand,.052f,.053f,.039f,.040f,RiderCloth);
