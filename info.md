@@ -107,3 +107,7 @@ A gold diamond and distance identify the next story destination on the HUD, mini
 ## Sumo - 2026-12-17
 
 Added 27 optional story conversation topics: Vaelen before his decision, Lark and three professors at Charterlight, Mirel, and the five Ash-Trenches contacts and records. Marrow and the Foundry foreman now react to the current evidence and allegiance. Asking a question never submits a quest choice. Checked against Windows Unity player references; native visual playtest pending.
+
+## Sumo - 2026-12-17
+
+0.4.2 adds a Windows display mode toggle under Settings > Graphics. Windowed mode is resizable. Borderless Fullscreen uses the game's current monitor; switching back restores the previous window size within the monitor bounds. The choice is saved separately from chronicles.

@@ -6,7 +6,9 @@ A playable dark-fantasy game prototype set above a cloud sea. Explore Solvath as
 
 ## Play on Windows
 
-Download **AeloriaLauncher.exe** once from the [Windows preview releases](https://github.com/Sumo4767/Aeloria/releases/tag/v0.3.0). Open it to check for updates; choose **Install** or **Update**, then **Play**. Close the game before updating. The launcher verifies the download, leaves your chronicles alone, and lets you play an installed build offline. The [launcher guide](Tools/Launcher/README.md) covers previous builds and storage.
+In the Windows game, open **Settings > Graphics** to switch between Windowed and Borderless Fullscreen. The setting applies immediately and is shared by all chronicles. The window can be resized in Windowed mode.
+
+Download **AeloriaLauncher.exe** once from the [Windows preview releases](https://github.com/Sumo4767/Aeloria/releases). Open it to check for updates; choose **Install** or **Update**, then **Play**. Close the game before updating. The launcher verifies the download, leaves your chronicles alone, and lets you play an installed build offline. The [launcher guide](Tools/Launcher/README.md) covers previous builds and storage.
 
 You can also download the Windows x64 ZIP and extract the entire archive. Open **Aeloria.exe** from the extracted folder and keep it next to **Aeloria_Data** and the other files. To delete a chronicle, select an occupied title-screen slot, choose **Delete save**, and confirm the named slot. **Cancel** or **Esc** leaves it untouched.
 
