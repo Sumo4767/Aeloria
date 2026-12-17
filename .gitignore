@@ -1,0 +1,16 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uilds/
+/[Ll]ogs/
+/UserSettings/
+.vs/
+*.csproj
+*.sln
+*.slnx
+/.vscode/
+/.idea/
+/[Bb]uild/
+/[Rr]eleases/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
