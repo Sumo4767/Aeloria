@@ -16,7 +16,7 @@ namespace Aeloria
         Color tetherBurstColor;
         MaterialPropertyBlock tetherInk;
 
-        Adversary TetherEnemy(int index)=>index==0?rival:index==1?scout:widow;
+        Adversary TetherEnemy(int index)=>MeridianCombatEnemy(index);
         static bool TetherTargetable(Adversary e)=>e!=null&&!e.ally&&!e.down&&e.root&&e.root.gameObject.activeInHierarchy;
         static Vector3 TetherCenter(Adversary e)=>e.root.position+Vector3.up*(e.type==Thread?.76f:1.16f);
         static bool TetherWorldClear(Vector3 a,Vector3 b)=>
@@ -28,7 +28,7 @@ namespace Aeloria
         Adversary PickTetherVictim(Vector3 from,Vector3 heading,float reach,float cone)
         {
             Adversary found=null; float best=cone;
-            for(int i=0;i<3;i++){
+            for(int i=0;i<MeridianCombatTargetCount;i++){
                 var e=TetherEnemy(i);
                 if(!TetherTargetable(e))continue;
                 Vector3 to=TetherCenter(e)-from;float d=to.magnitude;
@@ -80,7 +80,7 @@ namespace Aeloria
             Vector3 at=TetherCenter(target);
             if(magic==AeloriaEcho.Magic.Storm){
                 Adversary second=null;float best=StormChainReach*StormChainReach;
-                for(int i=0;i<3;i++){
+                for(int i=0;i<MeridianCombatTargetCount;i++){
                     var candidate=TetherEnemy(i);
                     if(candidate==target||!TetherTargetable(candidate))continue;
                     var point=TetherCenter(candidate);float sq=(point-at).sqrMagnitude;
@@ -122,7 +122,7 @@ namespace Aeloria
                 bool wall=Physics.SphereCast(tetherFirePos,EmberRadius,tetherFireDir,out var hit,step,
                     Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
                 float best=step;Adversary direct=null;
-                for(int i=0;i<3;i++){
+                for(int i=0;i<MeridianCombatTargetCount;i++){
                     var candidate=TetherEnemy(i);
                     if(!TetherTargetable(candidate))continue;
                     if(TetherSphereEntry(tetherFirePos,tetherFireDir,best,TetherCenter(candidate),candidate.type==Thread?.98f:.76f,out float entry)
@@ -159,7 +159,7 @@ namespace Aeloria
             PlaySchoolCue(0,point,.54f);
             if(direct!=null)HitAdversary(direct,AeloriaEcho.Magic.Ember,TetherDirect);
             if(screen!=Screen.Play)return;
-            for(int i=0;i<3;i++){
+            for(int i=0;i<MeridianCombatTargetCount;i++){
                 var nearby=TetherEnemy(i);
                 if(nearby==direct||!TetherTargetable(nearby))continue;
                 Vector3 at=TetherCenter(nearby);float d=Vector3.Distance(point,at);
@@ -187,7 +187,8 @@ namespace Aeloria
             tetherEmberCore=MakeTetherLine("Ember bright coal",8,true);
             tetherImpact=MakeTetherLine("runic impact petals",24,true);
             tetherArcs=new[]{MakeTetherLine("Storm / first arc",12),MakeTetherLine("Storm / chain arc",12)};
-            tetherStatus=new[]{MakeTetherLine("affliction 1",22,true),MakeTetherLine("affliction 2",22,true),MakeTetherLine("affliction 3",22,true)};
+            tetherStatus=new LineRenderer[MeridianCombatTargetCount];
+            for(int i=0;i<tetherStatus.Length;i++)tetherStatus[i]=MakeTetherLine("affliction "+(i+1),22,true);
         }
 
         void TintTetherLine(LineRenderer line,Color c,float glow=1f)
@@ -276,7 +277,7 @@ namespace Aeloria
         void DrawTetherStatus()
         {
             if(tetherStatus==null)return;
-            for(int i=0;i<3;i++){
+            for(int i=0;i<MeridianCombatTargetCount;i++){
                 var line=tetherStatus[i];var foe=TetherEnemy(i);
                 line.enabled=TetherTargetable(foe)&&(foe.tetherRootLeft>0||foe.tetherChillLeft>0);
                 if(!line.enabled)continue;
@@ -302,7 +303,7 @@ namespace Aeloria
         void ClearTetherArts()
         {
             tetherFireLeft=tetherImpactLife=0;HideTetherArt();ClearCombatBlooms();
-            for(int i=0;i<3;i++){
+            for(int i=0;i<MeridianCombatTargetCount;i++){
                 var e=TetherEnemy(i);if(e==null)continue;
                 e.tetherChillGap=e.tetherChillLeft=e.tetherRootGap=e.tetherRootLeft=0;
             }

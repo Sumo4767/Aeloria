@@ -193,7 +193,7 @@ namespace Aeloria
             Adversary best=null;
             hitDistance=terrain;
             float limit=Mathf.Min(distance,terrain);
-            for(int i=0;i<3;i++)
+            for(int i=0;i<MeridianCombatTargetCount;i++)
             {
                 var e=SchoolAdversary(i);
                 if(!SchoolDartTarget(e))continue;

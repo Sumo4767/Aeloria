@@ -130,14 +130,14 @@ namespace Aeloria {
     }
     void ResolveBladeSweep(){
         int first=-1;float nearest=float.PositiveInfinity;
-        for(int i=0;i<3;i++)
+        for(int i=0;i<MeridianCombatTargetCount;i++)
             if(InBladeArc(TetherEnemy(i),out float range)&&range<nearest){first=i;nearest=range;}
         if(first<0)return;
         var focus=TetherEnemy(first);
         ConfirmBladeImpact(focus,VaelenGuardFactor(focus,AeloriaEcho.Magic.Unmarked)<1f);
         float force=GearMelee(bladePattern==2?31f:bladePattern==1?23f:20f);
         HitAdversary(focus,AeloriaEcho.Magic.Unmarked,force+ConsumeParryRiposte(focus));
-        for(int i=0;i<3&&screen==Screen.Play;i++)
+        for(int i=0;i<MeridianCombatTargetCount&&screen==Screen.Play;i++)
         {
             if(i==first)continue;
             var foe=TetherEnemy(i);

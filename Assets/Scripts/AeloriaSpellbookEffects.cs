@@ -15,13 +15,13 @@ namespace Aeloria
         int schoolChainCount;
         Vector3 SchoolForward=>Quaternion.Euler(0,yaw,0)*Vector3.forward;
         static int schoolLampId=>Shader.PropertyToID("_AelSchoolLantern");
-        Adversary SchoolAdversary(int i)=>i==0?rival:i==1?scout:widow;
+        Adversary SchoolAdversary(int i)=>MeridianCombatEnemy(i);
         static bool SchoolVisible(Vector3 a,Vector3 b)=>!Physics.Linecast(a,b,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
 
         Adversary FindSchoolEnemy(Vector3 from,Vector3 forward,float max,float cone,Adversary omit=null)
         {
             Adversary best=null;float merit=float.NegativeInfinity;
-            for(int i=0;i<3;i++)
+            for(int i=0;i<MeridianCombatTargetCount;i++)
             {
                 var e=SchoolAdversary(i);
                 if(e==omit||!SchoolDartTarget(e))continue;
@@ -149,7 +149,7 @@ namespace Aeloria
             {
                 var forward=SchoolForward;var origin=center+Vector3.up*.95f;
                 SchoolTrace(origin,origin+forward*5.15f,7);
-                for(int i=0;i<3;i++)
+                for(int i=0;i<MeridianCombatTargetCount;i++)
                 {
                     var e=SchoolAdversary(i);
                     if(!SchoolDartTarget(e))continue;
@@ -196,7 +196,7 @@ namespace Aeloria
             if(schoolSealLeft>0)
             {
                 schoolSealLeft=Mathf.Max(0,schoolSealLeft-dt);
-                for(int i=0;i<3&&screen==Screen.Play;i++)
+                for(int i=0;i<MeridianCombatTargetCount&&screen==Screen.Play;i++)
                 {
                     var e=SchoolAdversary(i);
                     if(!SchoolDartTarget(e))continue;
@@ -232,7 +232,7 @@ namespace Aeloria
                 {
                     SchoolImpact(11,schoolSunPoint+Vector3.up*.09f,true);
                     SpawnCombatBloom(BloomKind.Sunfall,schoolSunPoint+Vector3.up*.06f,SchoolSunRadius);
-                    for(int i=0;i<3&&screen==Screen.Play;i++)
+                    for(int i=0;i<MeridianCombatTargetCount&&screen==Screen.Play;i++)
                     {
                         var e=SchoolAdversary(i);
                         if(!SchoolDartTarget(e))continue;
