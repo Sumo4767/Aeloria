@@ -134,12 +134,13 @@ namespace Aeloria {
         if(meridianArena==2)ResetArcOneSpider(arcOne.threadwidow,arcOne.nightweft);
         meridianArena=area;
         if(area==1){
-            ResetArcOneRootwarden(arcOne.rootwarden);
+            ResetArcOneRootwarden(arcOne.rootwarden&&bossPractice!=1);
             ArcOneRootwardenReward=OnArcOneRootwardenDefeated;
             BuildArcOneRootwarden(RootwardenFloor);
         }else if(area==2){
             ArcOneSpiderClaimReward=OnArcOneSpiderGrimoireClaimed;
-            ResetArcOneSpider(arcOne.threadwidow,arcOne.nightweft);
+            ArcOneSpiderDefeatNotice=OnArcOneSpiderDefeated;
+            ResetArcOneSpider(arcOne.threadwidow&&bossPractice!=2,arcOne.nightweft||bossPractice==2);
             BuildArcOneSpiderArena(UnderkeepFloor);
         }else if(area==3)EnsureVeridia();
     }
@@ -179,11 +180,13 @@ namespace Aeloria {
         return false;
     }
     void OnArcOneRootwardenDefeated(){
+        if(InBossPractice){StoryNote("Practice victory. Leave by the entrance to return unchanged.");return;}
         if(arcOne.rootwarden)return;
         arcOne.rootwarden=true;SaveWorld();
         StoryNote("The Rootwarden falls. The seal whispers from below: keeper, not king. Return to the threshold to descend.");
     }
     void OnArcOneSpiderDefeated(){
+        if(InBossPractice){StoryNote("Practice victory. Leave by the entrance to return unchanged.");return;}
         if(arcOne.threadwidow)return;
         arcOne.threadwidow=true;SaveWorld();
         StoryNote("The Threadwidow is still. Its grimoire lies by the north arch.");

@@ -164,10 +164,10 @@ namespace Aeloria {
         }
     }
     void ResumeWorld(){if(screen==Screen.Pause)SetStoryScreen(Screen.Play);}
-    void ReturnTitle(){if(sessionStarted&&screen!=Screen.Intro)SaveWorld();sessionStarted=false;SetStoryScreen(Screen.Title);confirmFresh=false;}
+    void ReturnTitle(){if(InBossPractice)FinishBossPractice("");if(sessionStarted&&screen!=Screen.Intro)SaveWorld();sessionStarted=false;SetStoryScreen(Screen.Title);confirmFresh=false;}
     void StoryNote(string message){notice=message;noticeUntil=Time.unscaledTime+5.6f;}
     void SaveWorld(){
-        if(!sessionStarted||screen==Screen.Title||screen==Screen.Intro||!body)return;
+        if(InBossPractice){StoryNote("Practice does not save.");return;}if(!sessionStarted||screen==Screen.Title||screen==Screen.Intro||!body)return;
         var state=new StorySave{stage=stage,rootFate=rootFate,position=MeridianSavePosition(AeloriaHouseSavePosition(walker.position)),yaw=yaw,hp=Mathf.Max(1,hp),
             energy=energy,threadDown=threadDown,echo=echo,solvathMapVersion=SolvathTravelVersion,solvathRest=solvathRest,horse=CaptureAeloriaHorse(),civic=civic,frontier=frontier,gear=gear,meridian=arcOne};
         SaveSchoolMagic(state);
@@ -514,7 +514,7 @@ namespace Aeloria {
         if(damage<=0)return;
         InterruptSchoolMend();hp=Mathf.Max(0,hp-damage);
         if(!blocked)blink=.44f;
-        if(hp>0)return;
+        if(hp>0)return;if(InBossPractice){FinishBossPractice("Practice ended. Your chronicle is unchanged.");return;}
         bool promoted=source!=null&&source.type==Scout&&echo.RecordPlayerDeath();
         hp=100;energy=100;attack=dodge=0;CancelBladeFeedback();ResetDefense(true);ResetAeloriaHorseAfterFall();ClearSchoolEffects();ClearTetherArts();SetWalker(SolvathRespawnPosition());
         ResetAdversaries();RefreshAdversaries();
@@ -529,6 +529,7 @@ namespace Aeloria {
     void TickContext(bool e){
         nearbyText="";
         Vector3 p=walker.position;
+        if(TryExitBossPractice(p,e))return;
         if(meridianArena==2&&TryArcOneSpiderContext(p,e))return;
         if(TryVeridiaContext(p,e)||TryArcOneOverworldContext(p,e))return;
         if(TryAshwatchShelfContext(p,e)||TryMeridianOutpostContext(p,e)||TryAeloriaHouseContext(p,e)||TryCharterlightContext(p,e)||TrySchoolMagicContext(p,e)||TryGrimoireChestContext(p,e)||TrySolvathFrontierSettlementContext(p,e)||TryCivicContext(p,e)||TryContextAeloriaHorse(p,e)||TickSolvathJourneyContext(p,e))return;

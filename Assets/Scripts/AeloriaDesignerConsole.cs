@@ -125,6 +125,8 @@ namespace Aeloria {
         var args=entry.Trim().Split(new[]{' ','\t'},StringSplitOptions.RemoveEmptyEntries);
         if(args.Length==0)return "";
         string verb=args[0].ToLowerInvariant();
+        if(InBossPractice&&(verb!="help"&&verb!="pos"&&verb!="exit"))
+            return "Practice never changes your chronicle. Close the console and use the entrance to leave.";
         if(args.Length==1){
             switch(verb){
                 case "help":
@@ -132,6 +134,7 @@ namespace Aeloria {
                         "god [on/off]  /  combat damage immunity, this session only\n"+
                         "places  /  list destinations      goto <place>\n"+
                         "spells  /  list runes      learn <rune name> or learn all\n"+
+                        "practice rootwarden | practice threadwidow  /  after first victory, no saving\n"+
                         "give marks <1-99>  /  wallet capped at 99";
                 case "pos":
                     return FormattableString.Invariant($"X {walker.position.x:0.00}  Y {walker.position.y:0.00}  Z {walker.position.z:0.00}  |  Chronicle {selectedSlot+1}");
@@ -180,6 +183,8 @@ namespace Aeloria {
             case "goto":
                 return args.Length<2?"Usage: goto <place>. Type places for names.":
                     DesignerGoto(NormalizeDesignerName(string.Join(" ",args,1,args.Length-1)));
+            case "practice":
+                return args.Length!=2?"Usage: practice rootwarden | practice threadwidow":StartBossPractice(args[1]);
             case "learn":
                 return args.Length<2?"Usage: learn <rune name> | learn all. Type spells for names.":
                     DesignerTeach(NormalizeDesignerName(string.Join(" ",args,1,args.Length-1)));
