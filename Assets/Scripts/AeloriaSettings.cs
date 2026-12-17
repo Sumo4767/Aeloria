@@ -86,6 +86,7 @@ namespace Aeloria {
     }
     ButtonControl BoundButton(Binding action,Keyboard keys){
         int value=bindings[(int)action];
+        if(SwordSkillChordConsumes(keys,value))return null;
         if(value>=0)return keys!=null?keys[(Key)value]:null;
         var mouse=Mouse.current;
         return mouse==null?null:value==MouseLeft?mouse.leftButton:value==MouseRight?mouse.rightButton:mouse.middleButton;

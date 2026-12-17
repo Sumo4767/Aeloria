@@ -18,7 +18,7 @@ namespace Aeloria {
         public HorseChronicle horse;
         public CivicChronicle civic;
         public FrontierChronicle frontier;
-        public GearChronicle gear;public MeridianChronicle meridian;
+        public GearChronicle gear;public MeridianChronicle meridian;public SwordSkillChronicle swordSkills;
     }
     sealed class Adversary {
         public Transform root,rig,arm,forelimb;
@@ -133,6 +133,7 @@ namespace Aeloria {
         RestoreAeloriaHorse(state?.horse);
         LoadSchoolMagic(state);
         LoadAeloriaGear(state?.gear);
+        LoadSwordSkills(state?.swordSkills);
         RefreshAeloriaGrimoireChests();
         sessionStarted=true;nearbyText="";notice="";
         if(load){SetStoryScreen(Screen.Play);RefreshAdversaries();StoryNote("Solvath remembered this world.");}
@@ -170,7 +171,7 @@ namespace Aeloria {
     void SaveWorld(){
         if(InBossPractice){StoryNote("Practice does not save.");return;}if(!sessionStarted||screen==Screen.Title||screen==Screen.Intro||!body)return;
         var state=new StorySave{stage=stage,rootFate=rootFate,position=MeridianSavePosition(AeloriaHouseSavePosition(walker.position)),yaw=yaw,hp=Mathf.Max(1,hp),
-            energy=energy,threadDown=threadDown,echo=echo,solvathMapVersion=SolvathTravelVersion,solvathRest=solvathRest,horse=CaptureAeloriaHorse(),civic=civic,frontier=frontier,gear=gear,meridian=arcOne};
+            energy=energy,threadDown=threadDown,echo=echo,solvathMapVersion=SolvathTravelVersion,solvathRest=solvathRest,horse=CaptureAeloriaHorse(),civic=civic,frontier=frontier,gear=gear,meridian=arcOne,swordSkills=swordSkills};
         SaveSchoolMagic(state);
         PlayerPrefs.SetString(StoryKey(selectedSlot),JsonUtility.ToJson(state));PlayerPrefs.Save();
         StoryNote("World "+(selectedSlot+1)+" saved.");
@@ -244,7 +245,8 @@ namespace Aeloria {
         bool guardNow=onFoot&&BoundHeld(Binding.Guard,k);
         SetGuardInput(onFoot&&!dashTap&&guardTap,guardNow);
         UpdateSchoolMagicInput(k,onFoot,dashTap,schoolTap);
-        if(onFoot&&!dashTap&&!schoolTap&&bladeTap)QueuePlayerBlade(CameraRelativeMove(k));
+        bool skillChord=HandleSwordSkillInput(k,onFoot&&!dashTap&&!schoolTap&&!guardNow&&Cursor.lockState==CursorLockMode.Locked);
+        if(onFoot&&!dashTap&&!schoolTap&&!skillChord&&bladeTap)QueuePlayerBlade(CameraRelativeMove(k));
         if(onFoot&&!dashTap&&!schoolTap&&castTap)QueueStrike(artMagic[chosenMagic]);
         if(onFoot&&!dashTap&&!schoolTap&&emberTap)QueueStrike(AeloriaEcho.Magic.Ember);
         TickSolvathFrontier();
