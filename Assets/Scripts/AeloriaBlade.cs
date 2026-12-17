@@ -109,6 +109,7 @@ namespace Aeloria {
         bladeVariation=bladePattern;
     }
     bool InBladeArc(Adversary foe,out float distance){
+        if(foe!=null&&foe==arcOneSpider)return TryArcOneSpiderBlade(foe,out distance);
         distance=0;
         if(foe==null||foe.down||foe.ally||!foe.root||!foe.root.gameObject.activeInHierarchy)return false;
         Vector3 delta=foe.root.position-walker.position;
