@@ -31,12 +31,12 @@ float AelVeilMask(float2 q)
     return AelCloudNoise(p)*.58+AelCloudNoise(p*2.35+72)*.27+AelCloudNoise(p*5.55+19)*.15;
 }
 
-float3 AelCloudDeck(float3 behind,float2 point,float viewDepth,float seed,
+float3 AelCloudDeck(float3 behind,float2 planeHit,float viewDepth,float seed,
                     float probability,float light,float shade)
 {
     // Sample on the same square grid at every orientation. Grain is anchored to
     // the world and the ledges break into hand-pixel-like clusters, not smooth blur.
-    float2 stone=floor(point/3.5);
+    float2 stone=floor(planeHit/3.5);
     float2 q=(stone+.5)*float2(.046,.082)+seed;
     float density=AelVeilMask(q);
     float skirt=smoothstep(probability-.072,probability-.012,density);
