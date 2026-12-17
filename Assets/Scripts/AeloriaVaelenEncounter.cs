@@ -8,6 +8,7 @@ namespace Aeloria {
         "The Choir… cannot hear me now.",
         "If you would bind me, let it be by your word. Not theirs."
     };
+    static readonly float[] vaelenReadingSeconds={3.4f,4.0f,2.6f,4.2f};
     int vaelenTalking=-1,vaelenYieldBeat=-1;
     float vaelenTalkUntil,vaelenYieldAt,vaelenSettledUntil;
     bool vaelenWarnedFirst,vaelenWarnedReturn;
@@ -16,14 +17,13 @@ namespace Aeloria {
 
     void ResetVaelenPresentation(){
         vaelenWarnedFirst=vaelenWarnedReturn=false;
-        vaelenYieldBeat=-1;vaelenTalking=-1;vaelenTalkUntil=0;vaelenSettledUntil=0;StopVaelenVoice();
+        vaelenYieldBeat=-1;vaelenTalking=-1;vaelenTalkUntil=0;vaelenSettledUntil=0;
         if(vaelenAnchorRing)vaelenAnchorRing.gameObject.SetActive(false);
     }
-    void SpeakVaelen(int index,Adversary v){
+    void ShowVaelenDialogue(int index,Adversary v){
         if(v==null||!v.root)return;
         vaelenTalking=index;
-        vaelenTalkUntil=Time.unscaledTime+VaelenLineSeconds(index)+.24f;
-        PlayVaelenLine(index,v.root.position+Vector3.up*1.58f);
+        vaelenTalkUntil=Time.unscaledTime+vaelenReadingSeconds[index]+.24f;
     }
     void BeginVaelenYield(Adversary v){
         if(screen==Screen.VaelenYield||screen==Screen.Choices||echo.stage!=AeloriaEcho.Stage.AwaitingChoice||v==null||!v.root)return;
@@ -38,21 +38,21 @@ namespace Aeloria {
         if(screen!=Screen.VaelenYield)return;
         if(skip||rival==null||!rival.root){FinishVaelenYield();return;}
         float age=Time.unscaledTime-vaelenYieldAt;
-        float second=.56f+VaelenLineSeconds(2)+.35f;
-        if(age>=second&&vaelenYieldBeat<3){vaelenYieldBeat=3;SpeakVaelen(3,rival);}
-        else if(age>=.42f&&vaelenYieldBeat<2){vaelenYieldBeat=2;SpeakVaelen(2,rival);}
+        float second=.56f+vaelenReadingSeconds[2]+.35f;
+        if(age>=second&&vaelenYieldBeat<3){vaelenYieldBeat=3;ShowVaelenDialogue(3,rival);}
+        else if(age>=.42f&&vaelenYieldBeat<2){vaelenYieldBeat=2;ShowVaelenDialogue(2,rival);}
         PoseVaelen(rival,0,0,false,false,0);
-        if(age>=second+VaelenLineSeconds(3)+.65f)FinishVaelenYield();
+        if(age>=second+vaelenReadingSeconds[3]+.65f)FinishVaelenYield();
     }
     void FinishVaelenYield(){
-        StopVaelenVoice();vaelenTalking=-1;SetStoryScreen(Screen.Choices);
+        vaelenTalking=-1;SetStoryScreen(Screen.Choices);
     }
     void GetVaelenYieldCamera(out Vector3 eye,out Vector3 look){
         var root=rival.root.position;
         var right=Vector3.Cross(Vector3.up,vaelenCineSide);
         float age=Time.unscaledTime-vaelenYieldAt;
-        float cut=VaelenLineSeconds(2)+.9f;
-        float t=age<cut?Mathf.Clamp01(age/cut):Mathf.Clamp01((age-cut)/(VaelenLineSeconds(3)+.65f));
+        float cut=vaelenReadingSeconds[2]+.9f;
+        float t=age<cut?Mathf.Clamp01(age/cut):Mathf.Clamp01((age-cut)/(vaelenReadingSeconds[3]+.65f));
         if(age<cut){
             eye=root+vaelenCineSide*Mathf.Lerp(4.8f,3.9f,t)+right*Mathf.Lerp(-2.8f,-1.74f,t)+Vector3.up*2.23f;
             look=root+Vector3.up*1.44f;
@@ -96,8 +96,8 @@ namespace Aeloria {
     void TickVaelenBattle(Adversary e,float dt){
         Vector3 delta=walker.position-e.root.position;delta.y=0;float distance=delta.magnitude;
         if(distance<12.5f){
-            if(!e.returning&&!vaelenWarnedFirst){vaelenWarnedFirst=true;SpeakVaelen(0,e);}
-            if(e.returning&&!vaelenWarnedReturn){vaelenWarnedReturn=true;SpeakVaelen(1,e);}
+            if(!e.returning&&!vaelenWarnedFirst){vaelenWarnedFirst=true;ShowVaelenDialogue(0,e);}
+            if(e.returning&&!vaelenWarnedReturn){vaelenWarnedReturn=true;ShowVaelenDialogue(1,e);}
         }
         e.guardLeft=Mathf.Max(0,e.guardLeft-dt);
         e.guardGap=Mathf.Max(0,e.guardGap-dt);e.manaGap=Mathf.Max(0,e.manaGap-dt);

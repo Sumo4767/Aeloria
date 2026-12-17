@@ -31,3 +31,7 @@ F is the default guard key: tap to parry, hold to block. Settings opens from the
 ## Sumo - 2026-12-17
 
 Stay on Solvath for this pass. Veridia, Khar-Vex, and the Drift remain roadmap routes. The sword now follows held movement or neutral camera aim, with sweep, backhand, and overhead cels, buffered follow-ups, and matching hit arcs. The combat HUD groups vital meters, Tethers, direction and combo status, and Vaelen's warnings.
+
+## Sumo - 2026-12-17
+
+Vaelen's spoken audio is removed. His encounter lines and surrender scene still use timed text, and combat and ambient sound are unchanged.

@@ -14,7 +14,7 @@ Download the Windows x64 ZIP from Releases and extract the entire archive. Open 
 
 ## Controls
 
-Open **Settings** from the title or pause menu to rebind gameplay controls. The **Audio & camera** tab has separate music, effects, and dialogue levels, mouse sensitivity, and an invert look option.
+Open **Settings** from the title or pause menu to rebind gameplay controls. The **Audio & camera** tab has separate music and effects levels, mouse sensitivity, and an invert look option.
 
 | Input | Action |
 | --- | --- |
@@ -39,7 +39,7 @@ Click during recovery or soon after a swing to chain **sweep, backhand, and over
 The existing v0.1.0 Windows download predates the combat update described below. To try these changes, open the current Unity project.
 
 - Directional pixel animation over 3D scenery, with a skippable opening.
-- Vaelen starts hostile and returns adapted. His surrender scene leads to Execute, Tether, or Bind. Threadwidow is reserved for a later region.
+- Vaelen starts hostile and returns adapted. His text-only surrender scene leads to Execute, Tether, or Bind. Threadwidow is reserved for a later region.
 - Three independent local chronicle slots and an original soundtrack arranged for piano, chapel organ, and strings, plus original sound effects.
 
 Early prototype: keyboard and mouse are the supported controls. Areas beyond Ashward Basin are not playable in this build.

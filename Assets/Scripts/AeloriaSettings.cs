@@ -23,7 +23,7 @@ namespace Aeloria {
     bool escapePressed,escapeWasHeld;
     Screen settingsReturn=Screen.Title;
     bool settingsAudio, invertLook;
-    float lookSensitivity=1f, dialogueGain=1f;
+    float lookSensitivity=1f;
     int captureBinding=-1,captureFrame;
     string settingsNote="";
 
@@ -43,7 +43,6 @@ namespace Aeloria {
         for(int i=0;i<bindings.Length;i++)
             if(Array.IndexOf(bindings,bindings[i])!=i){Array.Copy(defaultBindings,bindings,bindings.Length);break;}
         SetAeloriaSoundLevels(PlayerPrefs.GetFloat(SettingsPrefix+"Music",1),PlayerPrefs.GetFloat(SettingsPrefix+"Effects",1));
-        dialogueGain=Mathf.Clamp01(PlayerPrefs.GetFloat(SettingsPrefix+"Dialogue",1));
         lookSensitivity=Mathf.Clamp(PlayerPrefs.GetFloat(SettingsPrefix+"Look",1),.25f,2.5f);
         invertLook=PlayerPrefs.GetInt(SettingsPrefix+"Invert",0)!=0;
     }
@@ -51,7 +50,6 @@ namespace Aeloria {
         for(int i=0;i<bindings.Length;i++)PlayerPrefs.SetInt(BindingPref(i),bindings[i]);
         PlayerPrefs.SetFloat(SettingsPrefix+"Music",aelMusicGain);
         PlayerPrefs.SetFloat(SettingsPrefix+"Effects",aelEffectsGain);
-        PlayerPrefs.SetFloat(SettingsPrefix+"Dialogue",dialogueGain);
         PlayerPrefs.SetFloat(SettingsPrefix+"Look",lookSensitivity);
         PlayerPrefs.SetInt(SettingsPrefix+"Invert",invertLook?1:0);
         PlayerPrefs.Save();
@@ -158,18 +156,15 @@ namespace Aeloria {
             float music=AelSettingSlider(l,y+174,"Music",aelMusicGain,0,1);
             float effects=AelSettingSlider(l,y+235,"Sound effects",aelEffectsGain,0,1);
             SetAeloriaSoundLevels(music,effects);
-            dialogueGain=AelSettingSlider(l,y+296,"Dialogue",dialogueGain,0,1);
-            lookSensitivity=AelSettingSlider(l,y+357,"Mouse sensitivity",lookSensitivity,.25f,2.5f);
-            if(vaelenVoice)vaelenVoice.volume=.82f*dialogueGain;
-            AelLabel(l,y+423,310,36,"Invert vertical look",17,aelBone);
-            if(AelAction(l+318,y+423,156,36,invertLook?"On":"Off",invertLook))invertLook=!invertLook;
+            lookSensitivity=AelSettingSlider(l,y+296,"Mouse sensitivity",lookSensitivity,.25f,2.5f);
+            AelLabel(l,y+362,310,36,"Invert vertical look",17,aelBone);
+            if(AelAction(l+318,y+362,156,36,invertLook?"On":"Off",invertLook))invertLook=!invertLook;
             AelLabel(l,y+480,812,24,"These preferences apply to every chronicle.",14,aelDull);
         }
         AelFill(l,y+526,812,1,aelBorder);
         if(AelAction(l,y+539,220,35,settingsAudio?"Reset audio & camera":"Reset controls")){
             if(settingsAudio){
-                SetAeloriaSoundLevels(1,1);dialogueGain=lookSensitivity=1;invertLook=false;
-                if(vaelenVoice)vaelenVoice.volume=.82f;
+                SetAeloriaSoundLevels(1,1);lookSensitivity=1;invertLook=false;
             }else {
                 Array.Copy(defaultBindings,bindings,bindings.Length);
                 captureBinding=-1;settingsNote="Default controls restored.";
