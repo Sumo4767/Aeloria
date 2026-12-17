@@ -177,6 +177,7 @@ namespace Aeloria {
     void SetWalker(Vector3 position){
         if(!SolvathCanRestore(position))position=Home;
         ResetAeloriaSwimming();
+        if(!IsMeridianPocket(position)&&!arcOneFlight)RestoreMeridianSky();
         PrepareMeridianLocation(position);
         CaptureAeloriaHouseTransition(position);
         PrewarmSolvathFrontier(position);
@@ -277,6 +278,7 @@ namespace Aeloria {
     }
     void UpdateStoryCamera(bool snap){
         if(!storyCamera||!walker)return;
+        SyncMeridianSky();
         Vector3 look,eye;
         if(screen==Screen.Title||(screen==Screen.Settings&&settingsReturn==Screen.Title)){
             float drift=Mathf.Sin(Time.unscaledTime*.105f);

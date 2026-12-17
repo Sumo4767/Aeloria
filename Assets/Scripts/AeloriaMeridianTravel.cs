@@ -27,6 +27,28 @@ namespace Aeloria {
         MiniChartAddFootprint(MiniXZ(BrassMarrow+Vector3.forward*2),new Vector2(12,13),0,2);
     }
 
+    Material meridianSky,previousMeridianSky;
+    static readonly int MeridianSkyFlavor=Shader.PropertyToID("_Flavor");
+    void SyncMeridianSky(){
+        bool visible=screen!=Screen.Title&&screen!=Screen.Intro&&!(screen==Screen.Settings&&settingsReturn==Screen.Title);
+        if(!visible||(!arcOneFlight&&meridianArena==0)){RestoreMeridianSky();return;}
+        if(!meridianSky){
+            var source=Resources.Load<Shader>("AeloriaMeridianSky");
+            if(!source||!source.isSupported)return;
+            meridianSky=new Material(source){name="Meridian air / chamber, cloud and smog"};
+            solvathResources.Add(meridianSky);
+        }
+        if(RenderSettings.skybox!=meridianSky){
+            previousMeridianSky=RenderSettings.skybox;
+            RenderSettings.skybox=meridianSky;
+        }
+        meridianSky.SetFloat(MeridianSkyFlavor,meridianArena==2?1:meridianArena==1?2:0);
+    }
+    void RestoreMeridianSky(){
+        if(meridianSky&&RenderSettings.skybox==meridianSky)
+            RenderSettings.skybox=previousMeridianSky?previousMeridianSky:twilightSky;
+    }
+
     void EnsureVeridia(){
         if(veridiaBuilt)return;
         BuildVeridiaIronDock(IronDockFloor);
