@@ -5,7 +5,7 @@ namespace Aeloria
 {
     public sealed partial class AeloriaCampaign
     {
-        const float SchoolSunRadius=3.08f, SchoolSunWind=.88f;
+        const float SchoolSunRadius=4.15f, SchoolSunWind=.96f;
         struct SchoolThorn { public Vector3 p,dir; public float left; }
         readonly SchoolThorn[] schoolThorns=new SchoolThorn[3];
         readonly Adversary[] schoolFanHit=new Adversary[3],schoolSealHit=new Adversary[3];
@@ -245,7 +245,7 @@ namespace Aeloria
                         var aim=SchoolDartCenter(e);float r=FlatDistance(aim,schoolSunPoint);
                         if(r>SchoolSunRadius||Mathf.Abs(e.root.position.y-schoolSunPoint.y)>1.55f||
                             !SchoolVisible(schoolSunPoint+Vector3.up*.56f,aim))continue;
-                        HitAdversary(e,AeloriaEcho.Magic.Ember,Mathf.Lerp(42,25,r/SchoolSunRadius));
+                        HitAdversary(e,AeloriaEcho.Magic.Ember,Mathf.Lerp(62,34,r/SchoolSunRadius));
                         StaggerSchoolEnemy(e,.59f,true);
                     }
                 }

@@ -174,7 +174,7 @@ namespace Aeloria
                 {
                     float a=SchoolHash(j+eventId*8,j+e.tone)*Mathf.PI*2;
                     float r=SchoolHash(j+e.tone*5,eventId+j);
-                    float spread=e.tone==11&&e.impact?2.8f:e.tone==7?1.36f:e.impact?1.1f:.85f;
+                    float spread=e.tone==11&&e.impact?SchoolSunRadius*.93f:e.tone==7?1.36f:e.impact?1.1f:.85f;
                     Vector3 off=new(Mathf.Cos(a),0,Mathf.Sin(a));
                     var p=e.trail?Vector3.Lerp(e.a,e.b,j/(float)(n-1)):e.a;
                     p+=off*((e.trail?.35f:spread)*(.17f+f*.83f)*r);

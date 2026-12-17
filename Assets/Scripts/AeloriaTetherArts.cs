@@ -5,8 +5,9 @@ namespace Aeloria
 {
     public sealed partial class AeloriaCampaign
     {
-        const float EmberFlight=19f,EmberVelocity=32f,EmberRadius=.22f,EmberSplash=2.32f;
-        const float TetherDirect=32f,StormReach=11.8f,StormChainReach=4.85f;
+        const float EmberFlight=19f,EmberVelocity=32f,EmberRadius=.22f,EmberSplash=3.30f;
+        const float EmberDirect=46f;
+        const float TetherDirect=32f,StormReach=11.8f,StormChainReach=6.1f;
         static readonly Color TetherCoal=new(1,.28f,.105f),TetherHot=new(1,.79f,.41f);
         static readonly Color TetherRime=new(.43f,.88f,1),TetherIvy=new(.46f,.88f,.55f),TetherFlash=new(.68f,.81f,1);
         LineRenderer tetherTail,tetherEmberRing,tetherEmberCore,tetherImpact;
@@ -83,18 +84,15 @@ namespace Aeloria
             }
             Vector3 at=TetherCenter(target);
             if(magic==AeloriaEcho.Magic.Storm){
-                Adversary second=null;float best=StormChainReach*StormChainReach;
-                for(int i=0;i<MeridianCombatTargetCount;i++){
-                    var candidate=TetherEnemy(i);
-                    if(candidate==target||!TetherTargetable(candidate))continue;
-                    var point=TetherCenter(candidate);float sq=(point-at).sqrMagnitude;
-                    if(sq<best&&TetherWorldClear(at,point)){best=sq;second=candidate;}
-                }
-                StartTetherArc(origin,at,second!=null,second==null?Vector3.zero:TetherCenter(second));
-                SpawnCombatBloom(BloomKind.Storm,at,1.35f);
-                if(second!=null)SpawnCombatBloom(BloomKind.Storm,TetherCenter(second),.96f);
-                HitAdversary(target,magic,TetherDirect);
-                if(second!=null&&screen==Screen.Play)HitAdversary(second,magic,14f);
+                Adversary second=PickStormFork(target,null),third=PickStormFork(target,second);
+                Vector3 a=second==null?Vector3.zero:TetherCenter(second),b=third==null?Vector3.zero:TetherCenter(third);
+                StartTetherArc(origin,at,second!=null,a,third!=null,b);
+                SpawnCombatBloom(BloomKind.Storm,at,1.72f);
+                if(second!=null)SpawnCombatBloom(BloomKind.Storm,a,1.18f);
+                if(third!=null)SpawnCombatBloom(BloomKind.Storm,b,1.04f);
+                HitAdversary(target,magic,40f);
+                if(second!=null&&screen==Screen.Play)HitAdversary(second,magic,24f);
+                if(third!=null&&screen==Screen.Play)HitAdversary(third,magic,18f);
                 return;
             }
             bool frost=magic==AeloriaEcho.Magic.Frost;
@@ -109,6 +107,23 @@ namespace Aeloria
             }else if(!frost&&target.tetherRootGap<=0){
                 target.tetherRootLeft=.86f;target.tetherRootGap=2.70f;
             }
+        }
+
+        Adversary PickStormFork(Adversary primary,Adversary skip)
+        {
+            Adversary chosen=null;
+            Vector3 origin=TetherCenter(primary);
+            float best=StormChainReach*StormChainReach;
+            for(int i=0;i<MeridianCombatTargetCount;i++)
+            {
+                var foe=TetherEnemy(i);
+                if(foe==primary||foe==skip||!TetherTargetable(foe))continue;
+                var point=TetherCenter(foe);
+                float sq=(point-origin).sqrMagnitude;
+                if(sq>=best||!TetherWorldClear(origin,point))continue;
+                best=sq;chosen=foe;
+            }
+            return chosen;
         }
 
         void TickTetherStatuses(Adversary e,float dt)
@@ -160,15 +175,16 @@ namespace Aeloria
             tetherFireLeft=0;SetTetherBallVisible(false);
             StartTetherBurst(point,normal,TetherCoal,.26f);
             SpawnCombatBloom(BloomKind.Ember,point,EmberSplash);
-            PlaySchoolCue(0,point,.54f);
-            if(direct!=null)HitAdversary(direct,AeloriaEcho.Magic.Ember,TetherDirect);
+            PlaySchoolCue(0,point,.75f);
+            if(TetherTargetable(direct))HitAdversary(direct,AeloriaEcho.Magic.Ember,EmberDirect);
             if(screen!=Screen.Play)return;
+            // The heat rings linger as art only. The projectile consumed its one impact above.
             for(int i=0;i<MeridianCombatTargetCount;i++){
                 var nearby=TetherEnemy(i);
                 if(nearby==direct||!TetherTargetable(nearby))continue;
                 Vector3 at=TetherCenter(nearby);float d=Vector3.Distance(point,at);
                 if(d>=EmberSplash||(wall&&Vector3.Dot(at-point,normal)<.015f)||!TetherWorldClear(point,at))continue;
-                HitAdversary(nearby,AeloriaEcho.Magic.Ember,Mathf.Lerp(19f,8f,d/EmberSplash));
+                HitAdversary(nearby,AeloriaEcho.Magic.Ember,Mathf.Lerp(32f,12f,d/EmberSplash));
                 if(screen!=Screen.Play)return;
             }
         }
@@ -190,7 +206,8 @@ namespace Aeloria
             tetherEmberRing=MakeTetherLine("Ember spinning mantle",10,true);
             tetherEmberCore=MakeTetherLine("Ember bright coal",8,true);
             tetherImpact=MakeTetherLine("runic impact petals",24,true);
-            tetherArcs=new[]{MakeTetherLine("Storm / first arc",12),MakeTetherLine("Storm / chain arc",12)};
+            tetherArcs=new[]{MakeTetherLine("Storm / first arc",16),MakeTetherLine("Storm / nearer fork",13),
+                MakeTetherLine("Storm / outer fork",13)};
             tetherStatus=new LineRenderer[MeridianCombatTargetCount];
             for(int i=0;i<tetherStatus.Length;i++)tetherStatus[i]=MakeTetherLine("affliction "+(i+1),22,true);
         }
@@ -259,19 +276,20 @@ namespace Aeloria
             }
         }
 
-        void StartTetherArc(Vector3 from,Vector3 first,bool chain,Vector3 second)
+        void StartTetherArc(Vector3 from,Vector3 first,bool chain,Vector3 second,bool fork=false,Vector3 third=default)
         {
-            EnsureTetherArt();tetherArcLife=.22f;
-            Arc(tetherArcs[0],from,first,.081f);
-            tetherArcs[1].enabled=chain;
-            if(chain)Arc(tetherArcs[1],first,second,.057f);
+            EnsureTetherArt();tetherArcLife=.29f;
+            Arc(tetherArcs[0],from,first,.115f);
+            tetherArcs[1].enabled=chain;tetherArcs[2].enabled=fork;
+            if(chain)Arc(tetherArcs[1],first,second,.078f);
+            if(fork)Arc(tetherArcs[2],first,third,.067f);
 
             void Arc(LineRenderer line,Vector3 a,Vector3 b,float width){
                 line.enabled=true;line.startWidth=width;line.endWidth=width*.57f;
                 TintTetherLine(line,TetherFlash);
                 var to=b-a;var side=Vector3.Cross(to.normalized,Vector3.up);
-                for(int i=0;i<12;i++){
-                    float f=i/11f,curve=Mathf.Sin(f*Mathf.PI);
+                for(int i=0;i<line.positionCount;i++){
+                    float f=i/(float)(line.positionCount-1),curve=Mathf.Sin(f*Mathf.PI);
                     var jag=side*Mathf.Sin(i*2.4f+combatClock*15)*.23f*curve+Vector3.up*Mathf.Cos(i*3.2f)*.13f*curve;
                     line.SetPosition(i,Vector3.Lerp(a,b,f)+jag);
                 }

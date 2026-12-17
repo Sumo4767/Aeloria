@@ -50,7 +50,7 @@ namespace Aeloria
         void SpawnCombatBloom(BloomKind kind,Vector3 center,float radius)
         {
             combatBlooms[combatBloomCursor]=new CombatBloom{kind=kind,center=center,radius=radius,
-                life=kind==BloomKind.Sunfall?.72f:kind==BloomKind.Ember?.55f:.40f};
+                life=kind==BloomKind.Sunfall?1.06f:kind==BloomKind.Ember?.94f:kind==BloomKind.Storm?.55f:.40f};
             combatBloomCursor=(combatBloomCursor+1)%combatBlooms.Length;
         }
         void ClearCombatBlooms()
@@ -88,7 +88,8 @@ namespace Aeloria
         {
             Color32 edge=bloomEdge[(int)BloomKind.Sunfall];
             // Keep the true radius fixed. Only inward dashes converge; the edge never misstates reach.
-            DrawBloomBorder(center+Vector3.up*.033f,SchoolSunRadius,0,.035f,InkAlpha(edge,.46f+.26f*progress),8);
+            DrawBloomBorder(center+Vector3.up*.033f,SchoolSunRadius,0,.050f,InkAlpha(edge,.53f+.30f*progress),16);
+            DrawBloomBorder(center+Vector3.up*.027f,SchoolSunRadius*.79f,Mathf.PI*.125f,.031f,InkAlpha(edge,.32f+.13f*progress),8);
             float r=SchoolSunRadius*Mathf.Lerp(.84f,.19f,progress*progress);
             for(int i=0;i<8;i++)
             {
@@ -107,26 +108,16 @@ namespace Aeloria
             Color32 edge=bloomEdge[tone],core=bloomCore[tone];
             var center=b.center;
             bool solar=b.kind==BloomKind.Sunfall,ember=b.kind==BloomKind.Ember;
-            if(ember||solar)
-            {
-                float r=b.radius*Mathf.Lerp(.30f,1f,Mathf.Sin(swell*Mathf.PI*.5f));
-                DrawBloomBorder(center,r,solar?0:.13f,.057f,InkAlpha(edge,fade*.84f),12);
-                if(swell<.81f)DrawBloomBorder(center,r*.74f,.27f,.030f,InkAlpha(core,fade*.48f),8);
-                float flare=Mathf.Clamp01(1-phase*(solar?3.1f:4.8f));
-                if(flare>0)
-                {
-                    // An unfilled burst with a narrow cut-paper spine instead of a full-screen flash.
-                    BladedSpark(center+up*.19f,right,up,solar?.34f:.29f,solar?1.92f:.60f,InkAlpha(edge,flare*.61f));
-                    BladedSpark(center+up*.17f,right,up,solar?.15f:.16f,solar?1.26f:.32f,InkAlpha(core,flare*.87f));
-                }
-            }
-            int count=ActiveGraphicsPreset<=GraphicsPreset.Medium?(solar?14:8):solar?26:ember?20:12;
+            if(ember)DrawCinderShock(center,b.radius,phase,fade,edge,core,right,up);
+            if(solar)DrawSolarLance(center,b.radius,phase,fade,edge,core,right);
+            if(b.kind==BloomKind.Storm)DrawStormScars(center,b.radius,phase,edge,core,right,up);
+            int count=ActiveGraphicsPreset<=GraphicsPreset.Medium?(solar?18:ember?13:8):solar?33:ember?28:14;
             for(int i=0;i<count;i++)
             {
                 float seed=Mathf.Repeat(.21f+i*.6180339f,1f),weight=Mathf.Repeat(.67f+i*.4142135f,1f);
                 var dir=BloomRadial(i*2.399963f+(solar?0:.44f));
                 float r=b.radius*(.16f+(solar||ember?.88f:.49f)*Mathf.Sin(swell*Mathf.PI*.5f))*(.32f+seed*.65f);
-                float rise=solar?.63f+2.1f*seed:ember?.23f+1.34f*seed:
+                float rise=solar?1.22f+3.1f*seed:ember?.43f+2.31f*seed:
                     b.kind==BloomKind.Frost?.16f+.91f*seed:b.kind==BloomKind.Storm?.82f+.72f*seed:.52f+.76f*seed;
                 var p=center+dir*r+Vector3.up*(.10f+rise*Mathf.Sin(Mathf.Min(1,phase)*Mathf.PI*.85f));
                 var c=InkAlpha(weight>.38f?core:edge,fade*(.64f+.26f*weight));
@@ -148,6 +139,75 @@ namespace Aeloria
                     BladedSpark(p,right,up,half,half*length,c);
                 }
             }
+        }
+
+        void DrawCinderShock(Vector3 center,float radius,float phase,float fade,Color32 edge,Color32 core,Vector3 right,Vector3 up)
+        {
+            float push=Mathf.Clamp01(phase*4.3f);
+            float lead=radius*Mathf.Lerp(.25f,1,Mathf.Sin(push*Mathf.PI*.5f));
+            float second=radius*Mathf.Lerp(.15f,.86f,Mathf.Clamp01((phase-.07f)*3.9f));
+            DrawBloomBorder(center,lead,.113f,.093f,InkAlpha(edge,fade*.90f),16);
+            DrawBloomBorder(center+Vector3.up*.033f,second,.29f-.07f*phase,.071f,InkAlpha(core,fade*.66f),12);
+            Color32 coal=new(193,59,27,255);
+            DrawBloomBorder(center-Vector3.up*.028f,Mathf.Max(.19f,second*.69f),.48f,.091f,InkAlpha(coal,fade*.76f),10);
+            float flash=Mathf.Clamp01(1-phase*3.7f);
+            if(flash<=0)return;
+            int rays=ActiveGraphicsPreset==GraphicsPreset.Low?6:10;
+            for(int i=0;i<rays;i++)
+            {
+                var v=BloomRadial(i*2*Mathf.PI/rays);var side=Vector3.Cross(Vector3.up,v);
+                float jump=.54f+Mathf.Repeat(i*.389f,.9f);
+                var origin=center+v*(lead*.22f);
+                var knee=center+v*(lead*.57f)+Vector3.up*(jump*.35f);
+                var tip=center+v*(lead*.88f)+Vector3.up*(jump+.4f*phase);
+                BloomQuad(origin,knee+side*.13f,tip,knee-side*.082f,InkAlpha(edge,flash*.74f));
+            }
+            BladedSpark(center+up*.20f,right,up,.50f,.72f,InkAlpha(edge,flash*.70f));
+            BladedSpark(center+up*.20f,right,up,.21f,.46f,InkAlpha(core,flash*.91f));
+        }
+
+        void DrawSolarLance(Vector3 center,float radius,float phase,float fade,Color32 edge,Color32 core,Vector3 right)
+        {
+            Vector3 up=Vector3.up;
+            float brace=Mathf.Clamp01(phase*4.2f);
+            float edgeRadius=radius*Mathf.Lerp(.34f,1,Mathf.Sin(brace*Mathf.PI*.5f));
+            DrawBloomBorder(center,edgeRadius,0,.095f,InkAlpha(edge,fade*.94f),16);
+            DrawBloomBorder(center+up*.04f,edgeRadius*.66f,.19f,.057f,InkAlpha(core,fade*.61f),12);
+            // Explicit, short-lived spear from above. The strike lifts back into the broken shaft;
+            // there is no camera flash or bright fill across the area.
+            float lance=Mathf.Clamp01(1-phase*2.7f);
+            if(lance<=0)return;
+            float tip=4.9f+(1-lance)*.95f,shardLift=(1-lance)*.75f;
+            var basePoint=center+up*shardLift;
+            var high=basePoint+up*tip;
+            var centerRidge=basePoint+up*(tip*.64f);
+            float w=.27f*lance;
+            BloomQuad(basePoint-right*.12f,centerRidge-right*w,high,centerRidge+right*w,InkAlpha(edge,lance*.80f));
+            BloomQuad(basePoint-right*.05f,centerRidge-right*(w*.30f),high,centerRidge+right*(w*.35f),InkAlpha(core,lance*.91f));
+            BladedSpark(basePoint+up*.21f,right,up,.66f*lance,.64f*lance,InkAlpha(core,lance*.78f));
+            for(int i=0;i<6;i++)
+            {
+                var dir=BloomRadial(i*Mathf.PI/3f+.11f);var side=new Vector3(-dir.z,0,dir.x);
+                var heel=center+dir*(edgeRadius*.46f);
+                var point=center+dir*(edgeRadius*.70f)+up*(1.5f+i%2*.34f);
+                BloomQuad(heel-side*.08f,heel+side*.13f,point,heel+up*.16f,InkAlpha(edge,lance*.64f));
+            }
+        }
+
+        void DrawStormScars(Vector3 center,float radius,float phase,Color32 edge,Color32 core,Vector3 right,Vector3 up)
+        {
+            float fade=Mathf.Clamp01(1-phase*2.7f);
+            if(fade<=0)return;
+            for(int j=0;j<6;j++)
+            {
+                var dir=BloomRadial(j*Mathf.PI/3f+.24f);
+                var turn=new Vector3(-dir.z,0,dir.x);
+                var corner=center+dir*(radius*.31f)+up*(.25f*Mathf.Sin(j*5));
+                var elbow=center+dir*(radius*.62f)+turn*.21f;
+                var tip=center+dir*radius+up*(j%2==0?.34f:-.27f);
+                BloomQuad(corner,elbow+up*.052f,tip,elbow-up*.043f,InkAlpha(edge,fade*.86f));
+            }
+            BladedSpark(center,right,up,.26f*fade,.52f*fade,InkAlpha(core,fade*.93f));
         }
 
         static Vector3 BloomRadial(float a)=>new(Mathf.Cos(a),0,Mathf.Sin(a));
