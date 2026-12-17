@@ -39,6 +39,7 @@ namespace Aeloria
         {
             // v0 stored positions in the original single strip. The relocated northern slice keeps all
             // local offsets, including a save at either Vaelen court, the Spire, bridge-free trails and dock.
+            if(InSolvathFrontierXZ(old.x,old.z))return RestoreSolvathFrontierPosition(old);
             if(InSolvathCivicXZ(old.x,old.z))return RestoreCivicPosition(old);
             if(version<SolvathTravelVersion)old.z=SolTravelOldZ(old.z);
             // Terrain may now rise underneath an old off-road save, especially on the lookout spur.
@@ -47,6 +48,7 @@ namespace Aeloria
         }
         static bool SolvathCanRestore(Vector3 p)
         {
+            if(CanRestoreSolvathFrontier(p))return true;
             return !float.IsNaN(p.x)&&!float.IsNaN(p.y)&&!float.IsNaN(p.z)
                 &&((p.x>-SolvathHalfWidth+1&&p.x<(p.z>SolvathDescentSeam?SolvathDescentEast:SolvathHalfWidth)-1
                     &&p.z>SolvathSouth&&p.z<SolvathDescentNorth-1)||InSolvathWildlandsXZ(p.x,p.z)||InSolvathCivicXZ(p.x,p.z))

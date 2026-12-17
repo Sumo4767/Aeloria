@@ -16,8 +16,8 @@ namespace Aeloria {
         public string name,trade,home,line;
         public CivicJob job;
         public int route,leg,art,favorBit;
-        public float u,hold,pace,height,phase;
-        public Vector2 position;
+        public float u,hold,pace,height,phase,ground;
+        public Vector2 position,facing;
         public bool walking;
         public CivicWalker familyLeader,familyChild;
     }
@@ -57,6 +57,33 @@ namespace Aeloria {
         "Ira","Oswin","Ciel","Jules","Marin","Nell","Asta","Gian","Tarin","Venn","Vera","Oli","Kira","Rami","Fenna","Briar","Edan","Tillo",
         "Isla","Cato","Luz","Beck","Mila","Ari","Oria","Leto","Nima","Kes"};
     static readonly string[] civicLast={"Bramble","Flint","Rowan","Vale","Birch","Hearth","Wren","Salter","Rill","Dove","Stone","Lark"};
+    static readonly string[] kingdomGiven={
+        "Auden","Bria","Celan","Dema","Eris","Fen","Gilda","Hadren","Ilva","Jory","Kellen","Lira",
+        "Marlo","Nera","Opal","Perrin","Quilla","Ren","Sola","Tova","Uma","Vero","Wells","Ysolde",
+        "Arden","Bryn","Cyra","Daven","Etta","Fennel","Gareth","Helia","Ivo","Jora","Kest","Linn",
+        "Maelin","Nora","Orin","Petra"
+    };
+    static readonly string[] kingdomHouse={"Vane","Sable","Loom","Dapple","Chantry","Hazel","Bell","Hill"};
+    static readonly string[] kingdomStories={
+        "The steps are just wide enough to carry a cello. I tried yesterday. My neighbor had to carry the bow.",
+        "The shopkeepers put the little candles in the windows first so they're eye level for the children.",
+        "You can follow the terraced lanterns home without looking up. My mother knew which door by the gaps.",
+        "The castle bell rings for people coming home as well as for important news. Nobody is asked which they are.",
+        "We leave a strip from each new bolt tied to a stair rail. You can tell who opened first by the color."
+    };
+    static readonly string[] kingdomMurmurs={
+        "The roofs seem close enough to walk across. The slate tells a different story when it rains.",
+        "Someone left a basket for the first robin. The cats are pretending not to notice.",
+        "I saved a piece from the bakehouse for my uncle. He'll pretend I ate the bigger half.",
+        "This is the long way home. I take it when I have time to talk.",
+        "The market opened before I did. I could smell it from my window.",
+        "If a song gets caught in these stairs, you hear it twice. There's been singing since lunch.",
+        "A set of new keys was cut at the forge. The house they open belongs to my brother now."
+    };
+    static Vector2[] CivicPath(int index)=>index<civicRoutes.Length?civicRoutes[index]:SolvathKingdomResidentLoops[index-civicRoutes.Length];
+    static string CivicWard(int index)=>index<civicHomes.Length?civicHomes[index]:
+        SolvathKingdomDistrictNames[(index-civicHomes.Length)%SolvathKingdomDistrictNames.Length];
+
     static readonly string[] civicChatter={
         "I can hear the supper bell from here. It always gets two streets ahead of me.",
         "The market smells of cider today. I bought a little extra for my neighbor.",
@@ -68,14 +95,10 @@ namespace Aeloria {
         "There's a spare seat by the fountain if you don't mind hearing a few stories."
     };
 
-    const int CivicOutfits=20,CivicFrames=3,CivicTileW=24,CivicTileH=38,CivicAtlasW=192,CivicAtlasH=304;
-    static readonly int[] civicFabrics={0x9E5467,0x547C79,0xA96F48,0x7974A2,0x587C9C,0x956D93,0x73884F,0xA78954,
-        0x916552,0x486B62,0xA16157,0x767E9B,0xB67759,0x6A7888,0x89734E,0x6B8791,0x936958,0x5F6B98,0x986950,0x4A755C};
-    static readonly int[] civicSkins={0xE2B28B,0xBD8864,0x9A5F49,0x704B42,0xD59B71};
-    static readonly int[] civicHair={0x39313C,0x5C4138,0x986A45,0xBA945B,0x77506A};
     readonly List<CivicWalker> civicWalkers=new();
     Mesh civicPeopleMesh;
     MeshRenderer civicPeopleRenderer;
+    Bounds civicCrowdBounds;
     readonly List<Vector3> civicVerts=new();
     readonly List<Vector2> civicUvs=new();
     readonly List<Vector4> civicAnchors=new();
@@ -99,16 +122,33 @@ namespace Aeloria {
         for(int i=0;i<civicWalkers.Count;i++)PrimeCivicWalker(civicWalkers[i],i);
     }
     void PrimeCivicWalker(CivicWalker p,int index){
-        var loop=civicRoutes[p.route];p.leg=(index*3+index/7)%loop.Length;
+        var loop=CivicPath(p.route);p.leg=(index*3+index/7)%loop.Length;
         p.u=.09f+(index*17%73)*.011f;
+        if(p.route>=civicRoutes.Length)SpreadCivicRouteSpawn(p,index,loop);
         p.hold=(index%4)*.32f;p.phase=index*.91f;
         p.position=Vector2.Lerp(loop[p.leg],loop[(p.leg+1)%loop.Length],p.u);p.walking=false;
+        p.facing=(loop[(p.leg+1)%loop.Length]-loop[p.leg]).normalized;
+        SetCivicFloor(p);
     }
+    static void SpreadCivicRouteSpawn(CivicWalker p,int index,Vector2[] loop) {
+        float total=0;
+        for(int i=0;i<loop.Length;i++)total+=(loop[(i+1)%loop.Length]-loop[i]).magnitude;
+        float remaining=total*((index-56)%8+.24f)/8;
+        for(int i=0;i<loop.Length;i++){
+            float section=(loop[(i+1)%loop.Length]-loop[i]).magnitude;
+            if(remaining<=section||i==loop.Length-1){
+                p.leg=i;p.u=Mathf.Clamp01(remaining/Mathf.Max(.01f,section));return;
+            }
+            remaining-=section;
+        }
+    }
+
     void BuildCivicPeople(){
         void N(string name,string trade,int route,CivicJob job,string line,int favor=0){
             int i=civicWalkers.Count;
-            var p=new CivicWalker{name=name,trade=trade,route=route,home=civicHomes[route],job=job,line=line,favorBit=favor,
-                art=(i*7+i/5)%CivicOutfits,pace=job==CivicJob.Child?1.35f:job==CivicJob.Headmaster?.69f:.86f+(i%7)*.089f,
+            var p=new CivicWalker{name=name,trade=trade,route=route,home=CivicWard(route),job=job,line=line,favorBit=favor,
+                art=i>=56&&(job==CivicJob.Smith||job==CivicJob.Mage||job==CivicJob.Food)?
+                    job==CivicJob.Smith?5:job==CivicJob.Mage?4:i%2==0?6:15:TownLookFor(i,job),pace=job==CivicJob.Child?1.35f:job==CivicJob.Headmaster?.69f:.86f+(i%7)*.089f,
                 height=job==CivicJob.Child?1.12f:1.63f+(i%5)*.06f};
             PrimeCivicWalker(p,i);civicWalkers.Add(p);
         }
@@ -136,18 +176,36 @@ namespace Aeloria {
             N(civicFirst[i]+" "+civicLast[(i*7+i/5)%civicLast.Length],job==CivicJob.Child?"Apprentice":route==1?"Market regular":
                 route==4?"Academy student":route==5?"Lantern walker":"Resident",route,job,civicChatter[(i*3+i/8)%civicChatter.Length]);
         }
+        // Additional neighborhoods inherit the same inexpensive schedule, talk and drawing systems.
+        for(int district=0;district<SolvathKingdomResidentLoops.Count;district++){
+            var loop=SolvathKingdomResidentLoops[district];if(loop==null||loop.Length<2)continue;
+            int route=civicRoutes.Length+district,start=civicWalkers.Count;
+            for(int slot=0;slot<8;slot++){
+                int label=(district*8+slot)%kingdomGiven.Length;
+                bool family=(district==0||district==4)&&slot<2;
+                var job=family?slot==0?CivicJob.Parent:CivicJob.Child:
+                    slot==1&&district==1?CivicJob.Smith:slot==3&&district==2?CivicJob.Mage:
+                    slot==0&&(district==1||district==3)?CivicJob.Food:CivicJob.Resident;
+                string surname=kingdomHouse[(family?district*2:district+slot)%kingdomHouse.Length];
+                string title=family?slot==0?"Parent":"Young neighbor":job==CivicJob.Smith?"Street blacksmith":
+                    job==CivicJob.Mage?"Lantern mage":job==CivicJob.Food?"Market cook":slot==2?"Ward messenger":"Resident";
+                N(kingdomGiven[label]+" "+surname,title,route,job,slot==0?kingdomStories[district%kingdomStories.Length]:
+                    kingdomMurmurs[(district*3+slot-1)%kingdomMurmurs.Length],family&&slot==0?16<<district:0);
+            }
+            if(district==0||district==4)PairCivicFamily(start,start+1);
+        }
+        civicCrowdBounds=CivicRouteBounds();
+
         Shader shader=Resources.Load<Shader>("AeloriaPixelDressing");
         if(!shader||!shader.isSupported)return;
-        var colors=new Color32[CivicAtlasW*CivicAtlasH];
-        for(int outfit=0;outfit<CivicOutfits;outfit++)for(int frame=0;frame<CivicFrames;frame++)
-            PaintCivicWalker(colors,outfit,frame);
-        var atlas=new Texture2D(CivicAtlasW,CivicAtlasH,TextureFormat.RGBA32,false,false){
-            name="Solvath resident and student pixel atlas",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp
+        var colors=BuildTownPortraitAtlas();
+        var atlas=new Texture2D(TownAtlasW,TownAtlasH,TextureFormat.RGBA32,false,false){
+            name="Solvath civilian art / five views, eight walking cels",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp
         };
         atlas.SetPixels32(colors);atlas.Apply(false,true);
         var material=new Material(shader){name="Solvath citizens / one billboard batch"};
         material.SetTexture("_BaseMap",atlas);solvathResources.Add(atlas);solvathResources.Add(material);
-        var billboards=SolObject("Solvath townspeople / 56 authored walkers and residents");
+        var billboards=SolObject("Solvath townspeople / "+civicWalkers.Count+" walkers and residents");
         civicPeopleMesh=new Mesh{name="Animated town street population"};civicPeopleMesh.MarkDynamic();
         solvathResources.Add(civicPeopleMesh);
         billboards.AddComponent<MeshFilter>().sharedMesh=civicPeopleMesh;
@@ -156,33 +214,29 @@ namespace Aeloria {
         civicPeopleRenderer.receiveShadows=false;civicPeopleRenderer.enabled=false;
     }
 
-    void PairCivicFamily(int adult,int child){
-        civicWalkers[adult].familyChild=civicWalkers[child];civicWalkers[child].familyLeader=civicWalkers[adult];
+    static void SetCivicFloor(CivicWalker p){
+        p.ground=p.route<civicRoutes.Length?0:SolvathKingdomFloor(p.position.x,p.position.y);
+    }
+    static Vector3 CivicResidentPoint(CivicWalker p,float height=0)=>CivicAt(p.position.x,p.position.y,p.ground+height);
+
+    static Bounds CivicRouteBounds(){
+        var bounds=new Bounds(CivicAt(0,4,1),new Vector3(78,8,84));
+        foreach(var route in SolvathKingdomResidentLoops){
+            if(route==null||route.Length==0)continue;
+            for(int i=0;i<route.Length;i++){
+                var a=route[i];var b=route[(i+1)%route.Length];
+                // Sample intermediate floors once. Extra padding covers body heights between samples.
+                for(int step=0;step<=4;step++){
+                    var p=Vector2.Lerp(a,b,step*.25f);
+                    bounds.Encapsulate(CivicAt(p.x,p.y,SolvathKingdomFloor(p.x,p.y)));
+                }
+            }
+        }
+        bounds.Expand(new Vector3(12,19,12));return bounds;
     }
 
-    static void PaintCivicWalker(Color32[] atlas,int outfit,int frame){
-        int tile=outfit*CivicFrames+frame,left=tile%8*CivicTileW,bottom=tile/8*CivicTileH;
-        Color32 ColorOf(int rgb)=>new((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
-        void Box(int x,int y,int w,int h,int rgb){
-            var pigment=ColorOf(rgb);
-            for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++)if(i>=0&&i<CivicTileW&&j>=0&&j<CivicTileH)
-                atlas[(bottom+j)*CivicAtlasW+left+i]=pigment;
-        }
-        int cloth=civicFabrics[outfit],skin=civicSkins[outfit%civicSkins.Length],hair=civicHair[(outfit/2)%civicHair.Length];
-        const int ink=0x262331,boot=0x34333D,cream=0xEED3A1;
-        int stride=frame==0?0:frame==1?1:-1;
-        Box(6,2+Mathf.Max(0,stride),5,10,ink);Box(13,2+Mathf.Max(0,-stride),5,10,ink);
-        Box(7,3+Mathf.Max(0,stride),3,8,boot);Box(14,3+Mathf.Max(0,-stride),3,8,boot);
-        Box(5,9,14,15,ink);Box(6,10,12,14,cloth);Box(8,25,8,10,ink);
-        Box(9,26,6,7,skin);Box(9,32,6,2,hair);Box(8,30,2,2,hair);Box(14,31,2,2,hair);
-        Box(10,29,1,1,ink);Box(13,29,1,1,ink);Box(11,27,2,1,cream);
-        Box(7,22,10,3,ink);Box(8,23,8,2,outfit%4==1?0xD18F61:cream);
-        Box(6,18,3,4,cloth);Box(15,18,3,4,cloth);
-        Box(7,14+stride,2,3,skin);Box(15,14-stride,2,3,skin);
-        Box(7,11,10,1,0x49404B);Box(12,12,1,9,cream);
-        if(outfit%4==0){Box(7,32,10,2,ink);Box(8,34,8,2,cloth);}
-        if(outfit%5==3){Box(8,27,1,5,hair);Box(15,26,1,5,hair);}
-        if(outfit%3==1)Box(14,15,4,3,0xBA895E);
+    void PairCivicFamily(int adult,int child){
+        civicWalkers[adult].familyChild=civicWalkers[child];civicWalkers[child].familyLeader=civicWalkers[adult];
     }
 
     void TickCivicCrowd(float delta){
@@ -197,18 +251,23 @@ namespace Aeloria {
         civicVerts.Clear();civicUvs.Clear();civicAnchors.Clear();civicTris.Clear();
         foreach(var citizen in civicWalkers){
             StepCivicWalker(citizen,delta);
-            if(civicPeopleRenderer&&(CivicAt(citizen.position.x,citizen.position.y)-p).sqrMagnitude<52*52)
+            if(civicPeopleRenderer&&(CivicResidentPoint(citizen)-p).sqrMagnitude<52*52)
                 AddCivicBillboard(citizen);
         }
         if(!civicPeopleRenderer)return;
         civicPeopleMesh.Clear();
         if(civicVerts.Count==0)return;
         civicPeopleMesh.SetVertices(civicVerts);civicPeopleMesh.SetUVs(0,civicUvs);civicPeopleMesh.SetUVs(1,civicAnchors);
-        civicPeopleMesh.SetTriangles(civicTris,0,false);civicPeopleMesh.bounds=new Bounds(CivicAt(0,4,1),new Vector3(79,9,84));
+        civicPeopleMesh.SetTriangles(civicTris,0,false);civicPeopleMesh.bounds=civicCrowdBounds;
     }
     void StepCivicWalker(CivicWalker p,float dt){
-        if(p==civicTalk||(p.familyChild!=null&&p.familyChild==civicTalk)){p.walking=false;return;}
-        var loop=civicRoutes[p.route];
+        if(p==civicTalk||(p.familyChild!=null&&p.familyChild==civicTalk)){
+            var eye=walker.position-CivicResidentPoint(p);
+            var facing=new Vector2(eye.x,eye.z);
+            if(facing.sqrMagnitude>.01f)p.facing=facing.normalized;
+            p.walking=false;return;
+        }
+        var loop=CivicPath(p.route);
         if(p.familyLeader!=null){
             var adult=p.familyLeader;
             int leg=adult.leg,familyNext=(leg+1)%loop.Length;
@@ -219,7 +278,7 @@ namespace Aeloria {
                 step=1+step*section/Mathf.Max(.05f,(loop[familyNext]-loop[leg]).magnitude);
             }
             p.position=Vector2.Lerp(loop[leg],loop[familyNext],Mathf.Clamp01(step));p.walking=adult.walking;
-            p.phase=adult.phase+1.25f;return;
+            p.phase=adult.phase+1.25f;p.facing=(loop[familyNext]-loop[leg]).normalized;SetCivicFloor(p);return;
         }
         bool school=p.route==4&&CivicHour>=9&&CivicHour<17.5f;
         bool family=(p.job==CivicJob.Child||p.job==CivicJob.Parent)&&CivicHour>=14;
@@ -229,20 +288,34 @@ namespace Aeloria {
         float length=(loop[next]-loop[p.leg]).magnitude;
         float rate=p.pace*(family?.82f:rush?1.24f:1);
         p.u=Mathf.Min(1,p.u+dt*rate/Mathf.Max(.05f,length));
-        p.position=Vector2.Lerp(loop[p.leg],loop[next],p.u);p.walking=true;p.phase+=dt*rate*4.8f;
-        if(p.u>=1){p.leg=next;p.u=0;p.hold=school&&next%2==0?2.9f:family?2.1f:rush?.52f:1.18f;}
+        p.position=Vector2.Lerp(loop[p.leg],loop[next],p.u);p.walking=true;p.phase=(p.phase+dt*rate*4.8f)%(2*Mathf.PI);
+        p.facing=(loop[next]-loop[p.leg]).normalized;SetCivicFloor(p);
+        if(p.u>=1){
+            p.leg=next;p.u=0;
+            // Expansion paths are baked at short intervals; intermediate points
+            // describe a bend, not a separate social stop.
+            if(p.route>=civicRoutes.Length)
+                p.hold=(next+p.art)%11==0?(family?1.42f:.76f):0;
+            else p.hold=school&&next%2==0?2.9f:family?2.1f:rush?.52f:1.18f;
+        }
     }
     void AddCivicBillboard(CivicWalker p){
-        var root=CivicAt(p.position.x,p.position.y,.055f);
+        float pixel=p.height/TownBodyPixels;
+        var ground=CivicResidentPoint(p,.015f);
+        var root=ground-Vector3.up*(TownTileH-1-TownGround)*pixel;
         int i=civicVerts.Count;
-        float half=p.height*CivicTileW/CivicTileH*.5f;
+        float half=TownTileW*pixel*.5f, high=TownTileH*pixel;
         civicVerts.Add(root-Vector3.right*half);civicVerts.Add(root+Vector3.right*half);
-        civicVerts.Add(root+new Vector3(half,p.height,0));civicVerts.Add(root+new Vector3(-half,p.height,0));
-        int frame=p.walking?1+(Mathf.FloorToInt(p.phase)%2):0;
-        int tile=p.art*CivicFrames+frame;
-        float a=(tile%8*CivicTileW+.02f)/CivicAtlasW,b=(tile/8*CivicTileH+.02f)/CivicAtlasH;
-        float c=a+(CivicTileW-.04f)/CivicAtlasW,d=b+(CivicTileH-.04f)/CivicAtlasH;
-        civicUvs.Add(new Vector2(a,b));civicUvs.Add(new Vector2(c,b));civicUvs.Add(new Vector2(c,d));civicUvs.Add(new Vector2(a,d));
+        civicVerts.Add(root+new Vector3(half,high,0));civicVerts.Add(root+new Vector3(-half,high,0));
+
+        var toEye=storyCamera?storyCamera.transform.position-ground:walker.position-ground;
+        int view=TownView(p.facing,new Vector2(toEye.x,toEye.z),out bool flip);
+        int frame=p.walking?1+Mathf.FloorToInt(p.phase*(8/(2*Mathf.PI)))%8:0;
+        var uv=TownUv(TownCell(p.art,view,frame));
+        bool mirror=flip&&view>0&&view<4;
+        float a=mirror?uv.xMax:uv.xMin,c=mirror?uv.xMin:uv.xMax;
+        civicUvs.Add(new Vector2(a,uv.yMin));civicUvs.Add(new Vector2(c,uv.yMin));
+        civicUvs.Add(new Vector2(c,uv.yMax));civicUvs.Add(new Vector2(a,uv.yMax));
         for(int k=0;k<4;k++)civicAnchors.Add(new Vector4(root.x,root.y,root.z,1));
         civicTris.Add(i);civicTris.Add(i+1);civicTris.Add(i+2);civicTris.Add(i);civicTris.Add(i+2);civicTris.Add(i+3);
     }
@@ -267,7 +340,7 @@ namespace Aeloria {
         }
         CivicWalker choice=null;float best=2.45f*2.45f;
         foreach(var resident in civicWalkers){
-            var where=CivicAt(resident.position.x,resident.position.y,.08f);
+            var where=CivicResidentPoint(resident,.08f);
             float dist=(where-p).sqrMagnitude;if(dist>=best)continue;
             if(Physics.Linecast(p+Vector3.up*.85f,where+Vector3.up*.81f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
             choice=resident;best=dist;

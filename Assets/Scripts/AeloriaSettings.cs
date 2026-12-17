@@ -8,15 +8,15 @@ namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     // Names are also preference IDs. Appending actions does not change existing preferences.
     enum Binding { Forward, Backward, Left, Right, Sprint, Dash, Guard, Blade,
-        Interact, Cast, Ember, Root, SelectEmber, Frost, Storm, Save, Mount, SchoolSelect, SchoolCast }
+        Interact, Cast, Ember, Root, SelectEmber, Frost, Storm, Save, Mount, SchoolSelect, SchoolCast, SchoolPrevious }
     const int MouseLeft=-1, MouseRight=-2, MouseMiddle=-3;
     const string SettingsPrefix="Aeloria.Settings.";
     static readonly int[] defaultBindings={(int)Key.W,(int)Key.S,(int)Key.A,(int)Key.D,
         (int)Key.LeftShift,(int)Key.Space,(int)Key.F,MouseLeft,(int)Key.E,(int)Key.Q,(int)Key.R,
-        (int)Key.Digit1,(int)Key.Digit2,(int)Key.Digit3,(int)Key.Digit4,(int)Key.F5,(int)Key.H,(int)Key.T,(int)Key.G};
+        (int)Key.Digit1,(int)Key.Digit2,(int)Key.Digit3,(int)Key.Digit4,(int)Key.F5,(int)Key.H,(int)Key.T,(int)Key.G,(int)Key.Y};
     static readonly string[] bindingNames={"Move forward","Move backward","Move left","Move right",
         "Sprint","Dash","Parry / block","Sword attack","Interact","Cast selected Tether","Cast Ember",
-        "Select Root","Select Ember","Select Frost","Select Storm","Quick save","Mount / dismount","Cycle Solvath rune","Cast Solvath rune"};
+        "Select Root","Select Ember","Select Frost","Select Storm","Quick save","Mount / dismount","Next Solvath rune","Cast Solvath rune","Previous Solvath rune"};
     readonly int[] bindings=(int[])defaultBindings.Clone();
     readonly bool[] inputHeld=new bool[defaultBindings.Length],inputPressed=new bool[defaultBindings.Length];
     readonly HashSet<Key> captureHeld=new HashSet<Key>();
@@ -32,7 +32,7 @@ namespace Aeloria {
         if(value<0)return index==(int)Binding.Blade&&value>=MouseMiddle;
         var key=(Key)value;
         return Enum.IsDefined(typeof(Key),key)&&key!=Key.None&&key!=Key.Escape&&key!=Key.Enter&&
-            key!=Key.NumpadEnter&&key!=Key.PrintScreen&&key!=Key.Pause;
+            key!=Key.NumpadEnter&&key!=Key.PrintScreen&&key!=Key.Pause&&key!=Key.Backquote;
     }
     void LoadSettings(){
         int priorCount=(int)Binding.SchoolSelect;
@@ -59,7 +59,8 @@ namespace Aeloria {
             if(used.Add(defaultBindings[i])){bindings[i]=defaultBindings[i];continue;}
             var alternatives=i==(int)Binding.SchoolSelect?
                 new[]{Key.Y,Key.V,Key.B,Key.Digit5,Key.Digit6}:
-                new[]{Key.C,Key.J,Key.U,Key.Digit7,Key.Digit8};
+                i==(int)Binding.SchoolCast?new[]{Key.C,Key.J,Key.U,Key.Digit7,Key.Digit8}:
+                new[]{Key.U,Key.B,Key.J,Key.Digit8,Key.Digit9};
             foreach(var key in alternatives)if(used.Add((int)key)){bindings[i]=(int)key;break;}
             if(bindings[i]!=(int)Key.None)continue;
             foreach(Key key in Enum.GetValues(typeof(Key)))

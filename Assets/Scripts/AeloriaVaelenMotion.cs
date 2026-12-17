@@ -17,8 +17,7 @@ namespace Aeloria
         {
             public Vector3 bodyRest,lastRoot;
             public Quaternion restTurn,armRest,cloakRest,headRest;
-            public Transform left,leftPalm,cloth,head,rightElbow,leftElbow,staff,lantern;
-            public Vector3 lanternRest;
+            public Transform left,leftPalm,cloth,head,rightElbow,leftElbow,rightGrip,staff,lantern;
             public VaelenLegMotion rightLeg,leftLeg;
             public float phase,move,guarded,yielded;
         }
@@ -97,7 +96,7 @@ namespace Aeloria
             float advance=0f;
             if(special!=VaelenSpecial.None&&!e.down)
                 pose=ShapeVaelenSpecial(idle,special,wind,release,out advance);
-            TuneGraveswordBody(e,m,idle,special,wind,release,ref pose,ref advance);
+            ShapeCrossBody(e,m,idle,special,wind,release,ref pose,ref advance);
             if(e.guardStagger>0&&!e.down)
             {
                 if(!e.pending)HideVaelenManaMark(e);
@@ -128,12 +127,12 @@ namespace Aeloria
             if(m.cloth)m.cloth.localRotation=Quaternion.Euler(pose.cloth);
             if(e.forelimb)e.forelimb.localRotation=m.cloakRest*Quaternion.Euler(pose.cloth*.68f);
             if(m.head)m.head.localRotation=m.headRest*Quaternion.Euler(-pose.body.x*.32f,-pose.body.y*.31f,-pose.body.z*.19f);
-            PosePilgrimLantern(e,m,pose,special,wind,release,step,m.guarded,m.yielded);
 
             float planted=Mathf.Clamp01(m.move*(1-m.guarded)*(e.pending||release>0?.29f:1)*(1-m.yielded));
             PlaceVaelenBoot(e,m,m.rightLeg,1,m.phase,planted,pose);
             PlaceVaelenBoot(e,m,m.leftLeg,-1,Mathf.Repeat(m.phase+.5f,1),planted,pose);
-            PoseGravesword(e,m,special,wind,release);
+            PoseCrossReliquary(e,m,special,wind,release,step);
+            DrawVaelenPixelRig(e,m,wind,release);
         }
 
         static VaelenPose ShapeVaelenSpecial(VaelenPose idle,VaelenSpecial move,float wind,float release,out float advance)
@@ -167,44 +166,12 @@ namespace Aeloria
             return w<strikeAt?load:VaelenBlend(load,contact,VaelenEase((w-strikeAt)/(1-strikeAt)));
         }
 
-        static void PosePilgrimLantern(Adversary e,VaelenMotionState m,VaelenPose pose,VaelenSpecial kind,
-                                       float wind,float release,float step,float guard,float yield)
-        {
-            if(!m.staff)return;
-            float bend=kind==VaelenSpecial.StaffThrust?-30f*(1-VaelenEase((wind-.62f)/.35f)):-14f;
-            if(release>0&&kind==VaelenSpecial.StaffThrust)bend=-9f-11f*release;
-            if(m.rightElbow)m.rightElbow.localRotation=Quaternion.Euler(bend-10f*guard-3f*step,0f,-6f);
-            if(m.leftElbow)m.leftElbow.localRotation=Quaternion.Euler(-25f-19f*guard-9f*step,0f,8f);
-            float action=e.pending?wind:(release>0?1f-VaelenEase(release):0f);
-            float pitch=7f+step*7f+7*m.move+25f*guard;
-            float yaw=10f+pose.weapon.y*.20f,roll=-12f-step*4f-26f*guard;
-            if(kind==VaelenSpecial.StaffThrust){
-                float drive=release>0?1f-VaelenEase((release-.19f)/.73f):VaelenEase((wind-.24f)/.69f);
-                pitch=Mathf.Lerp(21f,86f,drive);yaw=Mathf.Lerp(9f,1f,drive);roll=Mathf.Lerp(-18f,-1f,drive);
-            }else if(kind==VaelenSpecial.EmberSteps){
-                pitch+=43f*action;yaw-=14f*action;roll-=14f*action;
-            }else if(action>0f){
-                pitch+=(e.manaWind?20f:55f)*action;
-                yaw+=pose.weapon.y*(e.manaWind?.23f:.72f)*action;
-                roll+=(e.manaWind?-17f:11f)*action;
-            }
-            if(e.guardStagger>0){pitch-=17f*e.guardStagger;roll-=23f*e.guardStagger;}
-            if(yield>0f){pitch=Mathf.Lerp(pitch,-17f,yield);roll=Mathf.Lerp(roll,-37f,yield);}
-            m.staff.rotation=e.root.rotation*Quaternion.Euler(pitch,yaw,roll);
-            if(m.lantern){
-                float charge=e.pending?VaelenEase((wind-.22f)/.76f):release>0?.76f*(1-VaelenEase(release)):0;
-                float flicker=.991f+Mathf.Sin(Time.time*13f)*.012f;
-                m.lantern.localScale=m.lanternRest*(flicker+charge*.43f);
-                ShadePilgrimWithLantern(m.lantern.position,.58f+.20f*charge+Mathf.Sin(Time.time*8.7f)*.024f);
-            }
-        }
-
         Vector3 VaelenManaHand(Adversary e)
         {
             if(e==null||!e.root)return Vector3.zero;
             if(!e.rig||e.type!=Vaelen)return e.root.position+e.root.up*1.30f;
             var m=ReadVaelenMotion(e);
-            return m.leftPalm?m.leftPalm.position:e.rig.TransformPoint(new Vector3(-.33f,1.17f,.51f));
+            return m.lantern?m.lantern.position:e.rig.TransformPoint(new Vector3(-.33f,1.17f,.51f));
         }
 
         static float VaelenEase(float t){t=Mathf.Clamp01(t);return t*t*(3-2*t);}
@@ -234,10 +201,9 @@ namespace Aeloria
                 m.leftElbow=FindVaelenJoint(m.left,"Pilgrim / Elbow");
                 m.leftPalm=FindVaelenJoint(m.leftElbow,"Pilgrim / Palm");
                 m.rightElbow=FindVaelenJoint(e.arm,"Pilgrim / Elbow");
-                var grip=FindVaelenJoint(m.rightElbow,"Pilgrim / Grip");
-                m.staff=FindVaelenJoint(grip,"Pilgrim / Lantern staff");
-                m.lantern=FindVaelenJoint(m.staff,"Warm lantern heart");
-                if(m.lantern)m.lanternRest=m.lantern.localScale;
+                m.rightGrip=FindVaelenJoint(m.rightElbow,"Pilgrim / Grip");
+                m.staff=FindVaelenJoint(m.rightGrip,"Vaelen / Cross reliquary");
+                m.lantern=FindVaelenJoint(m.staff,"Cross amber heart");
                 m.rightLeg=ReadPilgrimLeg(rig,"Pilgrim / Right hip");
                 m.leftLeg=ReadPilgrimLeg(rig,"Pilgrim / Left hip");
                 return m;

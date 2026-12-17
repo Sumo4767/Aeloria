@@ -18,6 +18,7 @@ Shader "Aeloria/WeatheredWorld"
    float4 _BaseColor;
    float _Surface;
    CBUFFER_END
+   float4 _AelSchoolLantern;
    struct SurfaceIn { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
    struct SurfaceOut { float4 positionCS : SV_POSITION; float3 world : TEXCOORD0; float3 normal : TEXCOORD1; };
    SurfaceOut Vert(SurfaceIn input) {
@@ -104,8 +105,11 @@ Shader "Aeloria/WeatheredWorld"
       float veneer=step(.6,wear)*step(.25,n.z)*mural;
       pigment+=cool*veneer*.33;
       // Deep ink drawings still get a visible far layer of rose/lavender haze.
+      // The far-away Civic map has its own cold overcast instead of Pilgrim Road's sun break.
+      float civic=step(304,w.x)*step(w.x,612)*step(634,w.z)*step(w.z,950);
       float upper=smoothstep(284,353,w.z);
-      if(upper>.002 && (_Surface<2.5 || _Surface>3.5)){
+      float pilgrimSun=upper*(1-civic);
+      if(pilgrimSun>.002 && (_Surface<2.5 || _Surface>3.5)){
          // The Pilgrim Road comes out of violet twilight into an amber break in the clouds.
          float2 ground=(floor(w.xz*12)+.5)/12;
          float canopy=Noise(ground*.21+float2(3.4,11.2))*.62+Noise(ground*.77)*.26+Noise(ground*3.72)*.12;
@@ -132,7 +136,7 @@ Shader "Aeloria/WeatheredWorld"
             float spec=step(.63,Noise(ground*float2(.78,2.86)))*floorColor;
             daylight+=float3(.31,.21,.088)*spec*light;
          }
-         pigment=lerp(pigment,daylight,upper);
+         pigment=lerp(pigment,daylight,pilgrimSun);
       }
       float valley=smoothstep(456,485,w.z);
       if(_Surface>4.5 && _Surface<6.5) {
@@ -149,14 +153,23 @@ Shader "Aeloria/WeatheredWorld"
             pigment=base*(.46+.51*floor(down*5)/5)+step(.67,down)*float3(.050,.095,.11);
          }
       }
-      float fog=lerp(smoothstep(29,150,dist),smoothstep(36,286,dist),valley);
+      if(civic>.5 && (_Surface<2.5 || _Surface>3.5)){
+         float northSky=saturate(dot(normalize(i.normal),normalize(float3(-.43,.56,.54)))*.58+.23);
+         pigment=pigment*lerp(float3(.60,.70,.82),float3(.91,.94,.99),northSky)+float3(.009,.014,.023);
+      }
+      float fog=lerp(lerp(smoothstep(29,150,dist),smoothstep(36,286,dist),valley),smoothstep(32,229,dist),civic);
       float fogBand=.55+.45*Noise(w.xz*.016+3);
       float3 haze=lerp(float3(.036,.020,.038),float3(.073,.033,.055),fogBand);
       float3 air=lerp(float3(.047,.104,.128),float3(.122,.167,.171),fogBand);
       air=lerp(air,float3(.237,.172,.108),.36*smoothstep(.38,.98,dot(normalize(-v),normalize(float3(.45,.1,.89)))));
       air=lerp(air,lerp(float3(.067,.136,.157),float3(.18,.208,.19),smoothstep(.24,.91,w.y/50)),valley*.78);
       haze=lerp(haze,air,upper);
+      haze=lerp(haze,lerp(float3(.071,.112,.156),float3(.153,.205,.245),fogBand),civic);
       pigment=lerp(pigment,haze,fog*(_Surface>2.5 && _Surface<3.5 ? .61 : .97));
+      if(_AelSchoolLantern.w>.001){
+          float candle=PlaceLamp(w,_AelSchoolLantern.xyz,6.1)*_AelSchoolLantern.w;
+          pigment+=floor(candle*8+.5)/8*float3(.22,.132,.054)*(.65+.35*chip);
+      }
       return half4(max(0,pigment),1);
    }
    ENDHLSL

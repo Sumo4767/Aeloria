@@ -25,12 +25,14 @@ namespace Aeloria
                 schoolDeskRune=MakeSchoolLine("First lesson / practice rune",12);
             }
             schoolVoice=AelVoice("Solvath school spell cues",.22f,.68f,91);
-            schoolNotes=new AudioClip[4];
-            string[] label={"Cinder Dart / soft strike","Bark Ward / wood and glass","Mend Thread / bowed strings","First lesson / three quiet chimes"};
-            for(int i=0;i<4;i++)schoolNotes[i]=AelClip(label[i],ComposeSchoolCue(i),1);
+            schoolNotes=new AudioClip[SchoolCount+1];
+            for(int i=0;i<schoolNotes.Length;i++)
+                schoolNotes[i]=AelClip(i==SchoolLearningCue?"Learning a rune / three quiet chimes":SchoolSpellNames[i]+" / original rune cue",ComposeSchoolCue(i),1);
+            InitSchoolExtendedArt();
         }
         void DisposeSchoolMagic()
         {
+            DisposeSchoolExtendedArt();
             if(schoolInk)Destroy(schoolInk);
             schoolInk=null;
         }
@@ -58,9 +60,15 @@ namespace Aeloria
         }
         void SchoolSignal(int tone,Vector3 p,bool sound=true)
         {
-            schoolBurstTone=tone;schoolBurstOrigin=p;schoolBurstLeft=tone==3?.75f:.34f;
-            if(!sound||!schoolVoice||schoolNotes==null||aelEffectsGain<=.001f)return;
-            schoolVoice.transform.position=p;schoolVoice.PlayOneShot(schoolNotes[Mathf.Clamp(tone,0,3)],aelEffectsGain*.66f);
+            schoolBurstTone=tone;schoolBurstOrigin=p;schoolBurstLeft=tone==SchoolLearningCue?.75f:.34f;
+            QueueSchoolRune(tone,p,false);
+            if(sound)PlaySchoolCue(tone,p,.68f);
+        }
+        void PlaySchoolCue(int tone,Vector3 p,float volume)
+        {
+            if(!schoolVoice||schoolNotes==null||aelEffectsGain<=.001f)return;
+            schoolVoice.transform.position=p;
+            schoolVoice.PlayOneShot(schoolNotes[Mathf.Clamp(tone,0,SchoolCount)],aelEffectsGain*volume);
         }
 
         void UpdateSchoolMagicDrawing()
@@ -133,9 +141,9 @@ namespace Aeloria
             }
             if(SchoolLineActive(schoolBurst,schoolBurstLeft>0))
             {
-                float length=schoolBurstTone==3?.75f:.34f;
+                float length=schoolBurstTone==SchoolLearningCue?.75f:.34f;
                 float f=1-schoolBurstLeft/length,r=.16f+f*.93f;
-                var c=schoolBurstTone==3?new Color(1f,.78f,.43f):SchoolSpellPigments[schoolBurstTone];
+                var c=schoolBurstTone==SchoolLearningCue?new Color(1f,.78f,.43f):SchoolSpellPigments[schoolBurstTone];
                 SetSchoolLine(schoolBurst,c,.049f+(.03f*(1-f)),Mathf.Clamp01((1-f)*1.45f));
                 for(int i=0;i<13;i++)
                 {
@@ -144,36 +152,43 @@ namespace Aeloria
                     schoolBurst.SetPosition(i,schoolBurstOrigin+new Vector3(Mathf.Cos(a)*r*s,f*.43f+((i%2==0)?.07f:-.04f),Mathf.Sin(a)*r*s));
                 }
             }
+            DrawSchoolOrnament();
         }
 
         static float[] ComposeSchoolCue(int cue)
         {
-            float duration=cue==3?.86f:cue==2?.74f:cue==1?.49f:.27f;
+            float[] roots={370,175,244,454,329,206,472,136,352,288,261,196,306};
+            float[] lengths={.27f,.49f,.74f,.59f,.34f,.38f,.35f,.48f,.62f,.25f,.81f,.85f,.86f};
+            float root=roots[cue],duration=lengths[cue];
             var data=new float[Mathf.RoundToInt(AelSoundRate*duration)];
             var rng=new System.Random(617+13*cue);
             float phase=0,smear=0;
-            float[] chord={220f,293.66f,349.23f};
+            bool chord=cue==2||cue==3||cue==8||cue==10||cue==11||cue==SchoolLearningCue;
             for(int i=0;i<data.Length;i++)
             {
-                float t=i/(float)AelSoundRate,f=t/duration,tail=Mathf.Pow(1-f,1.31f);
-                phase+=(cue==0?370f-171f*f:cue==1?175f:cue==2?244f:200f)/AelSoundRate;
+                float t=i/(float)AelSoundRate,f=t/duration;
+                float tail=Mathf.Pow(1-f,1.31f);
+                phase+=root*(cue==4?.61f+.84f*f:cue==6||cue==9?1.25f-.85f*f:cue==0?1f-.46f*f:1f)/AelSoundRate;
                 float noise=(float)(rng.NextDouble()*2-1);
-                smear=Mathf.Lerp(smear,noise,.14f);
-                float wave=Mathf.Sin(phase*6.283185f);
-                if(cue==0)wave=.15f*wave+.59f*smear+.14f*noise;
-                else if(cue==1)wave=.32f*wave+.14f*Mathf.Sin(phase*12.56637f)+.065f*noise*Mathf.Exp(-t*21);
+                smear=Mathf.Lerp(smear,noise,cue==6?.32f:.14f);
+                float s=Mathf.Sin(phase*6.283185f),wave;
+                if(cue==0||cue==6||cue==9)
+                    wave=.15f*s+(.48f*smear+.13f*noise)*(cue==6?.59f+.41f*Mathf.Sin(f*18)*Mathf.Sin(f*18):1);
+                else if(!chord)
+                    wave=.32f*s+.14f*Mathf.Sin(phase*12.56637f)+.065f*noise*Mathf.Exp(-t*18);
                 else
                 {
                     wave=0;
                     for(int n=0;n<3;n++)
                     {
-                        float local=t-n*(cue==3?.111f:.076f);
+                        float local=t-n*(cue==SchoolLearningCue?.11f:.059f);
                         if(local<0)continue;
-                        wave+=Mathf.Sin(local*(chord[n]+(cue==2?37:0))*Mathf.PI*2)*Mathf.Clamp01(local*(cue==3?92:16))*
-                            Mathf.Exp(-local*(cue==3?5.1f:3.4f))*.23f;
+                        float ratio=n==0?1:n==1?1.3333f:n==2&&cue is 2 or 10?1.59f:1.50f;
+                        wave+=Mathf.Sin(local*root*ratio*Mathf.PI*2)*Mathf.Clamp01(local*(cue==SchoolLearningCue?92:18))*
+                            Mathf.Exp(-local*(cue is 3 or 11?4.4f:3.4f))*.23f;
                     }
                 }
-                float bloom=Mathf.Clamp01(t*(cue==0?135:cue==1?86:32));
+                float bloom=Mathf.Clamp01(t*(cue is 0 or 6 or 9?120:cue is 1 or 5 or 7?80:30));
                 data[i]=wave*bloom*tail*.62f;
             }
             return data;
@@ -181,21 +196,38 @@ namespace Aeloria
 
         void AelHudSchoolMagic()
         {
-            if(!schoolMagicKnown)return;
-            int selected=Mathf.Clamp(schoolSpell,0,2);
+            if(!schoolMagicKnown||!SchoolSpellKnown(schoolSpell))return;
+            int selected=schoolSpell;
             var tint=SchoolSpellPigments[selected];
-            float y=aelH-(stage>0?175:79),x=aelW-263,w=241;
-            AelHudPlate(x,y,w,57,tint);
-            AelLabel(x+10,y+2,120,18,"SOLVATH RUNES",10,aelBone,true);
-            AelLabel(x+102,y+2,129,18,"["+BoundName(Binding.SchoolSelect)+"] Cycle  ["+BoundName(Binding.SchoolCast)+"] Cast",10,aelDull,true,TextAnchor.MiddleRight);
-            AelLabel(x+10,y+18,143,20,SchoolSpellNames[selected],13,tint,true);
-            string detail=schoolCooldown[selected]>.01f?schoolCooldown[selected].ToString("0.0")+" s":
+            float y=aelH-(stage>0?190:90),x=aelW-263,w=241;
+            AelHudPlate(x,y,w,70,tint);
+            AelLabel(x+10,y+2,113,18,"SOLVATH RUNES",10,aelBone,true);
+            AelLabel(x+107,y+2,124,18,"["+BoundName(Binding.SchoolPrevious)+"] ‹  ["+BoundName(Binding.SchoolSelect)+"] ›  ["+BoundName(Binding.SchoolCast)+"] Cast",10,aelDull,true,TextAnchor.MiddleRight);
+            AelLabel(x+10,y+17,151,21,SchoolSpellNames[selected],14,tint,true);
+            string state=schoolCooldown[selected]>.01f?schoolCooldown[selected].ToString("0.0")+" s":
                 SchoolSpellCosts[selected].ToString("0")+" mana";
-            AelLabel(x+147,y+18,83,20,detail,11,energy>=SchoolSpellCosts[selected]?aelBone:aelBlood,true,TextAnchor.MiddleRight);
-            for(int i=0;i<3;i++)
+            AelLabel(x+158,y+18,72,18,state,11,energy>=SchoolSpellCosts[selected]?aelBone:aelBlood,true,TextAnchor.MiddleRight);
+            AelLabel(x+10,y+36,219,15,SchoolSpellPurpose[selected],10,aelDull);
+            for(int i=0;i<SchoolCount;i++)
             {
-                float ready=1-schoolCooldown[i]/SchoolSpellCooldowns[i];
-                AelHudGauge(x+10+i*74,y+41,70,7,ready,i==selected?SchoolSpellPigments[i]:aelDull,false);
+                float dx=x+10+i*18.5f;
+                bool known=SchoolSpellKnown(i);
+                float ready=known?1-schoolCooldown[i]/SchoolSpellCooldowns[i]:0;
+                AelHudGauge(dx,y+55,15,7,ready,i==selected?SchoolSpellPigments[i]:aelDull,false);
+                if(i==selected)AelFill(dx+2,y+64,11,2,tint);
+            }
+            if(schoolBookPeek<=0)return;
+            float top=y-136;
+            AelHudPlate(x,top,w,129,tint);
+            AelLabel(x+10,top+3,215,16,"RUNE BOOK  ·  ACADEMY & FIELD GRIMOIRES",9,aelBone,true);
+            for(int i=0;i<SchoolCount;i++)
+            {
+                bool known=SchoolSpellKnown(i);
+                float col=x+8+(i/6)*115,row=top+21+(i%6)*16;
+                Color line=i==selected?tint:known?aelBone:aelDull;
+                if(i==selected)AelFill(col,row+1,109,14,new Color(.24f,.16f,.24f,.78f));
+                AelFill(col+4,row+6,4,4,known?SchoolSpellPigments[i]:aelHudEdge);
+                AelLabel(col+12,row,96,16,SchoolSpellNames[i],10,line,i==selected);
             }
         }
     }

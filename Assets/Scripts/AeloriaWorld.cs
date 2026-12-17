@@ -117,11 +117,16 @@ namespace Aeloria
             BuildSolvathValleyDescent();
             BuildSolvathWildlands();
             BuildSolvathCivicWorld();
+            BuildSolvathFrontier();
+            BuildSolvathFrontierSettlements(SolvathFrontierAnchors,SolvathFrontierGround);
             BuildSolSpriteArt();
+            BuildAeloriaGrimoireChests();
+            AddAeloriaOverworldGrimoireChests();
         }
 
         void DisposeAeloriaWorld()
         {
+            DisposeSolvathFrontier();
             if (solvathRoot) { solvathRoot.SetActive(false); Destroy(solvathRoot); solvathRoot = null; }
             foreach (var r in solvathResources) if (r) Destroy(r);
             solvathResources.Clear(); solvathSwarms.Clear(); solvathSwarmBases.Clear();
@@ -198,7 +203,7 @@ namespace Aeloria
             item.transform.position = center;
             item.AddComponent<BoxCollider>().size = size;
         }
-        static float SolHeight(float x,float z)=>SolvathWildlandsSurface(x,z,SolvathJourneyHeight(x,z));
+        static float SolHeight(float x,float z)=>InSolvathFrontierXZ(x,z)?SolvathFrontierGround(x,z):SolvathWildlandsSurface(x,z,SolvathJourneyHeight(x,z));
 
         void BuildSolvathGround()
         {

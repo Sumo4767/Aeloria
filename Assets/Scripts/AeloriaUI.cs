@@ -40,6 +40,7 @@ namespace Aeloria {
                 case Screen.Choices:AelChoices();break;
                 case Screen.SpireDecision:AelSpire();break;
                 case Screen.Civic:DrawSolvathCivic();break;
+                case Screen.Designer:DrawDesigner();break;
             }
         }finally{GUI.matrix=old;GUI.depth=depth;}
     }
@@ -105,6 +106,7 @@ namespace Aeloria {
         AelLabel(x,y+163,338,53,"The old roads are yours. Something still wakes beneath them.",18,aelDull);
         AelFill(x,y+226,346,1,aelBorder);
         AelLabel(x,y+234,344,23,"C H R O N I C L E   S L O T",12,aelDull,true);
+        if(DrawDeleteChronicle())return;
         for(int i=0;i<3;i++){
             bool selected=selectedSlot==i;
             if(AelAction(x+i*118,y+263,110,36,(i+1)+(HasWorld(i)?"   Saved":"   Empty"),selected))
@@ -116,8 +118,9 @@ namespace Aeloria {
         }
         AelLabel(x,y+370,370,35,Time.unscaledTime<noticeUntil&&!string.IsNullOrEmpty(notice)?notice:saved?
             "Choose an empty slot for a separate run.":"The opening can be skipped.",14,aelDull);
-        AelLabel(x,aelH-43,360,23,"SOLVATH   /   ASHWARD",12,aelGold,true);
+        AelLabel(x,aelH-43,360,23,"SOLVATH   /   ASHWARD   /   v"+Application.version,12,aelGold,true);
         if(AelAction(x,y+414,170,39,"Settings")){OpenSettings();return;}
+        if(AelAction(x+176,y+414,170,39,"Delete save",false,saved)){BeginDeleteChronicle();return;}
         DrawAeloriaMusic();
     }
     void AelIntro(){

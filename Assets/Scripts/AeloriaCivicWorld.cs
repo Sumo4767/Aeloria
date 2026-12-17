@@ -12,15 +12,18 @@ namespace Aeloria {
     // Public integration anchor: leave a walkable five-meter bubble for lesson practice.
     public static readonly Vector3 SolvathAcademyPractice=new(486,.12f,730);
     static Vector3 CivicAt(float x,float z,float y=0)=>CivicOrigin+new Vector3(x,y,z);
-    static bool InSolvathCivicXZ(float x,float z)=>x>425.0f&&x<497.0f&&z>676.0f&&z<752.0f;
-    static bool InSolvathCivic(Vector3 p)=>InSolvathCivicXZ(p.x,p.z)&&p.y>-1f&&p.y<12f;
-    static Vector3 RestoreCivicPosition(Vector3 p)=>new(p.x,Mathf.Clamp(p.y,.12f,1.2f),p.z);
+    static bool InSolvathCivicXZ(float x,float z)=>InSolvathKingdomLocal(x-CivicOrigin.x,z-CivicOrigin.z);
+    static bool InSolvathCivic(Vector3 p)=>InSolvathCivicXZ(p.x,p.z)&&p.y>-1f&&p.y<42f;
+    static Vector3 RestoreCivicPosition(Vector3 p){
+        float floor=SolvathKingdomFloor(p.x-CivicOrigin.x,p.z-CivicOrigin.z);
+        return new(p.x,Mathf.Clamp(p.y,floor+.12f,floor+1.22f),p.z);
+    }
 
     readonly List<Rect> civicObstacles=new();
     Light civicSun;
     Material civicSky,oldCivicSky;
     Color civicOldFog,civicOldAmbient,civicOldSun;
-    float civicOldPower;
+    float civicOldPower,civicOldFogStart,civicOldFogEnd;
     Quaternion civicOldRotation;
     CameraClearFlags civicOldClear;
     bool civicLightActive;
@@ -53,10 +56,7 @@ namespace Aeloria {
         CivicFountain(b);
         CivicDressing(b);
         // Keep camera and movement inside the visible ring of civic structures.
-        CivicWall(b,-36,4,1.3f,77);
-        CivicWall(b,36,4,1.3f,77);
-        CivicWall(b,0,-34,72,1.3f);
-        CivicWall(b,0,42,72,1.3f);
+        CutOldWardWalls(b);
         SolRender("Solvath Civic Ward / gate square, markets, homes and academy",b);
         CivicSign("COACH TO ASHWARD",CivicAt(-1,-27,2.7f),180,63);
         CivicSign("EMBERMARKET",CivicAt(-24,-1,3.3f),90,62);
@@ -65,6 +65,7 @@ namespace Aeloria {
         CivicSign("COACH TO SOLVATH",new Vector3(CivicCoach.x,SolHeight(CivicCoach.x,CivicCoach.z)+1.9f,CivicCoach.z),0,40);
         var sky=Resources.Load<Shader>("AeloriaCivicSky");
         if(sky&&sky.isSupported){civicSky=new Material(sky){name="Solvath lower ward daylight"};solvathResources.Add(civicSky);}
+        BuildSolvathKingdom();
         BuildCivicPeople();
     }
 
@@ -207,17 +208,19 @@ namespace Aeloria {
             if(key)civicSun=key.GetComponent<Light>();
             if(civicSun){civicOldRotation=civicSun.transform.rotation;civicOldSun=civicSun.color;civicOldPower=civicSun.intensity;}
             civicOldFog=RenderSettings.fogColor;civicOldAmbient=RenderSettings.ambientLight;
+            civicOldFogStart=RenderSettings.fogStartDistance;civicOldFogEnd=RenderSettings.fogEndDistance;
             oldCivicSky=RenderSettings.skybox;civicOldClear=storyCamera.clearFlags;
             if(civicSky){RenderSettings.skybox=civicSky;storyCamera.clearFlags=CameraClearFlags.Skybox;}
             civicLightActive=true;
         }else if(!inside&&civicLightActive){ResetCivicLight();return;}
         if(!inside)return;
         float sun=Mathf.Lerp(.66f,1,Mathf.Sin(Mathf.Clamp01((CivicHour-6)/15)*Mathf.PI));
-        RenderSettings.fogColor=Color.Lerp(new Color(.35f,.44f,.54f),new Color(.48f,.59f,.63f),sun);
-        RenderSettings.ambientLight=Color.Lerp(new Color(.38f,.39f,.48f),new Color(.59f,.50f,.38f),sun);
+        RenderSettings.fogColor=Color.Lerp(new Color(.207f,.276f,.354f),new Color(.34f,.43f,.49f),sun);
+        RenderSettings.fogStartDistance=48;RenderSettings.fogEndDistance=260;
+        RenderSettings.ambientLight=Color.Lerp(new Color(.28f,.326f,.434f),new Color(.456f,.481f,.51f),sun);
         if(civicSun){
             civicSun.transform.rotation=Quaternion.Euler(44,135,0);
-            civicSun.color=new Color(1f,.83f,.64f);civicSun.intensity=1.54f*sun;
+            civicSun.color=new Color(.82f,.89f,1f);civicSun.intensity=1.16f*sun;
         }
         if(civicSky)civicSky.SetFloat("_Daylight",sun);
     }
@@ -227,6 +230,7 @@ namespace Aeloria {
             civicSun.color=civicOldSun;civicSun.intensity=civicOldPower;civicSun.transform.rotation=civicOldRotation;
         }
         RenderSettings.fogColor=civicOldFog;RenderSettings.ambientLight=civicOldAmbient;
+        RenderSettings.fogStartDistance=civicOldFogStart;RenderSettings.fogEndDistance=civicOldFogEnd;
         if(civicSky&&RenderSettings.skybox==civicSky)RenderSettings.skybox=oldCivicSky;
         if(storyCamera)storyCamera.clearFlags=civicOldClear;
         civicLightActive=false;

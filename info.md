@@ -57,3 +57,13 @@ Finished the route pass with a roughly 287 m peaceful descent from High Lantern 
 Solvath lower wards and Charterlight Academy are now playable. Use Interact at the inner River Gate or the Ashward coach. The wards have 56 walking residents, three family pairs, smith and mage interactions, shops, and an optional academy with a headmaster and three classes. The practice desk teaches Cinder Dart, Bark Ward, and Mend Thread. T cycles and G casts by default; if those keys are already bound, migration preserves your controls and uses free alternatives. Academy and magic progress stay within their chronicle.
 
 The new west route runs about 585 m through Hollowbark Abbey and Alder Mere, with a 179 m overlook trail. River Gate has weathered Gothic masonry. Vaelen stays slightly taller than the player, switches from a broadblade for melee to his staff for magic, and still yields through text. The title picker now includes twelve original recordings, with six new pieces on the second page. No marketplace assets, preview files, or test saves are included. Veridia remains out of this update.
+
+## Sumo - 2026-12-17
+
+The city now extends from the original wards into five connected neighborhoods and a playable upper castle court. Winding lanes and stone and timber housing have varied rooflines, shutters, arches, and side streets. 96 city residents use directional human-proportioned cels, including families, scholars, and tradespeople. Vaelen is headless and carries a dark red cross in melee and magic. No marketplace art, preview pixels, or test saves are included.
+
+The Solvath frontier measures 96 km² (12 by 8 km). Enter through either physical western pass beyond the Wildlands. The world streams terrain and connects six settlements with about 49 km of authored roads. There are monuments, local conversations, a bell puzzle, missing ferry supplies, and a beacon rite. Charterlight teaches seven of twelve runes; five more are learned by opening and reading wilderness chests, including a book accessible before awakening or enrollment. Spells and frontier discoveries are saved per chronicle. The previous Windows ZIP and Veridia are unchanged.
+
+## Sumo - 2026-12-17
+
+The v0.2.0 Windows preview adds a local command console. Open it with the backtick key from a chronicle and type help. Debug invulnerability resets when the chronicle ends. The title now has Delete save: it names the selected slot and requests explicit confirmation before erasing it. Other chronicle slots and settings are kept. The title displays the running build version.
