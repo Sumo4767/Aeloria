@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
-    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk,SwordSkills }
+    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk,SwordSkills,Tutorial }
     [Serializable] sealed class StorySave {
         public int stage,rootFate,solvathMapVersion,solvathRest;
         public Vector3 position;
@@ -93,7 +93,7 @@ namespace Aeloria {
         Debug.Log("Aeloria "+Application.version+" / title ready");
     }
     void OnDestroy(){
-        DesignerListen(null);RestoreDisplayPacing();
+        DesignerListen(null);RestoreDisplayPacing();DisposeControlTutorial();
         RestoreMeridianSky();ResetCivicLight();DisposeSchoolMagic();DisposeAeloriaHorse();DisposeSolvathValleyAudio();ResetUpperSolvathLight();DisposeDefenseFeedback();DisposeAeloriaSound();DisposeBladeFeedback();DisposeAshwardAtlas();DisposeInkPresentation();DisposeAeloriaUI();DisposeAeloriaPlayerArt();DisposeAeloriaBossArt();DisposeAeloriaWorld();
         if(twilightSky){if(RenderSettings.skybox==twilightSky)RenderSettings.skybox=null;Destroy(twilightSky);}
         foreach(var mat in aeloriaMaterials.Values)if(mat)Destroy(mat);
@@ -146,8 +146,7 @@ namespace Aeloria {
     }
     void FinishIntro(){
         if(screen!=Screen.Intro)return;
-        SetStoryScreen(Screen.Play);UpdateStoryCamera(true);
-        StoryNote("Ashward Basin. Follow the lanterns or explore on your own.");
+        EnterControlTutorial();
     }
     void SetStoryScreen(Screen next){
         screen=next;introLensBeat=-1;prologueSoundBeat=-1;
@@ -157,7 +156,7 @@ namespace Aeloria {
         if(next==Screen.Title){ResetDesignerSession();ResetAeloriaHouseRoom();ClearTetherArts();}else if(next!=Screen.Play)HideTetherArt();
         if(next!=Screen.Title){aelMusicPanel=false;CancelDeleteChronicle();}
         if(next!=Screen.Intro&&prologueWalker)prologueWalker.enabled=false;
-        bool playing=next==Screen.Play;
+        bool playing=next==Screen.Play||next==Screen.Tutorial;
         Cursor.lockState=playing?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!playing;
         heldToRelease=BoundHeld(Binding.Blade,Keyboard.current);
         if(!playing){
@@ -166,10 +165,10 @@ namespace Aeloria {
         }
     }
     void ResumeWorld(){if(screen==Screen.Pause)SetStoryScreen(Screen.Play);}
-    void ReturnTitle(){if(InBossPractice)FinishBossPractice("");if(sessionStarted&&screen!=Screen.Intro)SaveWorld();sessionStarted=false;SetStoryScreen(Screen.Title);confirmFresh=false;}
+    void ReturnTitle(){if(InBossPractice)FinishBossPractice("");if(screen==Screen.Tutorial)LeaveControlTutorial(false);if(sessionStarted&&screen!=Screen.Intro)SaveWorld();sessionStarted=false;SetStoryScreen(Screen.Title);confirmFresh=false;}
     void StoryNote(string message){notice=message;noticeUntil=Time.unscaledTime+5.6f;}
     void SaveWorld(){
-        if(InBossPractice){StoryNote("Practice does not save.");return;}if(!sessionStarted||screen==Screen.Title||screen==Screen.Intro||!body)return;
+        if(InBossPractice){StoryNote("Practice does not save.");return;}if(!sessionStarted||screen==Screen.Title||screen==Screen.Intro||screen==Screen.Tutorial||!body)return;
         var state=new StorySave{stage=stage,rootFate=rootFate,position=MeridianSavePosition(AeloriaHouseSavePosition(walker.position)),yaw=yaw,hp=Mathf.Max(1,hp),
             energy=energy,threadDown=threadDown,echo=echo,solvathMapVersion=SolvathTravelVersion,solvathRest=solvathRest,horse=CaptureAeloriaHorse(),civic=civic,frontier=frontier,gear=gear,meridian=arcOne,swordSkills=swordSkills};
         SaveSchoolMagic(state);
@@ -190,6 +189,7 @@ namespace Aeloria {
     void Update(){
         TickAeloriaWorld(Time.unscaledTime);
         var k=Keyboard.current;var m=Mouse.current;SampleBoundInput(k);
+        if(TickControlTutorial(k,m))return;
         if(TickMeridianFlight(k))return;
         if(screen==Screen.BrassTalk){if(escapePressed)CloseBrassDialogue();return;}
         if(TickDesignerInput(k)||TickAeloriaBigMap(k)||TickAeloriaInventory(k)||TickSwordSkillTree(k))return;
@@ -282,6 +282,7 @@ namespace Aeloria {
     }
     void UpdateStoryCamera(bool snap){
         if(!storyCamera||!walker)return;
+        if(screen==Screen.Tutorial){UpdateControlTutorialCamera(snap);return;}
         SyncMeridianSky();
         Vector3 look,eye;
         if(screen==Screen.Title||(screen==Screen.Settings&&settingsReturn==Screen.Title)){
@@ -365,7 +366,8 @@ namespace Aeloria {
         attack=0;attacked=true;CancelBladeFeedback();
     }
     bool QueueStrike(AeloriaEcho.Magic magic){
-        if(screen!=Screen.Play||schoolCastLock>0||attack>0||dodge>0||guardHeld||guardParryLeft>0)return false;
+        if((screen!=Screen.Play&&(screen!=Screen.Tutorial||magic!=AeloriaEcho.Magic.Unmarked))||
+            schoolCastLock>0||attack>0||dodge>0||guardHeld||guardParryLeft>0)return false;
         bool art=magic!=AeloriaEcho.Magic.Unmarked;
         float cost=GearMana(19f);
         if(art&&(stage<1||energy<cost)){
@@ -390,7 +392,8 @@ namespace Aeloria {
         if(melee)TickBladeAudio(1-attack/MeleeSwingDuration);
         if(!attacked&&previous>=contact&&attack<=contact){
             attacked=true;
-            if(melee)ResolveBladeSweep();
+            if(melee&&screen==Screen.Tutorial)ResolveTutorialBlade();
+            else if(melee)ResolveBladeSweep();
             else BeginTetherArt(pendingMagic);
         }
         if(melee&&attack<=0&&bladeFollowBuffered&&screen==Screen.Play){

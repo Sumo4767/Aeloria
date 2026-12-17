@@ -49,7 +49,7 @@ namespace Aeloria {
         if(fresh){guardValue=GuardCapacity;guardBrokenLeft=guardRegenDelay=0;}
     }
     bool BeginTetherDash(Vector3 direction){
-        if(dodge>0||dashCooldownLeft>0||screen!=Screen.Play)return false;
+        if(dodge>0||dashCooldownLeft>0||(screen!=Screen.Play&&screen!=Screen.Tutorial))return false;
         if(attack>0){
             if(pendingMagic==AeloriaEcho.Magic.Unmarked)CancelBladeForDodge();
             else{attack=0;attacked=true;spellTimer=0;}

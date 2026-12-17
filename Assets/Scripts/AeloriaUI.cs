@@ -47,6 +47,7 @@ namespace Aeloria {
                 case Screen.SwordSkills:DrawSwordSkillTree();break;
                 case Screen.ArcFlight:DrawMeridianFlight();break;
                 case Screen.BrassTalk:DrawBrassDialogue();break;
+                case Screen.Tutorial:DrawControlTutorial();break;
             }
         }finally{GUI.matrix=old;GUI.depth=depth;}
     }
