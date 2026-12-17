@@ -80,6 +80,7 @@ namespace Aeloria {
         Person("Pipe fitter",BrassSite(22.8f,18.1f),10,new Color(.92f,.78f,.64f),1.02f);
     }
     void FaceBrassCast(){
+        TickCrownLiftworks();
         if(!veridiaBuilt||!storyCamera||(meridianArena!=3&&!arcOneFlight))return;
         foreach(var person in brassCast){
             if(!person)continue;

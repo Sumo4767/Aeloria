@@ -24,6 +24,7 @@ namespace Aeloria {
         VeridiaDeck(decks,17.75f,-59,49,-11,"East ore shoulder");
         VeridiaDeck(decks,-49,-11,49,54,"Foundry fork, inspection lane and scrapper quarter");
         VeridiaRender("Bolted walking decks and cast-iron pavers",decks);
+        BuildCrownLiftworks();
         BuildVeridiaAshMine();
         BuildVeridiaImpoundYard();
         BuildVeridiaYardMachinery();
