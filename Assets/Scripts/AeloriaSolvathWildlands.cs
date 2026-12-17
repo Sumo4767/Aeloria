@@ -6,7 +6,6 @@ namespace Aeloria
     public sealed partial class AeloriaCampaign
     {
         const float WildWest=-284,WildSeam=-96,WildSouth=408,WildNorth=624;
-        const float WildHighPortal=440,WildReedPortal=582,WildPortalHalf=9.0f;
         public const float AlderMereWaterY=-2.63f, AlderMereDeckY=1.65f;
         static readonly Vector3 MereBridgeA=new(-197,AlderMereDeckY,523),MereBridgeB=new(-164,AlderMereDeckY,551);
         static readonly Vector3 AbbeyCourt=new(-148,11.1f,471),MereLookout=new(-247,11.4f,536);
@@ -28,20 +27,6 @@ namespace Aeloria
             SolvathWildlandsSurface(-145.9f,470.7f,0)+.07f,470.7f);
 
         static bool InSolvathWildlandsXZ(float x,float z)=>x>WildWest+1&&x<WildSeam+2&&z>WildSouth+1&&z<WildNorth-1;
-
-        void BuildWildlandsWestBoundary(float from,float to,bool reedwater)
-        {
-            float gate=reedwater?WildReedPortal:WildHighPortal;
-            void Wall(float lo,float hi)
-            {
-                lo=Mathf.Max(lo,from);hi=Mathf.Min(hi,to);
-                if(hi>lo)
-                    SolSolid(reedwater?"Reedwater west boundary / beyond the trail":
-                        "High-road west boundary / beyond the trail",new Vector3(-95,4,(lo+hi)*.5f),new Vector3(1,36,hi-lo));
-            }
-            Wall(from,gate-WildPortalHalf);
-            Wall(gate+WildPortalHalf,to);
-        }
 
         static float WildProjection(float x,float z,Vector3 a,Vector3 b)
         {
@@ -209,10 +194,8 @@ namespace Aeloria
                 }
                 SolRender($"The western wildlands / ground {x0} {z0}",land,true);
             }
-            float mx=(WildWest+WildSeam)*.5f,mz=(WildSouth+WildNorth)*.5f;
-            SolSolid("Wildlands / behind the western ridge",new Vector3(WildWest+1,6,mz),new Vector3(1,45,WildNorth-WildSouth));
-            SolSolid("Wildlands / behind the southern ridge",new Vector3(mx,6,WildSouth+1),new Vector3(WildSeam-WildWest,45,1));
-            SolSolid("Wildlands / behind the northern ridge",new Vector3(mx,6,WildNorth-1),new Vector3(WildSeam-WildWest,45,1));
+            // Leave the exposed Wildlands lips and the Ashward/Reedwater seam
+            // clear. The Western Frontier still owns its own named passes.
         }
 
         void BuildWildlandsRoads()

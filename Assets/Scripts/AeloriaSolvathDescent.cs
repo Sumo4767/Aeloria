@@ -160,11 +160,8 @@ namespace Aeloria
                 }
                 SolRender("Reedwater watershed / traversable stone and heath "+z0,terrain,true);
             }
-            float h=(SolvathDescentNorth-SolvathDescentSeam)*.5f;
-            BuildWildlandsWestBoundary(SolvathDescentSeam,SolvathDescentNorth,true);
-            SolSolid("East bank boundary behind the crest",new Vector3(SolvathDescentEast-1,5,SolvathDescentSeam+h),new Vector3(1,45,h*2));
-            SolSolid("North boundary beyond the upper city wall",new Vector3(42,5,SolvathDescentNorth-1),new Vector3(276,45,1));
-            SolSolid("South face of the eastern rock shelf",new Vector3(138,5,SolvathDescentSeam+.55f),new Vector3(84,45,1));
+            // The eastern shelf and watershed lips are open to the air. The
+            // river gate, bridge deck and masonry retain their separate colliders.
         }
 
         static Vector2[] ReedwaterPathPoints()

@@ -234,11 +234,8 @@ namespace Aeloria
                 }
                 SolRender("Solvath terrain / "+strip+" to "+end,land,true);
             }
-            float length=SolvathNorth-SolvathSouth, middle=(SolvathNorth+SolvathSouth)*.5f;
-            BuildWildlandsWestBoundary(SolvathSouth,SolvathNorth,false);
-            SolSolid("East watershed limit",new Vector3(SolvathHalfWidth-1,2,middle),new Vector3(1,25,length));
-
-            SolSolid("South ridge limit",new Vector3(0,2,SolvathSouth+1),new Vector3(2*SolvathHalfWidth,25,1));
+            // The visible terrain lip is the edge. A missed footing uses fall recovery;
+            // there is no box along the ridgeline to stop or snag an airborne walker.
             var roads=new SolvathMesh();
             SolTrail(roads,SolvathDensifyPath(SolvathNorthRoad),5.6f);
             SolTrail(roads,SolvathDensifyPath(SolvathBellTrail),3.2f);
