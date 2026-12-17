@@ -23,3 +23,11 @@ Added [ideas.md](ideas.md) as the starting point for the campaign, creative goal
 ## Sumo — 2026-12-17
 
 Current source adds the revised sprint and dash, Ctrl parry/block, and Vaelen's distinct melee and mana combat, with a voiced surrender scene and separate Execute, Tether, and Bind outcomes. Threadwidow is no longer an Ashward encounter and is reserved for later. There are two additional title songs and a new exploration track. These changes are on main, not in the older v0.1.0 Windows download.
+
+## Sumo - 2026-12-17
+
+F is the default guard key: tap to parry, hold to block. Settings opens from the title and pause menus, with 16 rebindable gameplay controls, audio levels, look sensitivity, and vertical inversion. Preferences are shared across chronicle slots. Unity play-mode checks verified rebind and release in combat, conflict handling, menu navigation, and persistence.
+
+## Sumo - 2026-12-17
+
+Stay on Solvath for this pass. Veridia, Khar-Vex, and the Drift remain roadmap routes. The sword now follows held movement or neutral camera aim, with sweep, backhand, and overhead cels, buffered follow-ups, and matching hit arcs. The combat HUD groups vital meters, Tethers, direction and combo status, and Vaelen's warnings.

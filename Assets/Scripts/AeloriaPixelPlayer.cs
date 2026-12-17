@@ -5,8 +5,8 @@ namespace Aeloria
  public sealed partial class AeloriaCampaign : MonoBehaviour
  {
     // Everything in the atlas is drawn by these pixel masks. It is not a rasterized 3D model.
-    const int pixelW=112,pixelH=90,pixelFrames=62,pixelAngles=5,pixelBaseline=81;
-    const int pixelAtlasColumns=28,pixelAtlasRows=(pixelFrames+pixelAtlasColumns-1)/pixelAtlasColumns;
+    const int pixelW=112,pixelH=90,pixelFrames=82,pixelAngles=5,pixelBaseline=81;
+    const int pixelAtlasColumns=21,pixelAtlasRows=(pixelFrames+pixelAtlasColumns-1)/pixelAtlasColumns;
     static readonly Color32 pxInk=new Color32(13,13,23,255),pxShadow=new Color32(23,25,40,255),
         pxSteelDark=new Color32(37,46,65,255),pxSteel=new Color32(58,73,94,255),pxCool=new Color32(91,108,130,255),
         pxSilver=new Color32(152,163,174,255),pxGleam=new Color32(213,213,195,255),
@@ -60,13 +60,17 @@ namespace Aeloria
 
 
     const int pxIdleStart=0,pxWalkStart=3,pxSlashStart=9,pxCastStart=19,pxDodgeStart=23,
-        pxHurt=31,pxRunStart=32,pxRunBlendStart=44,pxGuardStart=56,pxParryStart=59;
+        pxHurt=31,pxRunStart=32,pxRunBlendStart=44,pxGuardStart=56,pxParryStart=59,pxBackhandStart=62,pxChopStart=72;
     static readonly int[] pxWalkFoot={7,3,-2,-7,-4,3},pxWalkLift={0,0,0,1,4,3},
         pxWalkArm={-7,-4,0,6,7,0},pxWalkBob={0,1,1,0,-1,-1},
         pxSlashHandX={0,-4,-9,-12,-11,-3,7,11,9,4},pxSlashHandY={-2,-6,-10,-13,-14,-12,-12,-8,-3,-1},
         pxSlashLean={0,-1,-2,-3,-3,0,4,5,4,2},pxSlashBob={0,-1,0,1,2,2,0,2,2,0},
         pxSlashBrace={0,0,0,0,0,5,10,10,10,4},pxSlashLift={0,0,0,0,0,3,0,0,0,1},
         pxSlashAngle={28,2,-33,-70,-91,-30,52,98,128,71},
+        pxBackHandX={0,6,10,12,14,8,-3,-10,-12,-4},pxBackHandY={-1,0,1,3,4,2,-2,-6,-5,-1},
+        pxBackAngle={30,58,79,102,118,76,-55,-83,-101,-37},
+        pxChopHandX={0,-1,-3,-5,-5,0,5,8,6,2},pxChopHandY={-1,-6,-12,-17,-19,-15,-3,7,10,3},
+        pxChopAngle={21,12,0,-17,-20,23,104,138,159,72},
         pxCastArm={-2,0,8,16},pxCastHand={-4,-11,-16,-13};
     static readonly float[] pxSlashBeats={.08f,.17f,.27f,.38f,.45f,.495f,.555f,.645f,.82f};
 
@@ -78,9 +82,9 @@ namespace Aeloria
     }
 
     // Build the blade around the actual closed glove. The attack changes angle, not blade length.
-    static void PixelKnightBlade(WalkerPixels p,int x,int y,int kind,int frame,int direction)
+    static void PixelKnightBlade(WalkerPixels p,int x,int y,int kind,int frame,int direction,int pattern=0)
     {
-        float degrees=kind==2?pxSlashAngle[frame]:kind==3?-12+22*frame:kind==4?pxDashBlade[frame]:
+        float degrees=kind==2?(pattern==1?pxBackAngle[frame]:pattern==2?pxChopAngle[frame]:pxSlashAngle[frame]):kind==3?-12+22*frame:kind==4?pxDashBlade[frame]:
             kind==6?-108+Mathf.Sin((frame-1)*Mathf.PI/6f)*7:
             kind==7?(frame==0?-22:frame==1?-38:-36):
             kind==8?(frame==0?-38:frame==1?27:-24):direction>=3?-22:26;
@@ -425,16 +429,20 @@ namespace Aeloria
 
     static void DrawPixelWalker(WalkerPixels p,int d,int k)
     {
-        if(k>=pxGuardStart){
+        if(k>=pxGuardStart&&k<pxBackhandStart){
             DrawPixelDefense(p,d,k>=pxParryStart?k-pxParryStart:k-pxGuardStart,k>=pxParryStart);return;
         }
-        if(k>=pxRunStart){
+        if(k>=pxRunStart&&k<pxGuardStart){
             bool ease=k>=pxRunBlendStart;
             DrawPixelDrive(p,d,k-(ease?pxRunBlendStart:pxRunStart),false,ease);return;
         }
         if(k>=pxDodgeStart&&k<pxHurt){DrawPixelDrive(p,d,k-pxDodgeStart,true,false);return;}
-        int type,frame;
-        if(k==pxHurt){type=5;frame=0;}
+        int type,frame,pattern=0;
+        if(k>=pxBackhandStart){
+            pattern=k>=pxChopStart?2:1;
+            type=2;frame=k-(pattern==2?pxChopStart:pxBackhandStart);
+        }
+        else if(k==pxHurt){type=5;frame=0;}
         else if(k>=pxCastStart){type=3;frame=k-pxCastStart;}
         else if(k>=pxSlashStart){type=2;frame=k-pxSlashStart;}
         else if(k>=pxWalkStart){type=1;frame=k-pxWalkStart;}
@@ -443,7 +451,7 @@ namespace Aeloria
         float horizontal=side?1f:(d==1||d==3)?.79f:.23f;
         int x=pixelW/2-4,y=30;
         int bob=type==1?pxWalkBob[frame]:slash?pxSlashBob[frame]:type==5?-2:frame==1?1:0;
-        int lean=slash?pxSlashLean[frame]:0;
+        int lean=slash?(pattern==1?-pxSlashLean[frame]:pattern==2?Mathf.Max(0,pxSlashLean[frame]):pxSlashLean[frame]):0;
         int hipShift=slash?Mathf.Max(lean-2,0):lean;
         int nearStep=type==1?pxWalkFoot[frame]:slash?pxSlashBrace[frame]:0;
         int farStep=type==1?pxWalkFoot[(frame+3)%6]:slash?-3:-nearStep/2;
@@ -457,7 +465,8 @@ namespace Aeloria
             nearX+=Mathf.RoundToInt(pxWalkArm[frame]*horizontal);farX-=Mathf.RoundToInt(pxWalkArm[frame]*horizontal);
             nearY-=Mathf.Abs(pxWalkArm[frame])/2;farY-=Mathf.Abs(pxWalkArm[frame])/2;
         }else if(slash){
-            nearX+=pxSlashHandX[frame];nearY+=pxSlashHandY[frame];
+            nearX+=(pattern==1?pxBackHandX[frame]:pattern==2?pxChopHandX[frame]:pxSlashHandX[frame]);
+            nearY+=(pattern==1?pxBackHandY[frame]:pattern==2?pxChopHandY[frame]:pxSlashHandY[frame]);
             farX=nearX-(side?6:7);farY=nearY+3;
             if(frame==0||frame>=9){farX=cx-armSpread+2;farY=cy+21;}
         }else if(type==3){
@@ -465,7 +474,7 @@ namespace Aeloria
         }
         int width=side?3:6, forward=side||d==1||d==3?1:0;
         bool bladeFar=rear&&(slash?frame<5:type!=3);
-        if(bladeFar)PixelKnightBlade(p,nearX,nearY,type,frame,d);
+        if(bladeFar)PixelKnightBlade(p,nearX,nearY,type,frame,d,pattern);
         PixelKnightCloth(p,cx-2,cy+1,flutter,-3-drift,drift,!rear||d==3);
         PixelKnightLeg(p,x+hipShift-width,cy+26,x-width+Mathf.RoundToInt(farStep*horizontal),
             pixelBaseline-farLift,false,forward,false);
@@ -475,7 +484,7 @@ namespace Aeloria
         PixelKnightTorso(p,cx,cy,d,rear,lean-hipShift);
         if(rear)PixelKnightCloth(p,cx+1,cy+1,flutter,-4-drift,drift,true);
         PixelKnightHead(p,cx+(side?2:0),cy-13,d);
-        if(!bladeFar)PixelKnightBlade(p,nearX,nearY,type,frame,d);
+        if(!bladeFar)PixelKnightBlade(p,nearX,nearY,type,frame,d,pattern);
         PixelKnightArm(p,cx+armSpread,cy+1,nearX,nearY,true,forward);
         if(type==3&&frame>=2){
             p.Set(nearX+5,nearY-8,pxGlass);p.Set(nearX+3,nearY-12,pxSteel);
@@ -526,7 +535,7 @@ namespace Aeloria
         }else if(blink>.28f)walkerPixelFrame=pxHurt;
         else if(attack>0f){
             float progress=Mathf.Clamp01(1-attack/(cast?.62f:MeleeSwingDuration));
-            walkerPixelFrame=cast?pxCastStart+Mathf.Clamp(Mathf.FloorToInt(progress*4),0,3):pxSlashStart+PixelSlashCel(progress);
+            walkerPixelFrame=cast?pxCastStart+Mathf.Clamp(Mathf.FloorToInt(progress*4),0,3):(bladePattern==1?pxBackhandStart:bladePattern==2?pxChopStart:pxSlashStart)+PixelSlashCel(progress);
         }else if(guardHeld){
             walkerPixelFrame=pxGuardStart+(guardParryLeft>.10f?0:1+(Mathf.FloorToInt(walkerPixelClock*1.9f)%2));
         }else if(speed>.20f&&grounded){

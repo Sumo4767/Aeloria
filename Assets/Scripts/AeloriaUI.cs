@@ -36,6 +36,7 @@ namespace Aeloria {
                 case Screen.Play:AelHud();AelVaelenSpeech(false);break;
                 case Screen.VaelenYield:AelVaelenYield();break;
                 case Screen.Pause:AelPause();break;
+                case Screen.Settings:AelSettings();break;
                 case Screen.Choices:AelChoices();break;
                 case Screen.SpireDecision:AelSpire();break;
             }
@@ -69,13 +70,6 @@ namespace Aeloria {
                 AelFill(sx>0?x:x-2,dy+sy*4,2,2,aelGold);
             }
         }
-    }
-    void AelHUDRune(float x,float y,int which,bool selected){
-        var r=selected?aelGold:aelDull;
-        AelFill(x+8,y+3,2,12,r);AelFill(x+4,y+7,10,2,r);
-        if((which&1)==0){AelFill(x+5,y+4,2,2,r);AelFill(x+11,y+11,2,2,r);}
-        else {AelFill(x+11,y+4,2,2,r);AelFill(x+5,y+11,2,2,r);}
-        if(which>1){AelFill(x+5,y+16,8,1,r);}
     }
     bool AelAction(float x,float y,float w,float h,string value,bool primary=false,bool available=true){
         var rect=new Rect(x,y,w,h);
@@ -122,6 +116,7 @@ namespace Aeloria {
         AelLabel(x,y+370,370,35,Time.unscaledTime<noticeUntil&&!string.IsNullOrEmpty(notice)?notice:saved?
             "Choose an empty slot for a separate run.":"The opening can be skipped.",14,aelDull);
         AelLabel(x,aelH-43,360,23,"SOLVATH   /   ASHWARD",12,aelGold,true);
+        if(AelAction(x,y+414,170,39,"Settings")){OpenSettings();return;}
         DrawAeloriaMusic();
     }
     void AelIntro(){
@@ -142,63 +137,227 @@ namespace Aeloria {
         }
         if(AelAction(bx,y+88,174,33,"Skip opening   [Esc]"))FinishIntro();
     }
-    void AelMeasure(float x,float y,float w,float value,Color fill){
-        AelFill(x,y,w,6,aelBlack);AelFill(x,y,w*Mathf.Clamp01(value),6,fill);
+    // UI is redrawn at the same logical scale as the menus; only the HUD uses these tiny ink cels.
+    Texture2D aelHudGlyphAtlas;
+    float aelHudParryUntil;
+    static readonly Color aelHudIce=new(.52f,.70f,.86f);
+    static readonly Color aelHudMint=new(.57f,.87f,.73f);
+    static readonly Color aelHudEdge=new(.41f,.34f,.37f,.88f);
+    static readonly Color aelHudSurface=new(.029f,.028f,.048f,.93f);
+    static readonly string[] aelHudMagicNames={"Root","Ember","Frost","Storm"};
+    static readonly string[] aelHudBladeNames={"Sweep","Backhand","Overhead"};
+
+    // Twelve-pixel icons are hand-drawn in the same high-contrast woodcut palette as the game.
+    static readonly string[][] aelHudGlyphs={
+        new[]{"............","............","..##....##..",".####..####.","#####++#####","############",".##########.","..########..","...######...","....####....",".....##.....","............"}, // vital
+        new[]{"............",".....##.....","....####....","...##++##...","..##+##+##..",".##+####+##.",".##+####+##.","..##+##+##..","...##++##...","....####....",".....##.....","............"}, // mana crystal
+        new[]{"............","...######...","..########..",".###++++###.",".##+####+##.",".##+####+##.","..##+##+##..","..###++###..","...######...","....####....",".....##.....","............"}, // shield
+        new[]{"...........#","..........##",".........##.","........##..",".......##...","......##....",".....##.....","...#+#......","..###.......","...#.#......",".##.........","##.........."}, // blade
+        new[]{".....##.....","....####....","...##++##...","..##.##.##..",".##..##..##.","############","############",".##..##..##.","..##.##.##..","...##++##...","....####....",".....##....."}, // compass
+        new[]{"............","..##...###..","...##.##....","....####....","...####.....","..##.##.##..",".....####...",".....###....","...###.##...","..##...###..","..#......##.","............"}, // root
+        new[]{"............","......##....",".....####...","....##+###..","..###+####..","..##+##+###.",".###+##+###.",".##++##+###.","..##+++###..","...######...",".....##.....","............"}, // ember
+        new[]{".....##.....",".##..##..##.","..##.##.##..","...######...",".##.####.##.","############","############",".##.####.##.","...######...","..##.##.##..",".##..##..##.",".....##....."}, // frost
+        new[]{"........##..",".......###..",".....####...","....####....","...########.","..########..","......###...",".....###....","....###.....","....##......","...##.......","............"}, // storm
+        new[]{".....##.....","....####....","...######...","..###++###..","..###++###..",".####++####.",".####++####.","#####++#####","#####++#####","############","#####++#####","############"}, // warning
+        new[]{".....##.....",".....##.....","..#..##..#..","...######...","....####....","############","############","....####....","...######...","..#..##..#..",".....##.....",".....##....."} // parry
+    };
+
+    void AelHudGlyph(int id,float x,float y,float size,Color tint){
+        if(Event.current.type!=EventType.Repaint)return;
+        const int tile=12;
+        int count=aelHudGlyphs.Length;
+        if(!aelHudGlyphAtlas){
+            var data=new Color32[tile*count*tile];
+            int totalWidth=tile*count;
+            for(int icon=0;icon<count;icon++){
+                for(int row=0;row<tile;row++)for(int p=0;p<tile;p++){
+                    char ink=aelHudGlyphs[icon][row][p];
+                    if(ink=='.')continue;
+                    byte light=ink=='#'?(byte)255:(byte)164;
+                    data[icon*tile+p+(tile-1-row)*totalWidth]=new Color32(light,light,light,255);
+                }
+            }
+            aelHudGlyphAtlas=new Texture2D(totalWidth,tile,TextureFormat.RGBA32,false){
+                name="Aeloria / combat woodcut glyphs",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp
+            };
+            aelHudGlyphAtlas.SetPixels32(data);aelHudGlyphAtlas.Apply(false,true);
+        }
+        var old=GUI.color;GUI.color=tint;
+        GUI.DrawTextureWithTexCoords(new Rect(x,y,size,size),aelHudGlyphAtlas,new Rect(id/(float)count,0,1f/count,1));
+        GUI.color=old;
     }
-    void AelHud(){
-        AelLabel(23,19,275,23,"A E L O R I A   /   S O L V A T H",12,aelBone,true);
-        if(VaelenVisible&&vaelenMax>0&&vaelenHp>0){
-            float x=(aelW-396)*.5f;
-            AelFrame(x,20,396,78,aelPlate);
-            AelLabel(x+14,24,368,26,echo.DisplayName,18,aelBone,true,TextAnchor.MiddleCenter);
-            AelMeasure(x+16,57,364,vaelenHp/vaelenMax,aelBlood);
-            AelLabel(x+16,64,364,25,"Adapted to "+echo.lastDefeatMagic+"  /  Counter: "+echo.CounterMagic,12,aelDull,false,TextAnchor.MiddleCenter);
+
+    void AelHudPlate(float x,float y,float w,float h,Color edge){
+        AelFill(x+2,y+3,w,h,new Color(.007f,.008f,.019f,.62f));
+        AelFill(x,y+2,w,h-4,aelHudSurface);
+        AelFill(x+2,y,w-4,2,aelHudSurface);AelFill(x+2,y+h-2,w-4,2,aelHudSurface);
+        AelFill(x+2,y,w-4,1,edge);AelFill(x+2,y+h-1,w-4,1,aelHudEdge);
+        AelFill(x,y+2,1,h-4,aelHudEdge);AelFill(x+w-1,y+2,1,h-4,aelHudEdge);
+        AelFill(x+2,y+1,5,1,edge);AelFill(x+w-7,y+1,5,1,edge);
+    }
+
+    void AelHudGauge(float x,float y,float w,float h,float value,Color ink,bool notches){
+        AelFill(x,y,w,h,new Color(.103f,.092f,.122f,1));
+        AelFill(x,y+h-1,w,1,new Color(.026f,.019f,.029f,1));
+        float fill=Mathf.Round(w*Mathf.Clamp01(value));
+        if(fill>0){
+            AelFill(x,y,fill,h-1,Color.Lerp(ink,aelBlack,.21f));
+            AelFill(x,y,fill,1,Color.Lerp(ink,aelBone,.25f));
+            if(fill>2)AelFill(x+fill-2,y+1,2,h-2,ink);
         }
-        float y=aelH-83;
-        AelFrame(22,y,234,60,aelPlate);
-        AelLabel(35,y+4,204,20,"VITALITY  "+Mathf.CeilToInt(hp)+"     /     TETHER  "+Mathf.FloorToInt(energy),12,aelBone,true);
-        AelMeasure(35,y+30,101,hp/100f,aelBlood);AelMeasure(147,y+30,96,energy/100f,aelGold);
-        AelLabel(35,y+42,204,15,echo.HasBoundAlly?"Bound ally nearby":"Ashward Basin   /   Act I",10,aelDull);
-        if(guardHeld||guardValue<GuardCapacity-1||guardBrokenLeft>0){
-            float gY=y-32;
-            AelFrame(22,gY,234,27,aelPlate);
-            AelLabel(33,gY+2,76,23,guardBrokenLeft>0?"BROKEN":parryFlash>0?"PARRY":"GUARD",10,aelBone,true);
-            AelMeasure(115,gY+11,128,guardValue/GuardCapacity,guardBrokenLeft>0?aelBlood:aelGold);
+        if(notches)
+            for(int q=1;q<=3;q++) AelFill(x+Mathf.Round(w*q*.25f),y+1,1,h-2,new Color(.02f,.02f,.03f,.49f));
+    }
+
+    void AelHudReadout(float x,float y,int icon,string label,float value,float capacity,Color color){
+        AelHudGlyph(icon,x+11,y+2,14,color);
+        AelLabel(x+32,y,60,18,label,11,aelBone,true);
+        AelHudGauge(x+95,y+4,115,9,capacity>0?value/capacity:0,color,true);
+        AelLabel(x+214,y,29,18,Mathf.CeilToInt(Mathf.Max(0,value)).ToString(),12,color,true,TextAnchor.MiddleRight);
+    }
+
+    void AelHudVitals(float x,float y){
+        bool broken=guardBrokenLeft>0;
+        Color guardTint=broken?aelBlood:guardHeld||parryFlash>0?aelHudMint:aelGold;
+        AelHudPlate(x,y,256,93,broken?aelBlood:aelHudEdge);
+        AelHudReadout(x,y+7,0,"VITALITY",hp,100,aelBlood);
+        AelHudReadout(x,y+27,1,"MANA",energy,100,aelHudIce);
+        AelHudReadout(x,y+47,2,broken?"BROKEN":parryFlash>0?"PARRY":"GUARD",guardValue,GuardCapacity,guardTint);
+        AelFill(x+11,y+68,232,1,aelHudEdge);
+        AelLabel(x+11,y+70,232,18,echo.HasBoundAlly?"ASHWARD BASIN   /   ALLY BOUND":"ASHWARD BASIN   /   ACT I",10,aelDull,true);
+    }
+
+    void AelHudBoss(){
+        if(!VaelenVisible||vaelenMax<=0||vaelenHp<=0||rival==null)return;
+        float w=390,x=(aelW-w)*.5f,y=22;
+        string foot=rival.returning?"Adapts to "+echo.lastDefeatMagic+"  /  Counter: "+echo.CounterMagic:"THE SUNDERED CHOIR";
+        Color cue=rival.returning?aelGold:aelDull;
+        if(rival.guardStagger>0){foot="STAGGERED  /  OPEN TO ATTACK";cue=aelHudMint;}
+        else if(rival.pending){
+            foot=rival.manaWind?"MANA CAST  /  LEAVE THE MARK":"BLADE WINDUP  /  PARRY ON IMPACT";
+            cue=rival.manaWind?new Color(.78f,.66f,1):aelGold;
         }
-        float mx=(aelW-475)*.5f;
+        else if(rival.guardLeft>0){foot="GUARD UP  /  FLANK OR CAST";cue=aelGold;}
+        AelHudPlate(x,y,w,60,aelHudEdge);
+        AelLabel(x+30,y+2,w-60,21,echo.DisplayName,16,aelBone,true,TextAnchor.MiddleCenter);
+        AelHudGauge(x+16,y+26,w-32,8,vaelenHp/vaelenMax,aelBlood,true);
+        AelLabel(x+12,y+36,w-24,21,foot,11,cue,true,TextAnchor.MiddleCenter);
+    }
+
+    string AelHudSteering(out bool angled){
+        bool left=inputHeld[(int)Binding.Left],right=inputHeld[(int)Binding.Right];
+        bool forward=inputHeld[(int)Binding.Forward],back=inputHeld[(int)Binding.Backward];
+        int x=(right?1:0)-(left?1:0),z=(forward?1:0)-(back?1:0);
+        angled=x!=0||z!=0;
+        if(!angled){
+            if(left||right||forward||back)return "Opposing movement cancels  /  Swing toward camera aim";
+            return "Aim with movement ("+BoundName(Binding.Forward)+"/"+BoundName(Binding.Left)+"/"+
+                BoundName(Binding.Backward)+"/"+BoundName(Binding.Right)+")  ·  Neutral = camera aim";
+        }
+        string head=z>0?"forward":z<0?"back":"";
+        string side=x>0?"right":x<0?"left":"";
+        string direction=z!=0&&x!=0?head+"-"+side:z!=0?head:side;
+        string held=z>0?BoundName(Binding.Forward):z<0?BoundName(Binding.Backward):"";
+        if(x!=0)held+=(z!=0?" + ":"")+(x>0?BoundName(Binding.Right):BoundName(Binding.Left));
+        return "Held "+held+"  /  Swing "+direction+" (camera-relative)";
+    }
+
+    void AelHudControls(){
+        float w=486,x=(aelW-w)*.5f,y=aelH-66;
+        string steer=AelHudSteering(out bool directed);
+        AelHudPlate(x,y,w,48,directed?aelGold:aelHudEdge);
+        AelHudGlyph(3,x+13,y+6,14,aelGold);
+        bool swinging=attack>0&&pendingMagic==AeloriaEcho.Magic.Unmarked;
+        bool canChain=bladeChainUntil>Time.unscaledTime;
+        int style=Mathf.Clamp(bladePattern,0,2),next=(style+1)%3;
+        string bladeKey=BoundName(Binding.Blade);
+        if(bladeKey=="Left mouse")bladeKey="LMB";else if(bladeKey=="Right mouse")bladeKey="RMB";else if(bladeKey=="Middle mouse")bladeKey="MMB";
+        string bladeLine=bladeFollowBuffered?"Queued: "+aelHudBladeNames[next]:
+            "["+bladeKey+"]  "+(swinging?aelHudBladeNames[style]:canChain?aelHudBladeNames[next]:"Swing");
+        AelLabel(x+34,y+3,116,21,bladeLine,11,bladeFollowBuffered?aelHudMint:aelBone,true);
+        for(int i=0;i<3;i++){
+            Color pip=bladeFollowBuffered&&i==next?aelHudMint:(swinging&&i==style||!swinging&&canChain&&i==next)?aelGold:aelHudEdge;
+            AelFill(x+152+i*10,y+9,7,6,pip);
+            AelFill(x+154+i*10,y+10,3,4,swinging&&i==style||bladeFollowBuffered&&i==next?pip:aelHudSurface);
+        }
+        AelFill(x+190,y+5,1,16,aelHudEdge);
+        AelHudGlyph(2,x+201,y+6,13,aelHudMint);
+        AelLabel(x+222,y+3,w-234,21,BoundName(Binding.Guard)+"   Tap to parry  /  Hold to block",12,aelBone,true);
+        AelFill(x+10,y+25,w-20,1,aelHudEdge);
+        AelHudGlyph(4,x+13,y+31,11,directed?aelGold:aelDull);
+        AelLabel(x+33,y+27,w-47,17,steer,11,directed?aelGold:aelDull,true);
+    }
+
+    void AelHudTethers(){
+        float w=241,x=aelW-w-22,y=aelH-111;
+        AelHudPlate(x,y,w,93,aelHudEdge);
+        AelLabel(x+12,y+3,96,20,"TETHERS",11,aelBone,true);
+        AelLabel(x+107,y+3,122,20,"Cast ["+BoundName(Binding.Cast)+"]",11,aelDull,true,TextAnchor.MiddleRight);
+        AelFill(x+10,y+24,w-20,1,aelHudEdge);
+        for(int i=0;i<4;i++){
+            float sx=x+10+i*56;
+            bool chosen=i==chosenMagic;
+            Color accent=MagicTint(artMagic[i]);
+            AelFill(sx,y+28,53,37,chosen?new Color(.18f,.125f,.17f,1):new Color(.064f,.060f,.090f,1));
+            if(chosen){
+                AelFill(sx,y+28,53,1,aelGold);AelFill(sx,y+64,53,1,aelGold);
+                AelFill(sx,y+28,1,37,aelGold);AelFill(sx+52,y+28,1,37,aelGold);
+                AelFill(sx+47,y+31,2,2,aelGold);
+            }
+            AelHudGlyph(5+i,sx+20,y+31,14,chosen?accent:Color.Lerp(accent,aelDull,.29f));
+            AelLabel(sx+2,y+46,49,15,aelHudMagicNames[i],10,chosen?aelBone:aelDull,chosen,TextAnchor.MiddleCenter);
+            AelLabel(sx+2,y+68,49,18,BoundName((Binding)((int)Binding.Root+i)),11,
+                chosen?aelGold:aelBone,chosen,TextAnchor.MiddleCenter);
+        }
+    }
+
+    void AelHudMessages(){
+        float cx=aelW*.5f,h=aelH;
+        bool speech=vaelenTalking>=0&&Time.unscaledTime<vaelenTalkUntil;
         if(!string.IsNullOrEmpty(nearbyText)){
-            AelFrame(mx,y-66,475,45,aelPlate);
-            AelLabel(mx+12,y-66,451,45,nearbyText,17,aelBone,true,TextAnchor.MiddleCenter);
+            AelHudPlate(cx-220,h-132,440,32,aelHudEdge);
+            AelLabel(cx-209,h-132,418,32,nearbyText,15,aelBone,true,TextAnchor.MiddleCenter);
         }
         if(!string.IsNullOrEmpty(notice)&&Time.unscaledTime<noticeUntil){
-            AelFrame(mx,y-119,475,44,aelPlate);
-            AelLabel(mx+12,y-119,451,44,notice,15,aelGold,true,TextAnchor.MiddleCenter);
+            float y=h-(speech?246:177);
+            AelHudPlate(cx-254,y,508,36,aelHudEdge);
+            AelLabel(cx-239,y+2,478,32,notice,13,aelGold,true,TextAnchor.MiddleCenter);
         }
-        if(stage>0){
-            float tx=aelW-201;
-            AelFrame(tx,y,179,60,aelPlate);
-            for(int i=0;i<4;i++){
-                float sx=tx+16+i*38;
-                if(i==chosenMagic)AelFill(sx,y+9,30,27,new Color(.31f,.15f,.19f,.7f));
-                AelHUDRune(sx+6,y+11,i,i==chosenMagic);
-                AelLabel(sx,y+35,28,19,(i+1).ToString(),11,i==chosenMagic?aelGold:aelDull,false,TextAnchor.MiddleCenter);
-            }
+        if(parryFlash>0)aelHudParryUntil=Time.unscaledTime+.40f;
+        bool broken=guardBrokenLeft>0;
+        bool parried=Time.unscaledTime<aelHudParryUntil;
+        if(broken||parried){
+            Color accent=broken?aelBlood:aelHudMint;
+            AelHudPlate(cx-118,h-94,236,22,accent);
+            AelHudGlyph(broken?9:10,cx-108,h-89,12,accent);
+            AelLabel(cx-89,h-94,200,22,broken?"GUARD BROKEN  /  BACK OFF":"PARRY  /  COUNTER NOW",
+                10,accent,true,TextAnchor.MiddleCenter);
         }
+    }
+    void AelHud(){
+        if(Event.current.type!=EventType.Repaint)return;
+        AelHudBoss();
+        AelHudVitals(22,aelH-111);
+        if(stage>0)AelHudTethers();
+        AelHudControls();
+        AelHudMessages();
     }
     void AelDialog(float w,float h,out float x,out float y){
         x=(aelW-w)*.5f;y=(aelH-h)*.5f;
         AelFill(0,0,aelW,aelH,aelVeil);AelFrame(x,y,w,h,aelPlate);
     }
     void AelPause(){
-        AelDialog(616,402,out float x,out float y);
+        AelDialog(616,439,out float x,out float y);
         AelLabel(x+25,y+16,565,23,"AELORIA   /   CHRONICLE "+(selectedSlot+1),13,aelGold,true);
         AelLabel(x+25,y+40,565,65,"Expedition paused",38,aelBone,true);
-        AelLabel(x+25,y+112,565,47,"WASD move  /  Shift sprint  /  Left click blade\n1–4 choose Tether  /  Q selected  /  R Ember  /  E interact",15,aelDull);
+        AelLabel(x+25,y+112,565,48,
+            BoundName(Binding.Guard)+" parry / block   /   "+BoundName(Binding.Dash)+" dash   /   "+BoundName(Binding.Blade)+" attack\nChange these bindings in Settings.",15,aelDull);
         if(AelAction(x+25,y+181,565,47,"Resume   [Esc]",true)){ResumeWorld();return;}
-        if(AelAction(x+25,y+238,565,47,"Save chronicle   [F5]")){SaveWorld();return;}
-        if(AelAction(x+25,y+295,565,47,"Save and return to title")){ReturnTitle();return;}
+        if(AelAction(x+25,y+238,565,47,"Save chronicle   ["+BoundName(Binding.Save)+"]")){SaveWorld();return;}
+        if(AelAction(x+25,y+295,565,47,"Settings")){OpenSettings();return;}
+        if(AelAction(x+25,y+352,565,47,"Save and return to title")){ReturnTitle();return;}
         if(!string.IsNullOrEmpty(notice)&&Time.unscaledTime<noticeUntil)
-            AelLabel(x+25,y+350,565,31,notice,14,aelGold);
+            AelLabel(x+25,y+404,565,31,notice,14,aelGold);
     }
     void AelChoices(){
         AelDialog(766,495,out float x,out float y);
@@ -235,6 +394,7 @@ namespace Aeloria {
     }
     void DisposeAeloriaUI(){
         if(aelTitleInk)Destroy(aelTitleInk);
+        if(aelHudGlyphAtlas)Destroy(aelHudGlyphAtlas);
         for(int i=0;i<aelPanels.Length;i++)if(aelPanels[i]){
             Destroy(aelPanels[i]);aelPanels[i]=null;
         }

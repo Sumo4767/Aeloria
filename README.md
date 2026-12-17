@@ -14,14 +14,16 @@ Download the Windows x64 ZIP from Releases and extract the entire archive. Open 
 
 ## Controls
 
+Open **Settings** from the title or pause menu to rebind gameplay controls. The **Audio & camera** tab has separate music, effects, and dialogue levels, mouse sensitivity, and an invert look option.
+
 | Input | Action |
 | --- | --- |
 | W, A, S, D | Move |
 | Mouse | Look and orbit |
 | Left Shift | Sprint |
 | Space | Directional dash |
-| Left Ctrl | Tap to parry frontal melee; hold to block |
-| Left click | Sword attack |
+| F | Tap to parry frontal melee; hold to block |
+| Left click | Sword attack; hold a movement direction to aim, or aim with the camera at rest |
 | E | Interact |
 | 1–4 | Select Root, Ember, Frost or Storm |
 | Q | Cast the selected Tether after awakening |
@@ -29,6 +31,8 @@ Download the Windows x64 ZIP from Releases and extract the entire archive. Open 
 | F5 | Save the current chronicle |
 | Esc | Pause; skip the opening when it is playing |
 | M on the title screen | Open or close the soundtrack selector |
+
+Click during recovery or soon after a swing to chain **sweep, backhand, and overhead chop**. The first two can catch multiple enemies; the overhead has more reach and a narrower arc.
 
 ## What's on main
 

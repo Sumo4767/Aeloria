@@ -2,6 +2,8 @@
 
 **Current build:** [v0.1.0](https://github.com/Sumo4767/Aeloria/releases/tag/v0.1.0) is the Ashward Basin preview. The later acts, regions, and endings below are plans, not playable features. Full campaign spoilers follow.
 
+**Current development focus:** Solvath only. The Three Horizons remain on the roadmap.
+
 ## The main story
 
 Five continents are anchored by five Meridian Spires. A century ago they cracked together, leaving Aeloria in twilight and distorting gravity, weather, and magic. The player becomes a **Tether-Walker**, able to carry and redirect the power escaping from the Spires.
@@ -16,7 +18,7 @@ Five continents are anchored by five Meridian Spires. A century ago they cracked
 - **Explore by choice.** Make the opening skippable, keep mandatory objectives off the exploration HUD, and let players delay or decline the story without blocking side areas, trade, or building.
 - **Build the Echo Hierarchy gradually.** The preview proves the idea with Vaelen's adapted return and a scout promotion. Expand to named rivals who remember how an encounter ended, develop new scars and resistances, and gain or lose rank. Let the player **Execute**, **Fracture**, or **Bind** rivals when appropriate. Keep every rival, allegiance, discovery, and consequence inside its own save slot.
 - **Make the world worth walking through.** Build distinct routes through a large city and its outskirts, with landmarks that show on a readable map. Long-term ideas include at least 15 settlements or cultures across the world, NPCs with individual dialogue and reputations, trade and recruitment, and a revised building system. None of those counts is a promise about the current build.
-- **Keep combat readable and responsive.** Give the knight a distinct sprint and dash, a clear sword wind-up and follow-through, and separate audio and effects for a swing versus confirmed contact. Tap Ctrl to parry or hold it to block frontal melee; guard can break. Vaelen starts hostile, fights with sword and mana, and yields in a voiced scene before the Execute, Tether, or Bind choice on his return. Expand with optional bosses and varied encounter spaces.
+- **Keep combat readable and responsive.** Give the knight a distinct sprint and dash, a clear sword wind-up and follow-through, and separate audio and effects for a swing versus confirmed contact. Sword attacks aim in the held movement direction, or where the camera is pointing when neutral. Sweeps and backhands hit across an arc; an overhead chop trades coverage for reach. Tap F by default to parry or hold it to block frontal melee; guard can break. Vaelen starts hostile, fights with sword and mana, and yields in a voiced scene before the Execute, Tether, or Bind choice on his return. Expand with optional bosses and varied encounter spaces.
 - **Keep the menus out of the way.** A compact HUD, inventory grid, and visible item previews in crafting are the targets. Keep crafting, building, and movement controls from fighting for the same key. Early inventory/crafting concepts are not part of the current preview.
 
 ## Art and sound goals

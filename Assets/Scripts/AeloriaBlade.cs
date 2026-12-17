@@ -6,6 +6,7 @@ namespace Aeloria {
     const float MeleeSwingDuration=.54f, MeleeContactProgress=.52f;
     const float BladeTrailStart=.37f, BladeTrailEnd=.66f;
     const int BladeSegments=22, BladeSparkCount=14;
+    const float BladeFollowWindow=.175f, BladeChainGrace=.42f;
     Mesh bladeMesh;
     MeshRenderer bladeRenderer;
     Material bladeMaterial;
@@ -15,7 +16,10 @@ namespace Aeloria {
     Vector3 bladePivot,bladeImpact,bladeHitNormal;
     float bladeAge,bladeSparksLeft,bladeJolt;
     int bladeVariation,bladeSwishes,bladeImpacts;
-    bool bladeTrailArmed;
+    bool bladeTrailArmed,bladeFollowBuffered;
+    Vector3 bladeSteer,bladeFollowHeading;
+    int bladePattern;
+    float bladeChainUntil;
     readonly List<Vector3> bladeVert=new List<Vector3>(320);
     readonly List<Color32> bladeTint=new List<Color32>(320);
     readonly List<int> bladeIndices=new List<int>(520);
@@ -82,18 +86,58 @@ namespace Aeloria {
         clip.SetData(pcm,0);return clip;
     }
 
+    void QueuePlayerBlade(Vector3 heading){
+        if(heading.sqrMagnitude<.01f)heading=Quaternion.Euler(0,yaw,0)*Vector3.forward;
+        if(attack>0){
+            if(pendingMagic==AeloriaEcho.Magic.Unmarked&&attack<=BladeFollowWindow){
+                bladeFollowBuffered=true;bladeFollowHeading=heading;
+            }
+            return;
+        }
+        bladeSteer=heading;
+        QueueStrike(AeloriaEcho.Magic.Unmarked);
+        bladeSteer=Vector3.zero;
+    }
     void ArmBladeFeedback(){
-        var direction=Vector3.ProjectOnPlane(walkerArt.forward,Vector3.up);
+        var direction=Vector3.ProjectOnPlane(bladeSteer.sqrMagnitude>.01f?bladeSteer:walkerArt.forward,Vector3.up);
         bladeFacing=direction.sqrMagnitude>.001f?Quaternion.LookRotation(direction):Quaternion.Euler(0,yaw,0);
         walkerArt.rotation=bladeFacing;
         bladePivot=walker.position;
         bladeTrailArmed=true;bladeAge=0;
-        bladeVariation=(bladeVariation+1)%3;
+        bladePattern=bladeChainUntil>0&&Time.unscaledTime<=bladeChainUntil?(bladePattern+1)%3:0;
+        bladeChainUntil=Time.unscaledTime+MeleeSwingDuration+BladeChainGrace;
+        bladeVariation=bladePattern;
+    }
+    bool InBladeArc(Adversary foe,out float distance){
+        distance=0;
+        if(foe==null||foe.down||foe.ally||!foe.root||!foe.root.gameObject.activeInHierarchy)return false;
+        Vector3 delta=foe.root.position-walker.position;
+        if(Mathf.Abs(delta.y)>1.65f)return false;
+        delta.y=0;distance=delta.magnitude;
+        float reach=bladePattern==2?3.05f:2.75f;
+        if(distance>reach||distance<.04f)return false;
+        float angle=Vector3.SignedAngle(bladeFacing*Vector3.forward,delta,Vector3.up);
+        float low=bladePattern==1?-88f:bladePattern==2?-32f:-74f;
+        float high=bladePattern==1?72f:bladePattern==2?32f:84f;
+        if(angle<low||angle>high)return false;
+        return !Physics.Linecast(walker.position+Vector3.up*1.2f,foe.root.position+Vector3.up*1.05f,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+    }
+    void ResolveBladeSweep(){
+        var foes=new[]{rival,scout,widow};
+        int first=-1;float nearest=float.PositiveInfinity;
+        for(int i=0;i<foes.Length;i++)
+            if(InBladeArc(foes[i],out float range)&&range<nearest){first=i;nearest=range;}
+        if(first<0)return;
+        ConfirmBladeImpact(foes[first]);
+        HitAdversary(foes[first],AeloriaEcho.Magic.Unmarked,22);
+        for(int i=0;i<foes.Length&&screen==Screen.Play;i++)
+            if(i!=first&&InBladeArc(foes[i],out _))HitAdversary(foes[i],AeloriaEcho.Magic.Unmarked,22);
     }
     void TickBladeAudio(float progress){
         if(bladeAge<BladeTrailStart&&progress>=BladeTrailStart&&bladeAir&&bladeClips[0,bladeVariation]){
             bladeAir.transform.position=walker.position+Vector3.up*1.18f+(bladeFacing*Vector3.forward)*.6f;
-            bladeAir.PlayOneShot(bladeClips[0,bladeVariation],.89f);bladeSwishes++;
+            bladeAir.PlayOneShot(bladeClips[0,bladeVariation],.89f*aelEffectsGain);bladeSwishes++;
         }
         bladeAge=progress;
     }
@@ -108,12 +152,12 @@ namespace Aeloria {
         bladeJolt=.115f;
         if(bladeClash&&bladeClips[1,bladeVariation]){
             bladeClash.transform.position=bladeImpact;
-            bladeClash.PlayOneShot(bladeClips[1,bladeVariation],.93f);
+            bladeClash.PlayOneShot(bladeClips[1,bladeVariation],.93f*aelEffectsGain);
             bladeImpacts++;
         }
     }
     void CancelBladeFeedback(){
-        bladeTrailArmed=false;bladeAge=1;bladeSparksLeft=0;bladeJolt=0;
+        bladeTrailArmed=false;bladeFollowBuffered=false;bladeChainUntil=0;bladeAge=1;bladeSparksLeft=0;bladeJolt=0;
         if(bladeRenderer)bladeRenderer.enabled=false;
         if(bladeAir)bladeAir.Stop();
         if(bladeClash)bladeClash.Stop();
@@ -133,10 +177,16 @@ namespace Aeloria {
         bladeMesh.SetTriangles(bladeIndices,0,true);
     }
     Vector3 BladeTrailPoint(float portion,float reach,float rise){
-        float theta=Mathf.Lerp(84,-74,portion)*Mathf.Deg2Rad;
         float contour=Mathf.Sin(Mathf.PI*portion);
-        return bladePivot+bladeFacing*new Vector3(Mathf.Sin(theta)*reach,
-            1.37f-.45f*portion+.25f*contour+rise,Mathf.Cos(theta)*reach);
+        if(bladePattern==2){
+            float chop=Mathf.Lerp(-.65f,1.30f,portion);
+            return bladePivot+bladeFacing*new Vector3(.34f-.54f*portion,
+                1.28f+Mathf.Cos(chop)*reach*.94f-portion*1.86f+rise,Mathf.Sin(chop)*reach*.87f);
+        }
+        bool backhand=bladePattern==1;
+        float theta=(backhand?Mathf.Lerp(-88,72,portion):Mathf.Lerp(84,-74,portion))*Mathf.Deg2Rad;
+        float y=backhand?.79f+.64f*portion+.19f*contour:1.37f-.45f*portion+.25f*contour;
+        return bladePivot+bladeFacing*new Vector3(Mathf.Sin(theta)*reach,y+rise,Mathf.Cos(theta)*reach);
     }
     void DrawBladeSweep(){
         float travel=Mathf.Clamp01((bladeAge-BladeTrailStart)/(BladeTrailEnd-BladeTrailStart));

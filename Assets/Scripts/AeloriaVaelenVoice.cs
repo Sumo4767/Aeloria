@@ -29,7 +29,6 @@ namespace Aeloria {
             vaelenVoice.playOnAwake=false;
             vaelenVoice.loop=false;
             vaelenVoice.priority=24;
-            vaelenVoice.volume=.82f;
             vaelenVoice.spatialBlend=.32f;
             vaelenVoice.dopplerLevel=0f;
             vaelenVoice.rolloffMode=AudioRolloffMode.Linear;
@@ -37,6 +36,7 @@ namespace Aeloria {
             vaelenVoice.maxDistance=32f;
         }
         vaelenVoice.Stop();
+        vaelenVoice.volume=.82f*dialogueGain;
         vaelenVoice.transform.position=point;
         vaelenVoice.clip=clip;
         vaelenVoice.Play();

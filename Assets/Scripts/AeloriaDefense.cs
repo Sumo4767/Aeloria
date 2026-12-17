@@ -138,7 +138,7 @@ namespace Aeloria {
     }
     void PlayDefenseSound(int cue,Vector3 center){
         if(!defenseVoice||defenseClips==null)return;
-        defenseVoice.transform.position=center;defenseVoice.PlayOneShot(defenseClips[cue],cue==2?.86f:.71f);
+        defenseVoice.transform.position=center;defenseVoice.PlayOneShot(defenseClips[cue],(cue==2?.86f:.71f)*aelEffectsGain);
     }
     Color guardPaint;
     float guardInkSpan;

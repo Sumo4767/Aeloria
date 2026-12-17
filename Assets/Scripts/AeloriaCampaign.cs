@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
-    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield }
+    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings }
     [Serializable] sealed class StorySave {
         public int stage,rootFate;
         public Vector3 position;
@@ -56,6 +56,7 @@ namespace Aeloria {
         new GameObject("Aeloria / Solvath").AddComponent<AeloriaCampaign>();
     }
     void Awake(){
+        LoadSettings();
         RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight=new Color(.29f,.31f,.42f);
         RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;
@@ -87,7 +88,7 @@ namespace Aeloria {
         foreach(var mat in aeloriaMaterials.Values)if(mat)Destroy(mat);
         Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
     }
-    void OnApplicationQuit(){if(sessionStarted)SaveWorld();}
+    void OnApplicationQuit(){if(screen==Screen.Settings)SaveSettings();if(sessionStarted)SaveWorld();}
     void OnApplicationFocus(bool focus){if(!focus&&screen==Screen.Play)SetStoryScreen(Screen.Pause);}
 
     void SetSlot(int slot){
@@ -130,7 +131,7 @@ namespace Aeloria {
         if(next!=Screen.Intro&&prologueWalker)prologueWalker.enabled=false;
         bool playing=next==Screen.Play;
         Cursor.lockState=playing?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!playing;
-        heldToRelease=Mouse.current?.leftButton.isPressed==true;
+        heldToRelease=BoundHeld(Binding.Blade,Keyboard.current);
         if(!playing){attack=0;nearbyText="";soundTravelSpeed=0;CancelBladeFeedback();ResetDefense(false);}
     }
     void ResumeWorld(){if(screen==Screen.Pause)SetStoryScreen(Screen.Play);}
@@ -151,45 +152,46 @@ namespace Aeloria {
 
     void Update(){
         TickAeloriaWorld(Time.unscaledTime);
-        var k=Keyboard.current;var m=Mouse.current;
+        var k=Keyboard.current;var m=Mouse.current;SampleBoundInput(k);
+        if(screen==Screen.Settings){UpdateSettingsKeys(k);return;}
         if(screen==Screen.Title){
             if(!HandleTitleMusicKeys(k)&&k?.enterKey.wasPressedThisFrame==true)StartWorld(HasWorld(selectedSlot));
             return;
         }
         if(screen==Screen.Intro){
-            if(k?.escapeKey.wasPressedThisFrame==true||Time.unscaledTime-introAt>=PrologueBeatSeconds*4)FinishIntro();
+            if(escapePressed||Time.unscaledTime-introAt>=PrologueBeatSeconds*4)FinishIntro();
             else if(k?.enterKey.wasPressedThisFrame==true)AdvanceIntro();
             return;
         }
         if(screen==Screen.VaelenYield){
-            TickVaelenYield(k?.escapeKey.wasPressedThisFrame==true||k?.enterKey.wasPressedThisFrame==true||k?.eKey.wasPressedThisFrame==true);
+            TickVaelenYield(escapePressed||k?.enterKey.wasPressedThisFrame==true||BoundDown(Binding.Interact,k));
             return;
         }
-        if(k?.escapeKey.wasPressedThisFrame==true){
+        if(escapePressed){
             if(screen==Screen.Play)SetStoryScreen(Screen.Pause);else SetStoryScreen(Screen.Play);
             return;
         }
-        if(screen==Screen.Pause&&k?.f5Key.wasPressedThisFrame==true)SaveWorld();
+        if(screen==Screen.Pause&&BoundDown(Binding.Save,k))SaveWorld();
         if(screen!=Screen.Play||k==null)return;
         float dt=Mathf.Min(.045f,Time.deltaTime);
         combatClock+=dt;energy=Mathf.Min(100,energy+10*dt);TickDefense(dt);
-        if(k.f5Key.wasPressedThisFrame)SaveWorld();
-        if(k.digit1Key.wasPressedThisFrame)PickTether(0);if(k.digit2Key.wasPressedThisFrame)PickTether(1);
-        if(k.digit3Key.wasPressedThisFrame)PickTether(2);if(k.digit4Key.wasPressedThisFrame)PickTether(3);
+        if(BoundDown(Binding.Save,k))SaveWorld();
+        if(BoundDown(Binding.Root,k))PickTether(0);if(BoundDown(Binding.SelectEmber,k))PickTether(1);
+        if(BoundDown(Binding.Frost,k))PickTether(2);if(BoundDown(Binding.Storm,k))PickTether(3);
+        if(!BoundHeld(Binding.Blade,k))heldToRelease=false;
         if(m!=null){
-            if(!m.leftButton.isPressed)heldToRelease=false;
             if(Cursor.lockState==CursorLockMode.Locked){
                 var delta=m.delta.ReadValue();
-                yaw+=delta.x*.118f; pitch=Mathf.Clamp(pitch-delta.y*.10f,4,58);
+                yaw+=delta.x*.118f*lookSensitivity; pitch=Mathf.Clamp(pitch-delta.y*.10f*lookSensitivity*(invertLook?-1:1),4,58);
 
             }
         }
-        bool dashTap=k.spaceKey.wasPressedThisFrame&&dodge<=0&&dashCooldownLeft<=0;
-        SetGuardInput(!dashTap&&k.leftCtrlKey.wasPressedThisFrame,!dashTap&&k.leftCtrlKey.isPressed);
-        if(!dashTap&&!heldToRelease&&Cursor.lockState==CursorLockMode.Locked&&m?.leftButton.wasPressedThisFrame==true)
-            QueueStrike(AeloriaEcho.Magic.Unmarked);
-        if(!dashTap&&k.qKey.wasPressedThisFrame)QueueStrike(artMagic[chosenMagic]);
-        if(!dashTap&&k.rKey.wasPressedThisFrame)QueueStrike(AeloriaEcho.Magic.Ember);
+        bool dashTap=BoundDown(Binding.Dash,k)&&dodge<=0&&dashCooldownLeft<=0;
+        SetGuardInput(!dashTap&&BoundDown(Binding.Guard,k),!dashTap&&BoundHeld(Binding.Guard,k));
+        if(!dashTap&&!heldToRelease&&Cursor.lockState==CursorLockMode.Locked&&BoundDown(Binding.Blade,k))
+            QueuePlayerBlade(CameraRelativeMove(k));
+        if(!dashTap&&BoundDown(Binding.Cast,k))QueueStrike(artMagic[chosenMagic]);
+        if(!dashTap&&BoundDown(Binding.Ember,k))QueueStrike(AeloriaEcho.Magic.Ember);
         float animatedSpeed=StepWalker(k,dt);soundTravelSpeed=animatedSpeed;
         RefreshAdversaries();
         TickStrike(dt);
@@ -197,7 +199,7 @@ namespace Aeloria {
         TickAdversary(rival,dt);TickAdversary(scout,dt);TickAdversary(widow,dt);
         AnimateAeloriaPlayer(dt,animatedSpeed,body.isGrounded);
         TickBladeFeedback(dt);TickDefenseVisuals(dt);TickVaelenEffects(dt);
-        TickContext(k.eKey.wasPressedThisFrame);
+        TickContext(BoundDown(Binding.Interact,k));
         spellTimer=Mathf.Max(0,spellTimer-dt);
         castGlyph.gameObject.SetActive(spellTimer>0);
         if(spellTimer>0)castGlyph.transform.localScale=Vector3.one*Mathf.Lerp(1.55f,.55f,spellTimer/.45f);
@@ -205,7 +207,7 @@ namespace Aeloria {
     void PickTether(int i){chosenMagic=i;if(stage>0)StoryNote(SelectedTether+" tether selected.");}
     void LateUpdate(){
         ResizeInkPresentation();UpdateStoryCamera(false);UpdatePrologueWalker();
-        TickAeloriaSound(Time.unscaledDeltaTime,screen==Screen.Title,screen==Screen.Intro,screen==Screen.Play,
+        TickAeloriaSound(Time.unscaledDeltaTime,screen==Screen.Title||(screen==Screen.Settings&&settingsReturn==Screen.Title),screen==Screen.Intro,screen==Screen.Play,
             soundTravelSpeed>.15f&&dodge<=0&&body.isGrounded,
             soundTravelSpeed>=4.65f);
         if(screen==Screen.Intro&&prologueSoundBeat!=IntroCard&&IntroBeatAge>.55f){
@@ -217,7 +219,7 @@ namespace Aeloria {
     void UpdateStoryCamera(bool snap){
         if(!storyCamera||!walker)return;
         Vector3 look,eye;
-        if(screen==Screen.Title){
+        if(screen==Screen.Title||(screen==Screen.Settings&&settingsReturn==Screen.Title)){
             float drift=Mathf.Sin(Time.unscaledTime*.105f);
             eye=new Vector3(-9.6f+drift*1.9f,7.7f+drift*.44f,-34.6f);
             look=new Vector3(4.9f,12.7f,42);
@@ -244,10 +246,13 @@ namespace Aeloria {
         if(screen==Screen.Play&&bladeJolt>0)
             t.rotation*=Quaternion.Euler(-.32f*(bladeJolt/.115f)*Mathf.Sin((.115f-bladeJolt)*43f),0,0);
     }
+    Vector3 CameraRelativeMove(Keyboard k){
+        var axis=new Vector3((BoundHeld(Binding.Right,k)?1:0)-(BoundHeld(Binding.Left,k)?1:0),0,(BoundHeld(Binding.Forward,k)?1:0)-(BoundHeld(Binding.Backward,k)?1:0));
+        return Quaternion.Euler(0,yaw,0)*axis.normalized;
+    }
     float StepWalker(Keyboard k,float dt){
-        var axis=new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),0,(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
-        var walk=Quaternion.Euler(0,yaw,0)*axis.normalized;
-        if(k.spaceKey.wasPressedThisFrame)BeginTetherDash(walk);
+        var walk=CameraRelativeMove(k);
+        if(BoundDown(Binding.Dash,k))BeginTetherDash(walk);
         bool dashing=dodge>0;
         bool planted=body.isGrounded;
         fall=planted?-2f:Mathf.Max(-25,fall-22*dt);
@@ -258,7 +263,7 @@ namespace Aeloria {
             dodge=Mathf.Max(0,dodge-dt);
             if(dodge<=0)moveVelocity=Vector3.ClampMagnitude(velocity,2.8f);
         }else{
-            float pace=guardHeld||guardParryLeft>0?2.07f:attack>0?2.48f:k.leftShiftKey.isPressed?5.45f:4.0f;
+            float pace=guardHeld||guardParryLeft>0?2.07f:attack>0?2.48f:BoundHeld(Binding.Sprint,k)?5.45f:4.0f;
             var desired=walk*pace;
             float accel=walk.sqrMagnitude<.01f?38f:planted?29f:17f;
             if(moveVelocity.sqrMagnitude>.15f&&Vector3.Dot(moveVelocity,desired)<-.05f)accel=45f;
@@ -290,6 +295,7 @@ namespace Aeloria {
         pendingMagic=magic;attack=art?.62f:MeleeSwingDuration;
         contact=art?.31f:MeleeSwingDuration*(1-MeleeContactProgress);attacked=false;
         if(!art)ArmBladeFeedback();
+        else bladeChainUntil=0;
         if(art){
             castGlyph.transform.position=walker.position+Vector3.up*.12f;
             SetRing(castGlyph,MagicTint(magic));spellTimer=.45f;
@@ -302,16 +308,22 @@ namespace Aeloria {
         float previous=attack;attack=Mathf.Max(0,attack-dt);
         bool melee=pendingMagic==AeloriaEcho.Magic.Unmarked;
         if(melee)TickBladeAudio(1-attack/MeleeSwingDuration);
-        if(attacked||previous<contact||attack>contact)return;
-        attacked=true;
-        var target=AimAdversary(melee?2.75f:10.0f);
-        if(target==null)return;
-        if(melee)ConfirmBladeImpact(target);
-        HitAdversary(target,pendingMagic,melee?22:32);
+        if(!attacked&&previous>=contact&&attack<=contact){
+            attacked=true;
+            if(melee)ResolveBladeSweep();
+            else {
+                var target=AimAdversary(10f);
+                if(target!=null)HitAdversary(target,pendingMagic,32);
+            }
+        }
+        if(melee&&attack<=0&&bladeFollowBuffered&&screen==Screen.Play){
+            bladeFollowBuffered=false;
+            QueuePlayerBlade(bladeFollowHeading);
+        }
     }
     Adversary AimAdversary(float reach){
         Adversary best=null;float distance=reach;
-        var facing=pendingMagic==AeloriaEcho.Magic.Unmarked&&bladeTrailArmed?bladeFacing*Vector3.forward:walkerArt.forward;
+        var facing=walkerArt.forward;
         foreach(var e in new[]{rival,scout,widow}){
             if(e==null||e.down||e.ally||!e.root)continue;
             var delta=e.root.position-walker.position;delta.y=0;
@@ -465,26 +477,26 @@ namespace Aeloria {
         nearbyText="";
         Vector3 p=walker.position;
         if(stage==0&&FlatDistance(p,Core)<5.2f){
-            nearbyText="E   Touch Ashward's broken core";
+            nearbyText=InteractHint("Touch Ashward's broken core");
             if(e)Awaken();
         }else if(echo.stage==AeloriaEcho.Stage.AwaitingChoice&&rival!=null&&FlatDistance(p,rival.root.position)<4.9f){
-            nearbyText="E   Decide Vaelen's fate";
+            nearbyText=InteractHint("Decide Vaelen's fate");
             if(e)BeginVaelenYield(rival);
         }else if(echo.IsTethered&&rival!=null&&FlatDistance(p,rival.root.position)<4.9f){
-            nearbyText="E   Speak to tethered Vaelen";
+            nearbyText=InteractHint("Speak to tethered Vaelen");
             if(e)StoryNote("Vaelen: Your seal holds. My loyalty was never yours.");
         }else if(FlatDistance(p,RootCourt)<6.2f){
-            nearbyText=rootFate==0?"E   Listen to the Root-Spire":"E   Examine the Root-Spire";
+            nearbyText=InteractHint(rootFate==0?"Listen to the Root-Spire":"Examine the Root-Spire");
             if(e){
                 if(!echo.IsResolved)StoryNote("A living echo is tangled in these roots. Vaelen is still nearby.");
                 else if(rootFate==0)SetStoryScreen(Screen.SpireDecision);
                 else StoryNote(rootFate==1?"The Root-Spire holds at a cost. The forest is quiet.":"The released Tether shines where the prison seam opened.");
             }
         }else if(FlatDistance(p,Dock)<4.8f){
-            nearbyText="E   Inspect the wind-skiff";
+            nearbyText=InteractHint("Inspect the wind-skiff");
             if(e)StoryNote(rootFate>0?"Ashward Basin chapter complete. The other horizons are not playable in this build.":"The skiff is moored until the fate of the Root-Spire is decided.");
         }else if(FlatDistance(p,new Vector3(6,0,-5))<4.5f){
-            nearbyText="E   Speak with Mera of the Verdant Hollow";
+            nearbyText=InteractHint("Speak with Mera of the Verdant Hollow");
             if(e)StoryNote("Mera: The Spires do more than hold the seasons. Listen to what the roots remember.");
         }
     }
