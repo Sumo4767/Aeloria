@@ -61,7 +61,7 @@ namespace Aeloria {
         CivicSign("COACH TO ASHWARD",CivicAt(-1,-27,2.7f),180,63);
         CivicSign("EMBERMARKET",CivicAt(-24,-1,3.3f),90,62);
         CivicSign("LARKHOMES",CivicAt(20,-16,2.7f),180,62);
-        CivicSign("CHARTERLIGHT ACADEMY",CivicAt(25,29.12f,4.75f),0,44);
+        CivicSign("CHARTERLIGHT TOWN REGISTRY",CivicAt(25,29.12f,4.75f),0,44);
         CivicSign("COACH TO SOLVATH",new Vector3(CivicCoach.x,SolHeight(CivicCoach.x,CivicCoach.z)+1.9f,CivicCoach.z),0,40);
         var sky=Resources.Load<Shader>("AeloriaCivicSky");
         if(sky&&sky.isSupported){civicSky=new Material(sky){name="Solvath lower ward daylight"};solvathResources.Add(civicSky);}
@@ -86,7 +86,16 @@ namespace Aeloria {
         }
     }
     void CivicHouse(SolvathMesh b,float x,float z,float sx,float sz,float high,int stone,int roof,string label){
-        CivicBlock(b,stone,x,high*.5f,z,sx,high,sz);
+        int seed=Mathf.RoundToInt((x+40)*137+(z+40)*29);
+        var use=label switch{
+            "Ashwood bakery" or "Market guild"=>HouseUse.Shop,
+            "Ember smith"=>HouseUse.Workshop,
+            "Paper archive" or "Charter gallery"=>HouseUse.Archive,
+            "Lamplighters' Hall"=>HouseUse.Hall,
+            _=>HouseUse.Residence
+        };
+        RegisterAeloriaHouse(CivicAt(x,z-sz*.5f-.10f,.05f),Vector3.back,new Vector2(sx,sz),label,use,seed);
+        CivicBlock(b,HouseSurface(seed,(int)use),x,high*.5f,z,sx,high,sz);
         CivicBarrier(label,x,high*.5f,z,sx,high,sz);
         CivicBlock(b,63,x,.31f,z,sx+.16f,.57f,sz+.17f);
         CivicBlock(b,64,x,high-.09f,z,sx+.30f,.22f,sz+.25f);
@@ -166,6 +175,7 @@ namespace Aeloria {
         CivicBlock(b,63,-24,.66f,-4f,1.21f,.18f,.61f);
         CivicBlock(b,74,-23.6f,.80f,-4f,.27f,.085f,.11f);
         SolLight("Embermarket coals",CivicAt(-25,-5,.83f),new Color(1,.57f,.28f),2.0f,7.8f,decorative:true);
+        RegisterCivicPractical(CivicAt(-23.6f,-4,.85f),Vector3.zero,new Color(1,.46f,.19f),4.18f,1.52f);
     }
     void CivicFountain(SolvathMesh b){
         var p=CivicAt(0,11.8f);
@@ -181,6 +191,7 @@ namespace Aeloria {
             CivicBlock(b,24,x,.55f,z,1.71f,1.05f,.20f);
             CivicBlock(b,19,x,1.06f,z,.93f,.15f,.13f);
             SolAddSprite(CivicAt(x,z,.027f),.94f,2.46f,5);
+            RegisterCivicPractical(CivicAt(x,z,1.94f),Vector3.zero,new Color(1,.60f,.26f),4.56f,1.62f);
         }
         for(int i=0;i<8;i++){
             float x=9+(i%4)*5.2f,z=-15+(i/4)*17;
@@ -202,7 +213,7 @@ namespace Aeloria {
         tag.alignment=TextAlignment.Center;tag.color=new Color(.98f,.85f,.59f);tag.fontStyle=FontStyle.Bold;
     }
     void TickSolvathCivicLight(){
-        bool inside=walker&&screen!=Screen.Title&&screen!=Screen.Intro&&InSolvathCivic(walker.position);
+        bool inside=storyCamera&&walker&&screen!=Screen.Title&&screen!=Screen.Intro&&InSolvathCivic(walker.position);
         if(inside&&!civicLightActive){
             var key=transform.Find("Violet twilight key");
             if(key)civicSun=key.GetComponent<Light>();
@@ -214,15 +225,7 @@ namespace Aeloria {
             civicLightActive=true;
         }else if(!inside&&civicLightActive){ResetCivicLight();return;}
         if(!inside)return;
-        float sun=Mathf.Lerp(.66f,1,Mathf.Sin(Mathf.Clamp01((CivicHour-6)/15)*Mathf.PI));
-        RenderSettings.fogColor=Color.Lerp(new Color(.207f,.276f,.354f),new Color(.34f,.43f,.49f),sun);
-        RenderSettings.fogStartDistance=48;RenderSettings.fogEndDistance=260;
-        RenderSettings.ambientLight=Color.Lerp(new Color(.28f,.326f,.434f),new Color(.456f,.481f,.51f),sun);
-        if(civicSun){
-            civicSun.transform.rotation=Quaternion.Euler(44,135,0);
-            civicSun.color=new Color(.82f,.89f,1f);civicSun.intensity=1.16f*sun;
-        }
-        if(civicSky)civicSky.SetFloat("_Daylight",sun);
+        ApplyCivicLightingFromClock();
     }
     void ResetCivicLight(){
         if(!civicLightActive)return;
@@ -234,6 +237,7 @@ namespace Aeloria {
         if(civicSky&&RenderSettings.skybox==civicSky)RenderSettings.skybox=oldCivicSky;
         if(storyCamera)storyCamera.clearFlags=civicOldClear;
         civicLightActive=false;
+        ClearCivicLightingGlobals();
     }
  }
 }

@@ -71,3 +71,12 @@ The v0.2.0 Windows preview adds a local command console. Open it with the backti
 ## Sumo - 2026-12-17
 
 Settings now has a Graphics tab in the local Unity source. The frame-rate slider starts at 30 FPS and ends at Unlimited; the game disables VSync so it respects the selected cap. High and Unlimited preserve the previous defaults. Low VFX, Medium, High, and Ultra change world render resolution and decorative visual effects without changing combat cues or collision. Settings are shared by all chronicles. The published v0.2.0 Windows ZIP has not changed.
+
+
+## Sumo - 2026-12-17
+
+Added the standalone [Windows launcher](Tools/Launcher/README.md). It checks the public GitHub preview releases, verifies the versioned ZIP’s SHA-256 and size, and keeps the last installed build playable offline. Verified the installer and update controls in isolated Windows fixtures and extracted the official v0.2.0 archive without starting Aeloria. The launcher is built locally; attaching it to a public release is a separate step.
+
+## Sumo - 2026-12-17
+
+The v0.3.0 candidate connects the Charterlight hill campus beyond Crown Lantern Road with the local minimap, includes 289 enterable housing and frontier doors, and gives Solvath residents their own errands and merchants their own working hours. The academy uses the original lesson and known-rune save model; other spellbooks still come from wilderness chests. I opens a rebindable, per-chronicle equipment and stats panel. Root, Ember, Frost and Storm now behave differently; the separate learned rune input stays G. Vaelen's new attacks use his held cross and raised magical warnings. No marketplace assets or fixture saves are shipped.

@@ -192,6 +192,7 @@ namespace Aeloria {
             var lamp=CivicAt(side*3.79f,z+fz-2.39f,SolvathKingdomFloor(side*3.79f,z+fz-2.39f));
             SolLantern(b,lamp,true);
             SolLight("Crown gate / lamplight under the vault",lamp+Vector3.up*2.8f,new Color(1,.56f,.32f),2.7f,8.1f,decorative:true);
+            RegisterCivicPractical(lamp+Vector3.up*1.83f,Vector3.zero,new Color(1,.61f,.29f),5.05f,1.55f);
         }
         float rear=233.1f;
         SolidKingdom("Crown court / closed rear building",CivicAt(0,rear,crown+4.6f),new Vector3(19.4f,9.18f,2.37f),Quaternion.identity);

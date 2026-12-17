@@ -24,16 +24,23 @@ namespace Aeloria
         relicCastLoad=Relic(.42f,1.39f,.225f,-.16f,.96f,.25f),
         relicCastHit=Relic(.34f,1.15f,.46f,-.13f,.89f,.45f),
         relicEmberLoad=Relic(.40f,1.48f,.04f,.27f,.90f,-.33f),
-        relicEmberHit=Relic(.33f,1.01f,.39f,.10f,.985f,.12f);
+        relicEmberHit=Relic(.33f,1.01f,.39f,.10f,.985f,.12f),
+        relicHookBrace=Relic(.332f,1.17f,.143f,.85f,.33f,-.39f),
+        relicHookLoad=Relic(.386f,1.036f,-.196f,.73f,.29f,-.62f),
+        relicHookEdge=Relic(.09f,1.116f,.466f,-.60f,.21f,.77f),
+        relicHookFollow=Relic(-.034f,.99f,.33f,-.963f,.10f,.25f),
+        relicChoirLoad=Relic(.372f,1.476f,.309f,-.11f,.985f,.13f),
+        relicChoirHit=Relic(.267f,1.334f,.494f,-.12f,.78f,.61f);
     static RelicPose RelicMix(RelicPose a,RelicPose b,float t)
         =>new(Vector3.Lerp(a.grip,b.grip,t),Vector3.Slerp(a.axis,b.axis,t));
 
     static RelicPose ReliquaryKey(bool pending,bool magic,VaelenSpecial move,float wind,float release)
     {
         bool thrust=move==VaelenSpecial.StaffThrust,ember=move==VaelenSpecial.EmberSteps;
-        var load=magic?relicCastLoad:ember?relicEmberLoad:thrust?relicPull:relicRaise;
-        var impact=magic?relicCastHit:ember?relicEmberHit:thrust?relicDrive:relicStrike;
-        var follow=magic?relicCastLoad:ember?relicEmberHit:thrust?relicThrustSettle:relicCarry;
+        bool hook=move==VaelenSpecial.Gravehook,choir=move==VaelenSpecial.PaleVespers;
+        var load=hook?relicHookLoad:choir?relicChoirLoad:magic?relicCastLoad:ember?relicEmberLoad:thrust?relicPull:relicRaise;
+        var impact=hook?relicHookEdge:choir?relicChoirHit:magic?relicCastHit:ember?relicEmberHit:thrust?relicDrive:relicStrike;
+        var follow=hook?relicHookFollow:choir?relicChoirLoad:magic?relicCastLoad:ember?relicEmberHit:thrust?relicThrustSettle:relicCarry;
         if(release>0){
             float t=Mathf.Clamp01(release);
             if(t<.11f)return impact;
@@ -41,8 +48,8 @@ namespace Aeloria
                 RelicMix(follow,relicRest,VaelenEase((t-.48f)/.52f));
         }
         if(!pending)return relicRest;
-        float w=Mathf.Clamp01(wind),drive=magic?.86f:ember?.84f:thrust?.77f:.80f;
-        var brace=magic||ember||thrust?load:relicReady;
+        float w=Mathf.Clamp01(wind),drive=hook?.82f:choir?.90f:magic?.86f:ember?.84f:thrust?.77f:.80f;
+        var brace=hook?relicHookBrace:magic||choir||ember||thrust?load:relicReady;
         if(w<.34f)return RelicMix(relicRest,brace,VaelenEase(w/.34f));
         if(w<drive)return RelicMix(brace,load,VaelenEase((w-.34f)/(drive-.34f)));
         return RelicMix(load,impact,VaelenEase((w-drive)/(1-drive)));
@@ -122,7 +129,7 @@ namespace Aeloria
         if(face.sqrMagnitude<.06f)face=Vector3.ProjectOnPlane(right,axis).normalized;
         var hilt=m.rightGrip.position;
         m.staff.SetPositionAndRotation(hilt,Quaternion.LookRotation(face,axis));
-        bool support=!e.down&&!e.manaWind&&move!=VaelenSpecial.EmberSteps&&
+        bool support=!e.down&&!e.manaWind&&move!=VaelenSpecial.EmberSteps&&move!=VaelenSpecial.PaleVespers&&
             (!e.pending||wind>.13f)&&e.guardStagger<=0;
         if(support)PutCrossWrist(m.left,m.leftElbow,m.leftPalm,hilt-axis*(.218f*motion.lossyScale.y)-right*.029f,-right-up*.51f,forward);
         else if(m.leftElbow)m.leftElbow.localRotation=Quaternion.Euler(-12f-step*9f,0,7);

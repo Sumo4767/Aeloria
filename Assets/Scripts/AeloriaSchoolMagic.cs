@@ -144,13 +144,14 @@ namespace Aeloria
             if(schoolCooldown[spell]>0){StoryNote(SchoolSpellNames[spell]+" is still recovering.");return false;}
             if(spell==2&&hp>=99.99f){StoryNote("Your vitality is already full.");return false;}
             if(spell==5&&guardValue>=GuardCapacity-.01f&&guardBrokenLeft<=0){StoryNote("Your guard is already full.");return false;}
-            if(energy<SchoolSpellCosts[spell]){StoryNote("Not enough mana for "+SchoolSpellNames[spell]+".");return false;}
+            float manaCost=GearMana(SchoolSpellCosts[spell]);
+            if(energy<manaCost){StoryNote("Not enough mana for "+SchoolSpellNames[spell]+".");return false;}
             Vector3 landing=walker.position;
             if(spell==4&&!FindSchoolBlink(out landing)){StoryNote("Lantern Step needs a clear, solid path.");return false;}
             if((spell==3||spell==11)&&!TrySchoolGround(spell==3?8.5f:16.5f,out landing))
             {StoryNote("That rune needs visible, level ground.");return false;}
             if(spell==10&&!TrySchoolGround(0,out landing)){StoryNote("Moonwell needs solid ground beneath you.");return false;}
-            energy-=SchoolSpellCosts[spell];schoolCooldown[spell]=SchoolSpellCooldowns[spell];
+            energy-=manaCost;schoolCooldown[spell]=SchoolSpellCooldowns[spell];
             schoolCastLock=spell==0?.20f:.25f;
             var center=walker.position;
             SchoolSignal(spell,center+Vector3.up*.92f);

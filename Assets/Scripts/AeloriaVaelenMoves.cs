@@ -5,7 +5,7 @@ namespace Aeloria
 {
  public sealed partial class AeloriaCampaign
  {
-    internal enum VaelenSpecial { None, StaffThrust, EmberSteps }
+    internal enum VaelenSpecial { None, StaffThrust, EmberSteps, Gravehook, PaleVespers }
     const int VaelenMaxEmbers=7;
     readonly ConditionalWeakTable<Adversary,VaelenSpecialState> vaelenSpecials=new();
 
@@ -15,6 +15,15 @@ namespace Aeloria
         public Vector3 origin,axis;
         public float thrustGap=1.05f,emberGap=3.25f,reach,waveAge=-1f,waveSpan;
         public bool waveHit;
+        public float hookGap=2.15f,chorusGap=3.2f,hookAge=-1f,chorusAge=-1f;
+        public bool chorusHit,chorusChime;
+        public Vector3 chorusTarget;
+        public LineRenderer hook;
+        public AudioSource voice;
+        public readonly MaterialPropertyBlock attackInk=new();
+        public readonly Vector3[] needleAt=new Vector3[VaelenChorusSize],needleHeading=new Vector3[VaelenChorusSize];
+        public readonly LineRenderer[] needles=new LineRenderer[VaelenChorusSize];
+        public readonly bool[] needleLive=new bool[VaelenChorusSize];
         public LineRenderer lane,manaMark;
         public LineRenderer manaCross;
         public readonly LineRenderer[] pools=new LineRenderer[VaelenMaxEmbers];
@@ -127,10 +136,13 @@ namespace Aeloria
     bool TryBeginVaelenSpecial(Adversary e,float distance,Vector3 delta)
     {
         var s=VaelenSpecials(e);
-        var special=ChooseVaelenSpecial(distance,e.returning,s.thrustGap,s.emberGap,s.waveAge>=0f);
-        if(special==VaelenSpecial.None||delta.sqrMagnitude<.001f)return false;
+        if(delta.sqrMagnitude<.001f)return false;
         Vector3 axis=delta.normalized;
         Vector3 origin=e.root.position;
+        var fresh=PickVaelenAttack(distance,e.returning,s.hookGap,s.chorusGap,s.chorusAge>=0f);
+        if(BeginVaelenNewAttack(e,s,fresh,origin,axis))return true;
+        var special=ChooseVaelenSpecial(distance,e.returning,s.thrustGap,s.emberGap,s.waveAge>=0f);
+        if(special==VaelenSpecial.None)return false;
         float range=special==VaelenSpecial.StaffThrust?(e.returning?4.04f:3.48f):(e.returning?8.28f:6.80f);
         if(Physics.Raycast(origin+Vector3.up*.73f,axis,out var wall,range,
             Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
@@ -203,6 +215,9 @@ namespace Aeloria
     void VaelenSpecialWarningTick(Adversary e,VaelenSpecialState s)
     {
         float t=Mathf.Clamp01(1f-e.warm/Mathf.Max(.1f,e.windMax));
+        if(s.pose==VaelenSpecial.Gravehook||s.pose==VaelenSpecial.PaleVespers){
+            PaintVaelenNewWarning(e,s,t);return;
+        }
         if(s.pose==VaelenSpecial.StaffThrust&&s.lane){
             s.lane.widthMultiplier=Mathf.Lerp(.029f,.082f,t*t);
             SetRing(s.lane,Color.Lerp(new Color(.61f,.43f,.153f),new Color(.99f,.82f,.44f),t));
@@ -221,6 +236,7 @@ namespace Aeloria
     bool CompleteVaelenSpecial(Adversary e,bool clear)
     {
         if(!vaelenSpecials.TryGetValue(e,out var s)||s.pose==VaelenSpecial.None)return false;
+        if(CompleteVaelenNewAttack(e,s,clear))return true;
         e.pending=false;
         e.poseRelease=e.poseReleaseMax=s.pose==VaelenSpecial.StaffThrust?.54f:.67f;
         e.recover=s.pose==VaelenSpecial.StaffThrust?(e.returning?.95f:1.15f):1.39f;
@@ -247,7 +263,7 @@ namespace Aeloria
     void ClearVaelenSpecial(Adversary e)
     {
         if(e==null||!vaelenSpecials.TryGetValue(e,out var s))return;
-        HideVaelenSpecialMarks(s);HideVaelenManaMark(s);s.waveAge=-1;s.pose=VaelenSpecial.None;
+        HideVaelenSpecialMarks(s);HideVaelenManaMark(s);ClearVaelenNewEffects(s);s.waveAge=-1;s.pose=VaelenSpecial.None;
     }
 
     void TickVaelenEmberEffects(float dt)

@@ -47,6 +47,7 @@ namespace Aeloria {
         void Block(int ink,float x,float y,float z,float sx,float sy,float sz,float roll=0,float yaw=0)=>
             b.Box(ink,P(x,y,z),new Vector3(sx,sy,sz),heading*Quaternion.Euler(0,yaw,roll));
         int rock=Pick(kingdomMasonry),rock2=Pick(kingdomMasonry),slate=Pick(kingdomRoof),wood=Pick(kingdomTimber);
+        rock=HouseSurface(lot.seed,style);
         float ridge=R(2.1f,4.9f),roofShift=R(-.65f,.72f),jolt=R(-.18f,.22f);
         float peak=h+ridge,dormer=R(-w*.27f,w*.27f);
         float ledge=h*.64f+R(-.42f,.55f);
@@ -149,6 +150,10 @@ namespace Aeloria {
         float streetY=SolvathKingdomFloor((lot.p+lot.f*hd).x,(lot.p+lot.f*hd).y)-lot.y;
         if(!collider)streetY=0;
         KingdomPortal(b,P(doorX,streetY+.015f,front+.106f),heading,R(1.31f,1.78f),R(1.95f,2.52f),rock2,wood,style);
+        if(collider){
+            var use=HouseUsage(lot.seed,lot.ward,style);
+            RegisterAeloriaHouse(P(doorX,streetY,front+.11f),heading*Vector3.forward,lot.size,HouseStreetName(lot.seed,lot.ward,use),use,lot.seed);
+        }
         if(style==1||style==2||style==5){
             float edge=hd+.66f;
             Block(wood,doorX,streetY+3.18f,edge,2.18f,.145f,1.37f);
@@ -178,6 +183,7 @@ namespace Aeloria {
             var lamp=P(doorX+.91f,streetY+2.7f,hd+.35f);
             b.Tube(6,41,lamp+heading*Vector3.back*.29f,lamp+Vector3.up*.08f,.045f,.039f,5);
             b.Gem(24,74,lamp-Vector3.up*.16f,new Vector3(.14f,.29f,.09f));
+            RegisterCivicPractical(lamp-Vector3.up*.16f,heading*Vector3.forward,new Color(1,.58f,.24f),4.12f,1.34f);
         }
     }
     static void KingdomRoof(SolvathMesh b,Quaternion rot,Vector3 baseAt,float w,float d,float raise,float skew,float step,int slate,int gable,int style){

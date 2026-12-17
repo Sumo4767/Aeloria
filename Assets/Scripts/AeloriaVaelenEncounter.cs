@@ -110,6 +110,8 @@ namespace Aeloria {
         var special=VaelenSpecials(e);
         special.thrustGap=Mathf.Max(0,special.thrustGap-dt);
         special.emberGap=Mathf.Max(0,special.emberGap-dt);
+        special.hookGap=Mathf.Max(0,special.hookGap-dt);
+        special.chorusGap=Mathf.Max(0,special.chorusGap-dt);
         if(!e.pending&&e.poseRelease<=0)special.pose=VaelenSpecial.None;
         float gait=0;
         bool clear=!Physics.Linecast(e.root.position+Vector3.up*1.18f,walker.position+Vector3.up*.95f,
@@ -185,7 +187,7 @@ namespace Aeloria {
         AeloriaCastSound(3);
     }
     void TickVaelenEffects(float dt){
-        TickVaelenEmberEffects(dt);
+        TickVaelenEmberEffects(dt);TickVaelenNewEffects(dt);
         if(vaelenCastLife<=0||!vaelenCastArc)return;
         vaelenCastLife=Mathf.Max(0,vaelenCastLife-dt);
         SetRing(vaelenCastArc,new Color(.73f,.62f,1,vaelenCastLife/.19f));

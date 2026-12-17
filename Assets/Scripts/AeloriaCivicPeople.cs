@@ -15,11 +15,12 @@ namespace Aeloria {
     sealed class CivicWalker {
         public string name,trade,home,line;
         public CivicJob job;
-        public int route,leg,art,favorBit;
-        public float u,hold,pace,height,phase,ground;
+        public int route,art,favorBit;
+        public float pace,height,phase,ground;
         public Vector2 position,facing;
         public bool walking;
         public CivicWalker familyLeader,familyChild;
+        public CivicRoutine routine;
     }
     sealed class CivicCourse {
         public string name,professor,lecture,question;
@@ -80,7 +81,6 @@ namespace Aeloria {
         "If a song gets caught in these stairs, you hear it twice. There's been singing since lunch.",
         "A set of new keys was cut at the forge. The house they open belongs to my brother now."
     };
-    static Vector2[] CivicPath(int index)=>index<civicRoutes.Length?civicRoutes[index]:SolvathKingdomResidentLoops[index-civicRoutes.Length];
     static string CivicWard(int index)=>index<civicHomes.Length?civicHomes[index]:
         SolvathKingdomDistrictNames[(index-civicHomes.Length)%SolvathKingdomDistrictNames.Length];
 
@@ -109,38 +109,23 @@ namespace Aeloria {
     int civicQuiz=-1;
     string civicReply="";
     float CivicHour=>civic?.hour??8.6f;
+    bool CivicIsNight=>CivicHour<6.35f||CivicHour>=20.35f;
+    void TickCivicClock(float dt){
+        if(screen!=Screen.Play||civic==null)return;
+        civic.hour+=Mathf.Clamp(dt,0,.05f)*.051f;
+        if(civic.hour>=24){civic.hour-=24;civic.day=Mathf.Min(civic.day+1,99999);}
+    }
     public int SolvathCitizenCount=>civicWalkers.Count;
     public static int SolvathCourseCount=>civicCourses.Length;
 
     void ResetCivicChronicle(CivicChronicle saved){
         ResetCivicLight();
         civic=saved??new CivicChronicle();
-        civic.hour=float.IsNaN(civic.hour)||float.IsInfinity(civic.hour)?8.6f:Mathf.Clamp(civic.hour,7,20.95f);
+        civic.hour=float.IsNaN(civic.hour)||float.IsInfinity(civic.hour)?8.6f:Mathf.Clamp(civic.hour,0,23.9999f);
         civic.day=Mathf.Clamp(civic.day,1,99999);civic.marks=Mathf.Clamp(civic.marks,0,99);
         civic.lessons&=7;civic.favors&=0x3ff;
         civicTalk=null;civicBoard=false;civicQuiz=-1;civicReply="";
-        for(int i=0;i<civicWalkers.Count;i++)PrimeCivicWalker(civicWalkers[i],i);
-    }
-    void PrimeCivicWalker(CivicWalker p,int index){
-        var loop=CivicPath(p.route);p.leg=(index*3+index/7)%loop.Length;
-        p.u=.09f+(index*17%73)*.011f;
-        if(p.route>=civicRoutes.Length)SpreadCivicRouteSpawn(p,index,loop);
-        p.hold=(index%4)*.32f;p.phase=index*.91f;
-        p.position=Vector2.Lerp(loop[p.leg],loop[(p.leg+1)%loop.Length],p.u);p.walking=false;
-        p.facing=(loop[(p.leg+1)%loop.Length]-loop[p.leg]).normalized;
-        SetCivicFloor(p);
-    }
-    static void SpreadCivicRouteSpawn(CivicWalker p,int index,Vector2[] loop) {
-        float total=0;
-        for(int i=0;i<loop.Length;i++)total+=(loop[(i+1)%loop.Length]-loop[i]).magnitude;
-        float remaining=total*((index-56)%8+.24f)/8;
-        for(int i=0;i<loop.Length;i++){
-            float section=(loop[(i+1)%loop.Length]-loop[i]).magnitude;
-            if(remaining<=section||i==loop.Length-1){
-                p.leg=i;p.u=Mathf.Clamp01(remaining/Mathf.Max(.01f,section));return;
-            }
-            remaining-=section;
-        }
+        ResetCivicRoutines();
     }
 
     void BuildCivicPeople(){
@@ -150,7 +135,7 @@ namespace Aeloria {
                 art=i>=56&&(job==CivicJob.Smith||job==CivicJob.Mage||job==CivicJob.Food)?
                     job==CivicJob.Smith?5:job==CivicJob.Mage?4:i%2==0?6:15:TownLookFor(i,job),pace=job==CivicJob.Child?1.35f:job==CivicJob.Headmaster?.69f:.86f+(i%7)*.089f,
                 height=job==CivicJob.Child?1.12f:1.63f+(i%5)*.06f};
-            PrimeCivicWalker(p,i);civicWalkers.Add(p);
+            civicWalkers.Add(p);
         }
         N("Headmaster Soren Lark","Headmaster",4,CivicJob.Headmaster,"Every coat in this school hangs next to somebody else's. That's the first lesson.");
         N("Professor Iven Rook","Tether professor",4,CivicJob.Foundations,"An honest question beats a flawless spell. Try me before the morning bell.");
@@ -168,7 +153,7 @@ namespace Aeloria {
         N("Garret Sedge","Coach keeper",0,CivicJob.Resident,"The last run of the day is never empty. There's always somebody going home.");
         N("Mella Peregrin","Lamplighter",5,CivicJob.Parent,"I carry a spare wick for every bridge. Can you set this basket on my other arm?",8);
         N("Orra Pike","Pastry seller",1,CivicJob.Food,"Two pastries if you're hungry. One if you're just trying them out.");
-        // Children keep to the same routes and footsteps as their adults.
+        // Family members can share errands but walk their own routes and pace.
         PairCivicFamily(7,8);PairCivicFamily(9,10);PairCivicFamily(11,12);
         for(int i=0;i<40;i++){
             int route=i%8;
@@ -194,6 +179,7 @@ namespace Aeloria {
             }
             if(district==0||district==4)PairCivicFamily(start,start+1);
         }
+        BuildCivicRoutines();
         civicCrowdBounds=CivicRouteBounds();
 
         Shader shader=Resources.Load<Shader>("AeloriaPixelDressing");
@@ -215,26 +201,16 @@ namespace Aeloria {
     }
 
     static void SetCivicFloor(CivicWalker p){
-        p.ground=p.route<civicRoutes.Length?0:SolvathKingdomFloor(p.position.x,p.position.y);
+        p.ground=CivicStreetY(p.position);
     }
     static Vector3 CivicResidentPoint(CivicWalker p,float height=0)=>CivicAt(p.position.x,p.position.y,p.ground+height);
 
-    static Bounds CivicRouteBounds(){
+    Bounds CivicRouteBounds(){
         var bounds=new Bounds(CivicAt(0,4,1),new Vector3(78,8,84));
-        foreach(var route in SolvathKingdomResidentLoops){
-            if(route==null||route.Length==0)continue;
-            for(int i=0;i<route.Length;i++){
-                var a=route[i];var b=route[(i+1)%route.Length];
-                // Sample intermediate floors once. Extra padding covers body heights between samples.
-                for(int step=0;step<=4;step++){
-                    var p=Vector2.Lerp(a,b,step*.25f);
-                    bounds.Encapsulate(CivicAt(p.x,p.y,SolvathKingdomFloor(p.x,p.y)));
-                }
-            }
-        }
+        foreach(var node in civicStreets)
+            bounds.Encapsulate(CivicAt(node.at.x,node.at.y,CivicStreetY(node.at)));
         bounds.Expand(new Vector3(12,19,12));return bounds;
     }
-
     void PairCivicFamily(int adult,int child){
         civicWalkers[adult].familyChild=civicWalkers[child];civicWalkers[child].familyLeader=civicWalkers[adult];
     }
@@ -242,62 +218,24 @@ namespace Aeloria {
     void TickCivicCrowd(float delta){
         bool inside=walker&&InSolvathCivic(walker.position)&&(screen==Screen.Play||screen==Screen.Civic);
         if(civicPeopleRenderer)civicPeopleRenderer.enabled=inside;
-        if(!inside)return;
-        if(screen==Screen.Play){
-            civic.hour+=Mathf.Min(delta,.05f)*.051f;
-            if(civic.hour>=21){civic.hour=7;civic.day=Mathf.Min(civic.day+1,99999);}
+        float dt=Mathf.Clamp(delta,0,.05f);
+        if(!inside){
+            if(screen==Screen.Play&&civicHeadNext!=null){
+                civicOutsideTick+=dt;
+                if(civicOutsideTick>=.16f){TickCivicRoutines(civicOutsideTick);civicOutsideTick=0;}
+            }
+            return;
         }
+        civicOutsideTick=0;TickCivicRoutines(dt);
         Vector3 p=walker.position;
         civicVerts.Clear();civicUvs.Clear();civicAnchors.Clear();civicTris.Clear();
-        foreach(var citizen in civicWalkers){
-            StepCivicWalker(citizen,delta);
-            if(civicPeopleRenderer&&(CivicResidentPoint(citizen)-p).sqrMagnitude<52*52)
-                AddCivicBillboard(citizen);
-        }
         if(!civicPeopleRenderer)return;
-        civicPeopleMesh.Clear();
+        foreach(var citizen in civicWalkers){
+            if((CivicResidentPoint(citizen)-p).sqrMagnitude<52*52)AddCivicBillboard(citizen);
+        }        civicPeopleMesh.Clear();
         if(civicVerts.Count==0)return;
         civicPeopleMesh.SetVertices(civicVerts);civicPeopleMesh.SetUVs(0,civicUvs);civicPeopleMesh.SetUVs(1,civicAnchors);
         civicPeopleMesh.SetTriangles(civicTris,0,false);civicPeopleMesh.bounds=civicCrowdBounds;
-    }
-    void StepCivicWalker(CivicWalker p,float dt){
-        if(p==civicTalk||(p.familyChild!=null&&p.familyChild==civicTalk)){
-            var eye=walker.position-CivicResidentPoint(p);
-            var facing=new Vector2(eye.x,eye.z);
-            if(facing.sqrMagnitude>.01f)p.facing=facing.normalized;
-            p.walking=false;return;
-        }
-        var loop=CivicPath(p.route);
-        if(p.familyLeader!=null){
-            var adult=p.familyLeader;
-            int leg=adult.leg,familyNext=(leg+1)%loop.Length;
-            float section=Mathf.Max(.05f,(loop[familyNext]-loop[leg]).magnitude);
-            float step=adult.u-.76f/section;
-            if(step<0){
-                familyNext=leg;leg=(leg+loop.Length-1)%loop.Length;
-                step=1+step*section/Mathf.Max(.05f,(loop[familyNext]-loop[leg]).magnitude);
-            }
-            p.position=Vector2.Lerp(loop[leg],loop[familyNext],Mathf.Clamp01(step));p.walking=adult.walking;
-            p.phase=adult.phase+1.25f;p.facing=(loop[familyNext]-loop[leg]).normalized;SetCivicFloor(p);return;
-        }
-        bool school=p.route==4&&CivicHour>=9&&CivicHour<17.5f;
-        bool family=(p.job==CivicJob.Child||p.job==CivicJob.Parent)&&CivicHour>=14;
-        bool rush=p.route==1&&CivicHour>=10&&CivicHour<14;
-        if(p.hold>0){p.hold-=dt;p.walking=false;return;}
-        int next=(p.leg+1)%loop.Length;
-        float length=(loop[next]-loop[p.leg]).magnitude;
-        float rate=p.pace*(family?.82f:rush?1.24f:1);
-        p.u=Mathf.Min(1,p.u+dt*rate/Mathf.Max(.05f,length));
-        p.position=Vector2.Lerp(loop[p.leg],loop[next],p.u);p.walking=true;p.phase=(p.phase+dt*rate*4.8f)%(2*Mathf.PI);
-        p.facing=(loop[next]-loop[p.leg]).normalized;SetCivicFloor(p);
-        if(p.u>=1){
-            p.leg=next;p.u=0;
-            // Expansion paths are baked at short intervals; intermediate points
-            // describe a bend, not a separate social stop.
-            if(p.route>=civicRoutes.Length)
-                p.hold=(next+p.art)%11==0?(family?1.42f:.76f):0;
-            else p.hold=school&&next%2==0?2.9f:family?2.1f:rush?.52f:1.18f;
-        }
     }
     void AddCivicBillboard(CivicWalker p){
         float pixel=p.height/TownBodyPixels;
@@ -341,9 +279,16 @@ namespace Aeloria {
         CivicWalker choice=null;float best=2.45f*2.45f;
         foreach(var resident in civicWalkers){
             var where=CivicResidentPoint(resident,.08f);
-            float dist=(where-p).sqrMagnitude;if(dist>=best)continue;
-            if(Physics.Linecast(p+Vector3.up*.85f,where+Vector3.up*.81f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-            choice=resident;best=dist;
+            float dist=(where-p).sqrMagnitude;if(dist>=2.45f*2.45f)continue;
+            // At a trade counter the two people talk over its waist-high top,
+            // but eye height still does not pass through a house or tall wall.
+            bool counter=AtCivicCounter(resident);
+            Vector2 streetPlayer=new(p.x-CivicOrigin.x,p.z-CivicOrigin.z);
+            bool buying=counter&&(streetPlayer-civicStreets[resident.routine.owns.front].at).sqrMagnitude<1.16f*1.16f;
+            float priority=dist-(buying?6f:0);if(priority>=best)continue;
+            if(Physics.Linecast(p+Vector3.up*(counter?1.48f:.85f),where+Vector3.up*(counter?resident.height*.81f:.81f),
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+            choice=resident;best=priority;
         }
         if(choice==null)return false;
         nearbyText=InteractHint("Speak with "+choice.name);
@@ -357,7 +302,7 @@ namespace Aeloria {
         Vector3 end=enter?CivicArrival+new Vector3(0,0,2.45f):byGate?CivicGateBack:new Vector3(CivicCoach.x-.1f,SolHeight(CivicCoach.x,CivicCoach.z-2.1f)+.13f,CivicCoach.z-2.4f);
         yaw=enter?0:180;
         SetWalker(end);UpdateStoryCamera(true);
-        StoryNote(enter?"Solvath lower wards. Charterlight Academy is northeast, through Gate Square.":
+        StoryNote(enter?"Solvath lower wards. Charterlight Academy is uphill beyond Crown Lantern Road.":
             byGate?"River Gate. The lower wards remain open.":"Ashward Basin. The coach stays by the lantern.");
     }
     void CloseCivic(){

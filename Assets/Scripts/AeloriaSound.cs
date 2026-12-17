@@ -113,7 +113,8 @@ namespace Aeloria
                 if(slot==AelWorldCue)aelWorldAttempted=true;
                 if(slot==AelOutskirtsCue)aelOuterAttempted=true;
                 int classic=slot==AelWorldCue?4:slot==AelOutskirtsCue?7:slot>=4?slot+1:slot;
-                var job=Task.Run(()=>slot>=AelClassicTrackCount?
+                var job=Task.Run(()=>slot>=AelAfterlightFirst?AelComposeAfterlightRecording(slot-AelAfterlightFirst):
+                    slot>=AelClassicTrackCount?
                     AelComposeQuietRecording(slot-AelClassicTrackCount):AelComposeMenuScore(classic));
                 while(!job.IsCompleted)yield return null;
                 if(!aelSoundRoot)yield break;

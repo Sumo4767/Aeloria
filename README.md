@@ -4,7 +4,9 @@ A playable dark-fantasy prototype set in the ruins of Solvath. Explore Ashward B
 
 ## Play on Windows
 
-Download the [v0.2.0 Windows x64 ZIP](https://github.com/Sumo4767/Aeloria/releases/tag/v0.2.0) and extract the entire archive. Open `Aeloria.exe` in the extracted folder. Keep the executable, `Aeloria_Data` folder, and accompanying files together. On the title screen, choose a local chronicle slot and select **Begin chronicle** or continue your existing chronicle. To remove a save, select the occupied slot, choose **Delete save**, then confirm the named chronicle. **Cancel** or **Esc** leaves it untouched.
+Download **AeloriaLauncher.exe** once from the [Windows preview releases](https://github.com/Sumo4767/Aeloria/releases/tag/v0.3.0). Open it to check for updates; choose **Install** or **Update**, then **Play**. Close the game before updating. The launcher verifies the download, leaves your chronicles alone, and lets you play an installed build offline. The [launcher guide](Tools/Launcher/README.md) covers previous builds and storage.
+
+You can also download the Windows x64 ZIP and extract the entire archive. Open **Aeloria.exe** from the extracted folder and keep it next to **Aeloria_Data** and the other files. To delete a chronicle, select an occupied title-screen slot, choose **Delete save**, and confirm the named slot. **Cancel** or **Esc** leaves it untouched.
 
 ## Open the Unity project
 
@@ -16,8 +18,6 @@ Download the [v0.2.0 Windows x64 ZIP](https://github.com/Sumo4767/Aeloria/releas
 
 Open **Settings** from the title or pause menu (or press **F10** there) to rebind gameplay controls. **Audio & camera** has separate music and effects levels, mouse sensitivity, and an invert look option. In **Graphics**, choose **Low VFX**, **Medium**, **High** (default), or **Ultra**. The frame-rate slider offers caps from **30 FPS** to **360 FPS**, with **Unlimited** at the far right as the default. Drag it or use Left/Right; Home selects 30 and End selects Unlimited. These preferences are shared by all chronicles.
 
-The Graphics tab is in the current Unity project. The published v0.2.0 Windows ZIP predates this tab.
-
 | Input | Action |
 | --- | --- |
 | W, A, S, D | Move |
@@ -26,7 +26,7 @@ The Graphics tab is in the current Unity project. The published v0.2.0 Windows Z
 | Space | Directional dash |
 | F | Tap to parry frontal melee; hold to block |
 | Sword attack after a parry | Aim a quick riposte at the marked staggered enemy for one bonus hit |
-| Left click | Sword attack; hold a movement direction to aim, or aim with the camera at rest |
+| Left click | Weapon attack; hold a movement direction to aim, or aim with the camera at rest |
 | E | Interact |
 | H | Mount/dismount Bracken; call him if he is parked away from you |
 | 1–4 | Select Root, Ember, Frost or Storm |
@@ -35,11 +35,16 @@ The Graphics tab is in the current Unity project. The published v0.2.0 Windows Z
 | T | Cycle to the next known Solvath rune |
 | Y | Cycle to the previous known Solvath rune |
 | G | Cast the selected Solvath rune |
+| I | Inventory, equipment preview, and stats (also in the Pause menu) |
 | F5 | Save the current chronicle |
 | Esc | Pause; skip the opening when it is playing |
-| M on the title screen | Open or close the soundtrack selector |
+| M on the title screen | Open or close the soundtrack selector; Page Up and Page Down change collections |
 
 Click during recovery or soon after a swing to chain **sweep, backhand, and overhead chop**. The first two can catch multiple enemies; the overhead has more reach and a narrower arc.
+
+**Tethers:** Ember throws a fireball that bursts on impact. Root briefly holds lesser enemies in place, Frost slows them, and Storm can jump to a second visible enemy. Obstacles can cut off casts. These are separate from the learned runes on **G**.
+
+**Equipment:** Find gear and spellbooks in outdoor chests or talk to the smith and mage in Solvath. Select a weapon, armor, or grimoire in **I** to equip it and see it on your character. Vendors trade for guild marks. Earn stat points from first-time chest discoveries and Vaelen milestones, then spend them in **Stats** on **Might** (melee damage), **Guard** (damage reduction), or **Focus** (mana cost). Equipment, discoveries, and stats are saved per chronicle.
 
 ## Local designer commands
 
@@ -68,20 +73,20 @@ The marked west trail links the high road and Reedwater via Hollowbark Abbey and
 
 The frontier measures 12 by 8 km (96 km²). Its terrain streams as you travel. Follow roughly 49 km of marked roads or leave them to explore. Thorncross, Reedhaven and Cairnwatch are closest to the old western passes. Icefall Reach, Marlwater and Emberwake are farther out. Stop for a meal, investigate a monument, solve the Thorncross bell order, recover ferry supplies for Reedhaven, or light the Cairnwatch beacon. All these activities are optional.
 
-In the kingdom, the original square leads into winding neighborhoods and uphill lanes. Take Vesper Steps or climb toward the upper castle court. The original coach, River Gate, and academy entrance remain usable.
+In the kingdom, the original square leads into winding neighborhoods and uphill lanes. Take Vesper Steps or climb toward the upper castle court. The original coach and River Gate remain usable. The outdoor minimap shows local roads, water, buildings, and landmarks. Look for the door prompt to enter furnished city homes, shops and frontier cottages. Merchants open by day and walk home at night.
 
 ## Charterlight Academy
 
-In lower Solvath, follow the signs northeast from Gate Square. Talk to the headmaster to enroll for free, then check the board and attend a class. At the practice desk, three optional lessons teach seven runes: Cinder Dart, Bark Ward, Mend Thread, Frost Seal, Iron Veil, Storm Link, and Sunfall.
+Follow Crown Lantern Road uphill from the city and turn onto the marked Charterlight Way beyond the north postern. Enroll for free at Charter Hall. Check the class schedule, attend lessons in their teaching rooms, and visit the Star Court tablets to learn Cinder Dart, Bark Ward, Mend Thread, Frost Seal, Iron Veil, Storm Link, and Sunfall. Practice on the warded targets in the Dueling Gallery. The old town registry now provides directions rather than lessons.
 
 Five more runes are discovered in outdoor chests: Lantern Step, Hush Sigil, Echo Lantern, Briar Fan, and Moonwell. Interact once to open a chest, then again to read the book. You do not need to enroll, finish a lesson, or awaken the core to read one. The spells share mana with existing Tethers. T, Y, and G are rebindable; if an old keymap already uses Y, Settings shows a free alternative.
 
 ## Build notes
 
-The v0.2.0 Windows preview includes the expanded city, frontier, spellbook, and revised encounter. The title screen shows the build version. This preview keeps the same three local chronicle slots and settings.
+The v0.3.0 Windows preview adds the walkable Academy campus, furnished buildings and city routines, interactive Tethers, equipment progression, and two new Vaelen attacks: Gravehook and Pale Vespers. The title screen shows the build version. This preview keeps the same three local chronicle slots and settings.
 
 - Directional pixel animation over 3D scenery, with a skippable opening.
 - Vaelen starts hostile and returns adapted. His headless armor and shoulder-carried oxblood cross are original assets. His text-only surrender leads to Execute, Tether, or Bind. Threadwidow is reserved for a later region.
-- Three independent local chronicle slots, original sound effects, and a two-page title picker with twelve original menu tracks. The second page has six new pieces for piano, strings, harp, organ, and ambient textures.
+- Three independent local chronicle slots, original sound effects, and a three-page title picker with eighteen original tracks. The third page, Afterlight Recordings, adds six pieces for piano, harp, cello, and layered chamber textures.
 
 Early prototype: keyboard and mouse are the supported controls. Veridia, Khar-Vex, and the Drift are not playable in this build.

@@ -39,7 +39,7 @@ namespace Aeloria
         {
             // v0 stored positions in the original single strip. The relocated northern slice keeps all
             // local offsets, including a save at either Vaelen court, the Spire, bridge-free trails and dock.
-            if(InSolvathFrontierXZ(old.x,old.z))return RestoreSolvathFrontierPosition(old);
+            if(InCharterlightCampusXZ(old.x,old.z))return RestoreCharterlightPosition(old); if(InSolvathFrontierXZ(old.x,old.z))return RestoreSolvathFrontierPosition(old);
             if(InSolvathCivicXZ(old.x,old.z))return RestoreCivicPosition(old);
             if(version<SolvathTravelVersion)old.z=SolTravelOldZ(old.z);
             // Terrain may now rise underneath an old off-road save, especially on the lookout spur.
@@ -48,7 +48,7 @@ namespace Aeloria
         }
         static bool SolvathCanRestore(Vector3 p)
         {
-            if(CanRestoreSolvathFrontier(p))return true;
+            if(InAeloriaHouseInterior(p)||CanRestoreCharterlight(p)||CanRestoreSolvathFrontier(p))return true;
             return !float.IsNaN(p.x)&&!float.IsNaN(p.y)&&!float.IsNaN(p.z)
                 &&((p.x>-SolvathHalfWidth+1&&p.x<(p.z>SolvathDescentSeam?SolvathDescentEast:SolvathHalfWidth)-1
                     &&p.z>SolvathSouth&&p.z<SolvathDescentNorth-1)||InSolvathWildlandsXZ(p.x,p.z)||InSolvathCivicXZ(p.x,p.z))
@@ -276,19 +276,18 @@ namespace Aeloria
             var water=new SolvathMesh();
             water.Quad(12,new Vector3(-95,-5.52f,218),new Vector3(95,-5.52f,218),
                 new Vector3(95,-5.52f,241),new Vector3(-95,-5.52f,241));
-            for(int j=0;j<91;j++)
-            {
-                var p=new Vector3(SolR(-91,91),-5.48f,SolR(219,240));
-                water.Disc(j%6==0?15:13,p,SolR(.8f,4.9f),SolR(.12f,.57f),8);
-            }
+            RenderAeloriaPixelWater("Hollowglass / deep water",water,PixelWaterKind.Hollowglass);
+            // Preserve the existing PRNG sequence of the boulders and following scenery.
+            for(int j=0;j<91;j++){SolR(-91,91);SolR(219,240);SolR(.8f,4.9f);SolR(.12f,.57f);}
+            var stones=new SolvathMesh();
             for(int j=0;j<24;j++)
             {
                 float x=SolR(-91,91),z=j%2==0?SolR(205,219):SolR(238,255);
                 if(Mathf.Abs(x-deckX)<9 || SolvathRoadDistanceSquared(new Vector2(x,z),SolvathRimTrail)<19)continue;
                 var p=new Vector3(x,SolHeight(x,z),z);
-                water.Gem(41,31,p,new Vector3(SolR(2.2f,6.0f),SolR(2.5f,6f),SolR(1.7f,4.2f)),SolR(0,6));
+                stones.Gem(41,31,p,new Vector3(SolR(2.2f,6.0f),SolR(2.5f,6f),SolR(1.7f,4.2f)),SolR(0,6));
             }
-            SolRender("Hollowglass • deep water, drowned boulders and pixel ripples",water);
+            SolRender("Hollowglass / drowned boulders",stones);
         }
 
         void BuildLanternRefuge()

@@ -137,6 +137,33 @@ namespace Aeloria
 
         static VaelenPose ShapeVaelenSpecial(VaelenPose idle,VaelenSpecial move,float wind,float release,out float advance)
         {
+            if(move==VaelenSpecial.Gravehook||move==VaelenSpecial.PaleVespers){
+                bool hook=move==VaelenSpecial.Gravehook;
+                var crouch=hook
+                    ?new VaelenPose(new Vector3(16,32,-10),Vector3.zero,new Vector3(-38,24,-12),
+                        new Vector3(17,-38,13),.162f,.096f,.19f,.06f)
+                    :new VaelenPose(new Vector3(-5,11,-8),Vector3.zero,new Vector3(-111,24,-15),
+                        new Vector3(-7,-17,11),.034f,.073f,.11f,-.027f);
+                var edge=hook
+                    ?new VaelenPose(new Vector3(23,-39,12),Vector3.zero,new Vector3(-27,-9,22),
+                        new Vector3(42,28,-10),.131f,.103f,.28f,-.045f)
+                    :new VaelenPose(new Vector3(15,-11,10),Vector3.zero,new Vector3(-89,-20,28),
+                        new Vector3(25,12,-9),.052f,.087f,.17f,-.057f);
+                var follow=hook
+                    ?new VaelenPose(new Vector3(21,-52,15),Vector3.zero,new Vector3(-31,-11,14),
+                        new Vector3(39,38,-18),.158f,.082f,.26f,-.084f)
+                    :crouch;
+                float peak=hook?.24f:.12f;
+                if(release>0){
+                    advance=peak*(1-VaelenEase((release-.15f)/.68f));
+                    return release<.12f?edge:release<.53f?VaelenBlend(edge,follow,VaelenEase((release-.12f)/.41f)):
+                        VaelenBlend(follow,idle,VaelenEase((release-.53f)/.47f));
+                }
+                float start=hook?.82f:.90f;
+                advance=peak*VaelenEase((wind-start)/(1-start));
+                return wind<.35f?VaelenBlend(idle,crouch,VaelenEase(wind/.35f)):
+                    wind<=start?crouch:VaelenBlend(crouch,edge,VaelenEase((wind-start)/(1-start)));
+            }
             bool thrust=move==VaelenSpecial.StaffThrust;
             var load=thrust
                 ?new VaelenPose(new Vector3(6,19,-7),new Vector3(-34,35,-23),new Vector3(-52,-18,14),

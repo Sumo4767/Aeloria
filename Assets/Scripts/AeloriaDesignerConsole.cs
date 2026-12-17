@@ -33,7 +33,7 @@ namespace Aeloria {
             new("High Lantern","overlook",SolvathHighLantern),
             new("River Gate","gate",SolvathGateCourt+new Vector3(0,0,-4)),
             new("Solvath","city",CivicArrival+new Vector3(1.7f,0,4.0f)),
-            new("Charterlight Academy","academy",SolvathLessonDesk+new Vector3(-2.1f,0,-1.8f)),
+            new("Charterlight Academy","academy",CharterlightMainGate+new Vector3(0,.12f,9)),
             new("Bellmantle Castle","castle",CivicAt(-.37f,216)),
             new("Hollowbark Abbey","abbey",AbbeyCourt),
             new("Alder Mere","mere",new Vector3(MereBridgeA.x,0,MereBridgeA.z))
@@ -236,7 +236,7 @@ namespace Aeloria {
             float x=anchor.x+Mathf.Cos(theta)*designerRings[ring],
                   z=anchor.z+Mathf.Sin(theta)*designerRings[ring];
             bool civicLand=InSolvathCivicXZ(x,z);
-            float ground=civicLand?SolvathKingdomFloor(x-CivicOrigin.x,z-CivicOrigin.z):SolHeight(x,z);
+            float ground=InCharterlightCampusXZ(x,z)?CharterlightCampusFloor(x,z):civicLand?SolvathKingdomFloor(x-CivicOrigin.x,z-CivicOrigin.z):SolHeight(x,z);
             var probe=new Vector3(x,ground+2.9f,z);
             if(!SolvathCanRestore(new Vector3(x,ground+.12f,z)))continue;
             if(!Physics.Raycast(probe,Vector3.down,out var hit,5.2f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)||

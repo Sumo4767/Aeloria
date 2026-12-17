@@ -103,6 +103,7 @@ namespace Aeloria
             solvathRoot = new GameObject("Solvath • Ashward Basin");
             solvathRng = new System.Random(2044);
             solvathPaint = new Dictionary<int, Material>();
+            ResetAeloriaHouseRegistry();
             BuildSolvathGround();
             BuildSolvathSettlement();
             BuildSolvathForest();
@@ -116,28 +117,32 @@ namespace Aeloria
             BuildUpperSolvathFinish();
             BuildSolvathValleyDescent();
             BuildSolvathWildlands();
-            BuildSolvathCivicWorld();
+            BuildSolvathCivicWorld();BuildCharterlightCampus();
             BuildSolvathFrontier();
             BuildSolvathFrontierSettlements(SolvathFrontierAnchors,SolvathFrontierGround);
             BuildSolSpriteArt();
             BuildAeloriaGrimoireChests();
             AddAeloriaOverworldGrimoireChests();
+            BuildAeloriaSunbeams();
         }
 
         void DisposeAeloriaWorld()
         {
+            ResetAeloriaHouseRegistry();
             DisposeSolvathFrontier();
             if (solvathRoot) { solvathRoot.SetActive(false); Destroy(solvathRoot); solvathRoot = null; }
             foreach (var r in solvathResources) if (r) Destroy(r);
-            solvathResources.Clear(); solvathSwarms.Clear(); solvathSwarmBases.Clear(); aelAmbientGraphicsLights.Clear();
+            solvathResources.Clear(); ClearAeloriaPixelWaterState(); solvathSwarms.Clear(); solvathSwarmBases.Clear(); aelAmbientGraphicsLights.Clear(); aelSunbeams.Clear();
             solvathPaint?.Clear();
             solSprites.Clear(); solCampSprite=null; solAtlasUv=null;
         }
 
-        // Optional: a provided unscaled time animates only sparse decorative fireflies.
+        // Unscaled presentation clocks for ripples, sunlit dust, and fireflies.
         void TickAeloriaWorld(float seconds)
         {
+            TickAeloriaPixelWater(seconds);
             TickSolSpriteArt(seconds);
+            TickAeloriaSunbeams();
             for (int i = 0; i < solvathSwarms.Count; i++)
             {
                 var swarm=solvathSwarms[i];
@@ -158,6 +163,11 @@ namespace Aeloria
         Material SolPigment(int swatch)
         {
             if (solvathPaint.TryGetValue(swatch, out var stored)) return stored;
+            if(swatch>=HouseSwatchBase&&swatch<HouseSwatchBase+HouseSwatchCount){
+                var surface=CreateHousingMaterial(swatch);
+                solvathResources.Add(surface);solvathPaint.Add(swatch,surface);
+                return surface;
+            }
             Shader shader = Resources.Load<Shader>("AeloriaWeatheredWorld");
             if (!shader || !shader.isSupported) shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Universal Render Pipeline/Lit");
             int rgb = SolvathPalette[swatch];
@@ -205,7 +215,7 @@ namespace Aeloria
             item.transform.position = center;
             item.AddComponent<BoxCollider>().size = size;
         }
-        static float SolHeight(float x,float z)=>InSolvathFrontierXZ(x,z)?SolvathFrontierGround(x,z):SolvathWildlandsSurface(x,z,SolvathJourneyHeight(x,z));
+        static float SolHeight(float x,float z)=>InCharterlightCampusXZ(x,z)?CharterlightCampusFloor(x,z):InSolvathFrontierXZ(x,z)?SolvathFrontierGround(x,z):SolvathWildlandsSurface(x,z,SolvathJourneyHeight(x,z));
 
         void BuildSolvathGround()
         {

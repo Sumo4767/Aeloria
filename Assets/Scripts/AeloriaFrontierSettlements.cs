@@ -76,7 +76,11 @@ namespace Aeloria {
     void FrontierCabin(SolvathMesh b,Vector3 p,float w,float d,float h,int dark,int light,int slate,float yaw){
         var r=Quaternion.Euler(0,yaw,0);
         Vector3 A(float x,float y,float z)=>p+r*new Vector3(x,y,z);
-        b.Box(dark,p+Vector3.up*(h*.5f-.25f),new Vector3(w,h+.52f,d),r);
+        int seed=Mathf.Abs(Mathf.RoundToInt(p.x*17+p.z*31));
+        HouseUse use=seed%9==0?HouseUse.Inn:seed%7==0?HouseUse.Workshop:HouseUse.Residence;
+        string title=use==HouseUse.Inn?"Frontier inn":use==HouseUse.Workshop?"Frontier workshop":"Frontier cottage";
+        RegisterAeloriaHouse(A(0,0,-d*.5f-.07f),r*Vector3.back,new Vector2(w,d),title,use,seed);
+        b.Box(HouseSurface(seed,slate%6),p+Vector3.up*(h*.5f-.25f),new Vector3(w,h+.52f,d),r);
         b.Box(light,p+Vector3.up*.36f,new Vector3(w+.21f,.77f,d+.20f),r);
         float x=w*.5f+.36f,z=d*.5f+.27f, peak=h+Mathf.Min(3,w*.33f);
         b.Quad(slate,A(-x,h,-z),A(0,peak,-z),A(0,peak,z),A(-x,h,z));

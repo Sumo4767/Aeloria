@@ -236,7 +236,7 @@ namespace Aeloria
                 for(int j=-2;j<2;j++)
                     river.Quad(j is -2 or 1?69:68,Across(left,j*.5f),Across(left,(j+1)*.5f),Across(right,(j+1)*.5f),Across(right,j*.5f));
             }
-            SolRender("Reedwater / slow-moving pixel reflections",river);
+            RenderAeloriaPixelWater("Reedwater / slow-moving pixel reflections",river,PixelWaterKind.Reedwater);
             var fallMesh=new SolvathMesh();
             for(int layer=0;layer<7;layer++)
             {
@@ -244,9 +244,11 @@ namespace Aeloria
                 fallMesh.Quad(layer%3==0?71:70,new Vector3(x,1.43f,546.18f),new Vector3(x+w,1.44f,546.20f),
                     new Vector3(x+w,ReedwaterLevel+.015f,549.92f+Mathf.Sin(layer)*.18f),new Vector3(x,ReedwaterLevel+.015f,549.92f+Mathf.Sin(layer)*.18f));
             }
-            fallMesh.Disc(70,new Vector3(47.85f,ReedwaterLevel+.032f,549.57f),4.5f,1.28f,14);
-            fallMesh.Disc(71,new Vector3(47.35f,ReedwaterLevel+.038f,549.43f),3.95f,.87f,14);
-            SolRender("Reedwater waterfall / pale stepped water and quiet foam",fallMesh);
+            RenderAeloriaPixelWater("Reedwater waterfall / pale stepped water and quiet foam",fallMesh,PixelWaterKind.Falls);
+            var splash=new SolvathMesh();
+            splash.Disc(70,new Vector3(47.85f,ReedwaterLevel+.032f,549.57f),4.5f,1.28f,14);
+            splash.Disc(71,new Vector3(47.35f,ReedwaterLevel+.038f,549.43f),3.95f,.87f,14);
+            RenderAeloriaPixelWater("Reedwater waterfall / broken splash",splash,PixelWaterKind.Splash);
         }
     }
 }

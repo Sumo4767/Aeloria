@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
-    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer }
+    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory }
     [Serializable] sealed class StorySave {
         public int stage,rootFate,solvathMapVersion,solvathRest;
         public Vector3 position;
@@ -18,6 +18,7 @@ namespace Aeloria {
         public HorseChronicle horse;
         public CivicChronicle civic;
         public FrontierChronicle frontier;
+        public GearChronicle gear;
     }
     sealed class Adversary {
         public Transform root,rig,arm,forelimb;
@@ -26,6 +27,7 @@ namespace Aeloria {
         public Vector3 manaTarget;
         public int type;
         public bool returning,down,ally,pending;
+        public float tetherChillLeft,tetherChillGap,tetherRootLeft,tetherRootGap;
     }
     const int Vaelen=0,Scout=1,Thread=2;
     static readonly Vector3 Home=new(0,.10f,-26), Core=new(0,0,0), RootCourt=new(0,0,106+SolvathJourneyInsert), Dock=new(22,0,106+SolvathJourneyInsert);
@@ -105,6 +107,7 @@ namespace Aeloria {
         selectedSlot=pick;confirmFresh=false;
     }
     void StartWorld(bool load){
+        ClearTetherArts();
         if(screen!=Screen.Title||DeleteChroniclePending||deleteChronicleWaitForSubmitRelease||deleteChronicleClosedFrame==Time.frameCount)return;
         StorySave state=null;
         if(load){
@@ -122,10 +125,12 @@ namespace Aeloria {
         solvathRest=state?.solvathRest==1?1:0;
         ResetCivicChronicle(state?.civic);
         LoadSolvathFrontier(state?.frontier);
+        ResetAeloriaHouseRoom();
         ResetUpperSolvathLight();
         SetWalker(state!=null?SolvathRestoreMapPosition(state.position,state.solvathMapVersion):Home);
         RestoreAeloriaHorse(state?.horse);
         LoadSchoolMagic(state);
+        LoadAeloriaGear(state?.gear);
         RefreshAeloriaGrimoireChests();
         sessionStarted=true;nearbyText="";notice="";
         if(load){SetStoryScreen(Screen.Play);RefreshAdversaries();StoryNote("Solvath remembered this world.");}
@@ -142,7 +147,7 @@ namespace Aeloria {
     }
     void SetStoryScreen(Screen next){
         screen=next;introLensBeat=-1;prologueSoundBeat=-1;
-        if(next==Screen.Title)ResetDesignerSession();
+        if(next==Screen.Title){ResetDesignerSession();ResetAeloriaHouseRoom();ClearTetherArts();}else if(next!=Screen.Play)HideTetherArt();
         if(next!=Screen.Title){aelMusicPanel=false;CancelDeleteChronicle();}
         if(next!=Screen.Intro&&prologueWalker)prologueWalker.enabled=false;
         bool playing=next==Screen.Play;
@@ -155,14 +160,15 @@ namespace Aeloria {
     void StoryNote(string message){notice=message;noticeUntil=Time.unscaledTime+5.6f;}
     void SaveWorld(){
         if(!sessionStarted||screen==Screen.Title||screen==Screen.Intro||!body)return;
-        var state=new StorySave{stage=stage,rootFate=rootFate,position=walker.position,yaw=yaw,hp=Mathf.Max(1,hp),
-            energy=energy,threadDown=threadDown,echo=echo,solvathMapVersion=SolvathTravelVersion,solvathRest=solvathRest,horse=CaptureAeloriaHorse(),civic=civic,frontier=frontier};
+        var state=new StorySave{stage=stage,rootFate=rootFate,position=AeloriaHouseSavePosition(walker.position),yaw=yaw,hp=Mathf.Max(1,hp),
+            energy=energy,threadDown=threadDown,echo=echo,solvathMapVersion=SolvathTravelVersion,solvathRest=solvathRest,horse=CaptureAeloriaHorse(),civic=civic,frontier=frontier,gear=gear};
         SaveSchoolMagic(state);
         PlayerPrefs.SetString(StoryKey(selectedSlot),JsonUtility.ToJson(state));PlayerPrefs.Save();
         StoryNote("World "+(selectedSlot+1)+" saved.");
     }
     void SetWalker(Vector3 position){
         if(!SolvathCanRestore(position))position=Home;
+        CaptureAeloriaHouseTransition(position);
         PrewarmSolvathFrontier(position);
         body.enabled=false;walker.position=position;body.enabled=true;fall=0;
         walkerArt.rotation=Quaternion.Euler(0,yaw,0);
@@ -171,7 +177,8 @@ namespace Aeloria {
     void Update(){
         TickAeloriaWorld(Time.unscaledTime);
         var k=Keyboard.current;var m=Mouse.current;SampleBoundInput(k);
-        if(TickDesignerInput(k))return;
+        if(TickDesignerInput(k)||TickAeloriaInventory(k))return;
+        if(!escapePressed)TickCivicClock(Time.deltaTime);
         TickUpperSolvathLight();TickSolvathCivicLight();TickCivicCrowd(Time.deltaTime);
         if(screen==Screen.Civic){if(escapePressed)CloseCivic();return;}
         if(screen==Screen.Settings){UpdateSettingsKeys(k);return;}
@@ -198,7 +205,7 @@ namespace Aeloria {
         if(screen==Screen.Pause&&BoundDown(Binding.Save,k))SaveWorld();
         if(screen!=Screen.Play||k==null)return;
         float dt=Mathf.Min(.045f,Time.deltaTime);
-        combatClock+=dt;energy=Mathf.Min(100,energy+10*dt);TickDefense(dt);TickSchoolMagic(dt);
+        combatClock+=dt;energy=Mathf.Min(100,energy+10*dt);TickDefense(dt);TickSchoolMagic(dt);TickCharterlightCampus(dt);
         if(screen!=Screen.Play)return;
         if(BoundDown(Binding.Mount,k))ToggleAeloriaHorse();
         if(BoundDown(Binding.Save,k))SaveWorld();
@@ -227,8 +234,9 @@ namespace Aeloria {
         float animatedSpeed=StepWalker(k,dt);soundTravelSpeed=animatedSpeed;
         RefreshAdversaries();
         TickStrike(dt);
+        if(screen==Screen.Play)TickTetherArts(dt);
         if(screen!=Screen.Play)return;
-        if(!InSolvathCivic(walker.position)){TickAdversary(rival,dt);TickAdversary(scout,dt);TickAdversary(widow,dt);}
+        if(!InSolvathCivic(walker.position)&&!InAeloriaHouseInterior(walker.position)){TickAdversary(rival,dt);TickAdversary(scout,dt);TickAdversary(widow,dt);}
         AnimateAeloriaPlayer(dt,animatedSpeed,body.isGrounded);
         TickBladeFeedback(dt);TickDefenseVisuals(dt);TickVaelenEffects(dt);
         TickContext(BoundDown(Binding.Interact,k));
@@ -244,7 +252,7 @@ namespace Aeloria {
             soundTravelSpeed>=4.65f);
         TickSolvathValleyAudio(Time.unscaledDeltaTime);
         TickSolvathFrontierSettlements(Time.unscaledTime);
-        TickSolvathFrontierLight();
+        TickSolvathFrontierLight();TickCharterlightLight();
         if(screen==Screen.Intro&&prologueSoundBeat!=IntroCard&&IntroBeatAge>.55f){
             prologueSoundBeat=IntroCard;
             if(prologueSoundBeat==1)AeloriaCoreSound(false);
@@ -312,7 +320,7 @@ namespace Aeloria {
         }
         if(!dashing&&!guardHeld&&guardParryLeft<=0&&walk.sqrMagnitude>.01f&&!(attack>0&&pendingMagic==AeloriaEcho.Magic.Unmarked))
             walkerArt.rotation=Quaternion.Slerp(walkerArt.rotation,Quaternion.LookRotation(walk),1-Mathf.Exp(-dt*14));
-        if(walker.position.y<-10.5f){ResetDefense(false);ResetAeloriaHorseAfterFall();ClearSchoolEffects();SetWalker(SolvathRespawnPosition());}
+        if(walker.position.y<-10.5f){ResetDefense(false);ResetAeloriaHorseAfterFall();ClearSchoolEffects();ClearTetherArts();SetWalker(SolvathRespawnPosition());}
         Vector3 actual=body.velocity;
         return new Vector2(actual.x,actual.z).magnitude;
     }
@@ -324,10 +332,11 @@ namespace Aeloria {
     bool QueueStrike(AeloriaEcho.Magic magic){
         if(screen!=Screen.Play||schoolCastLock>0||attack>0||dodge>0||guardHeld||guardParryLeft>0)return false;
         bool art=magic!=AeloriaEcho.Magic.Unmarked;
-        if(art&&(stage<1||energy<19)){
+        float cost=GearMana(19f);
+        if(art&&(stage<1||energy<cost)){
             StoryNote(stage<1?"The miniature Spire is still dormant.":"Not enough Tether energy.");return false;
         }
-        if(art)energy-=19;
+        if(art)energy-=cost;
         pendingMagic=magic;attack=art?.62f:MeleeSwingDuration;
         contact=art?.31f:MeleeSwingDuration*(1-MeleeContactProgress);attacked=false;
         if(!art)ArmBladeFeedback();
@@ -347,28 +356,12 @@ namespace Aeloria {
         if(!attacked&&previous>=contact&&attack<=contact){
             attacked=true;
             if(melee)ResolveBladeSweep();
-            else {
-                var target=AimAdversary(10f);
-                if(target!=null)HitAdversary(target,pendingMagic,32);
-            }
+            else BeginTetherArt(pendingMagic);
         }
         if(melee&&attack<=0&&bladeFollowBuffered&&screen==Screen.Play){
             bladeFollowBuffered=false;
             QueuePlayerBlade(bladeFollowHeading);
         }
-    }
-    Adversary AimAdversary(float reach){
-        Adversary best=null;float distance=reach;
-        var facing=walkerArt.forward;
-        foreach(var e in new[]{rival,scout,widow}){
-            if(e==null||e.down||e.ally||!e.root)continue;
-            var delta=e.root.position-walker.position;delta.y=0;
-            float d=delta.magnitude;
-            if(d>distance||d<.04f||Vector3.Dot(delta/d,facing)<.20f)continue;
-            if(Physics.Linecast(walker.position+Vector3.up*1.2f,e.root.position+Vector3.up*1.05f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-            distance=d;best=e;
-        }
-        return best;
     }
     void HitAdversary(Adversary e,AeloriaEcho.Magic magic,float strength){
         if(e==null||e.down||e.ally)return;
@@ -381,9 +374,9 @@ namespace Aeloria {
         if(e.health>0)return;
         e.down=true;e.pending=false;e.warm=0;
         if(e.type==Vaelen&&e.returning){
-            if(echo.TryRecordReturnDefeat())BeginVaelenYield(e);
+            if(echo.TryRecordReturnDefeat()){EarnGearMilestone(GearReturnVaelen);BeginVaelenYield(e);}
         }else if(e.type==Vaelen){
-            if(echo.TryRecordFirstDefeat(magic)){stage=2;StoryNote("Vaelen falls into the roots. Follow the pilgrim road past Cedarfell to the Root-Spire.");}
+            if(echo.TryRecordFirstDefeat(magic)){stage=2;EarnGearMilestone(GearFirstVaelen);StoryNote("Vaelen falls into the roots. Follow the road past Cedarfell. +1 stat point.");}
             e.root.gameObject.SetActive(false);
         }else if(e.type==Thread){
             threadDown=true;e.root.gameObject.SetActive(false);StoryNote("The Threadwidow is still. The grove is quiet.");
@@ -392,7 +385,7 @@ namespace Aeloria {
         }
     }
     void RefreshAdversaries(){
-        if(stage<1||InSolvathCivic(walker.position))return;
+        if(stage<1||InSolvathCivic(walker.position)||InAeloriaHouseInterior(walker.position))return;
         if(rival==null&&echo.stage==AeloriaEcho.Stage.FirstEncounter)rival=MakeAdversary(Vaelen,new Vector3(0,.06f,17));
         if(echo.stage==AeloriaEcho.Stage.Adapting&&walker.position.z>=SolvathReturnThreshold&&echo.TryBeginReturn()){
             if(rival?.root)Destroy(rival.root.gameObject);
@@ -443,6 +436,7 @@ namespace Aeloria {
         }
         if(e.ally){TickEchoAlly(e,dt);return;}
         if(e.type==Vaelen){TickVaelenBattle(e,dt);return;}
+        TickTetherStatuses(e,dt);
         var d=walker.position-e.root.position;d.y=0;float distance=d.magnitude;
         float limit=e.type==Thread?15:e.type==Vaelen?24:14;
         float reach=e.type==Thread?4.35f:e.type==Vaelen?2.46f:1.76f;
@@ -466,9 +460,10 @@ namespace Aeloria {
             }
         }else if(e.recover<=0&&distance<=reach*.94f){
             e.pending=true;e.warm=e.type==Thread?1.18f:e.returning?.57f:.74f;
-        }else if(e.recover<.35f&&distance>reach*.77f&&distance>.1f){
+        }else if(e.tetherRootLeft<=0&&e.recover<.35f&&distance>reach*.77f&&distance>.1f){
             float speed=e.type==Thread?2.65f:e.returning?3.92f:e.type==Scout?3.05f+echo.scoutRank*.21f:3.15f;
             if(e.hit>0)speed*=.41f;
+            if(e.tetherChillLeft>0)speed*=.54f;
             Vector3 step=d.normalized*speed*dt;
             if(!Physics.SphereCast(e.root.position+Vector3.up*.75f,.36f,d.normalized,out _,step.magnitude+.20f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){
                 e.root.position+=step;gait=.86f;
@@ -487,13 +482,13 @@ namespace Aeloria {
     void ApplyWalkerHarm(Adversary source,float amount,bool canGuard){
         if(screen!=Screen.Play||designerGod||blink>0||DashInvulnerable)return;
         bool blocked=false;
-        float damage=ApplySchoolWard(canGuard?ResolveGuardStrike(source,amount,out blocked):amount);
+        float damage=GearHarm(ApplySchoolWard(canGuard?ResolveGuardStrike(source,amount,out blocked):amount));
         if(damage<=0)return;
         InterruptSchoolMend();hp=Mathf.Max(0,hp-damage);
         if(!blocked)blink=.44f;
         if(hp>0)return;
         bool promoted=source!=null&&source.type==Scout&&echo.RecordPlayerDeath();
-        hp=100;energy=100;attack=dodge=0;CancelBladeFeedback();ResetDefense(true);ResetAeloriaHorseAfterFall();ClearSchoolEffects();SetWalker(SolvathRespawnPosition());
+        hp=100;energy=100;attack=dodge=0;CancelBladeFeedback();ResetDefense(true);ResetAeloriaHorseAfterFall();ClearSchoolEffects();ClearTetherArts();SetWalker(SolvathRespawnPosition());
         ResetAdversaries();RefreshAdversaries();
         StoryNote(promoted?"The Choir promotes your killer. Now: "+echo.ScoutName+".":solvathRest==1?"The Tether pulled you back to Lantern Refuge.":"The Tether pulled you back to Ashward.");
     }
@@ -505,7 +500,7 @@ namespace Aeloria {
     void TickContext(bool e){
         nearbyText="";
         Vector3 p=walker.position;
-        if(TrySchoolMagicContext(p,e)||TryGrimoireChestContext(p,e)||TrySolvathFrontierSettlementContext(p,e)||TryCivicContext(p,e)||TryContextAeloriaHorse(p,e)||TickSolvathJourneyContext(p,e))return;
+        if(TryAeloriaHouseContext(p,e)||TryCharterlightContext(p,e)||TrySchoolMagicContext(p,e)||TryGrimoireChestContext(p,e)||TrySolvathFrontierSettlementContext(p,e)||TryCivicContext(p,e)||TryContextAeloriaHorse(p,e)||TickSolvathJourneyContext(p,e))return;
         if(stage==0&&FlatDistance(p,Core)<5.2f){
             nearbyText=InteractHint("Touch Ashward's broken core");
             if(e)Awaken();

@@ -9,7 +9,7 @@ namespace Aeloria {
         float x=aelW*.5f-373,y=aelH*.5f-276;
         AelFrame(x,y,746,552,aelPlate);
         bool academy=civicBoard||civicQuiz>=0;
-        string subject=academy?"Charterlight Academy":civicTalk?.name??"Solvath";
+        string subject=academy?(walker&&InCharterlightCampusXZ(walker.position.x,walker.position.z)?"Charterlight Academy":"Charterlight Town Registry"):civicTalk?.name??"Solvath";
         string corner=academy?"S O L V A T H  /  A C A D E M Y":"S O L V A T H  /  L O W E R  W A R D S";
         AelLabel(x+25,y+15,527,23,corner,13,aelGold,true);
         AelLabel(x+22,y+43,657,54,subject,33,aelBone,true);
@@ -20,27 +20,13 @@ namespace Aeloria {
 
         if(civicQuiz>=0)DrawCivicQuiz(x,y);
         else if(civicBoard)DrawCivicTimetable(x,y);
-        else if(civicTalk!=null)DrawCivicConversation(x,y,civicTalk);
+        else if(civicTalk!=null){DrawCivicConversation(x,y,civicTalk);DrawAeloriaGearOffer(x+27,y+411,civicTalk);}
 
         if(!string.IsNullOrEmpty(civicReply))
             AelLabel(x+27,y+462,687,52,civicReply,17,aelGold);
         AelLabel(x+27,y+518,694,23,$"DAY {civic.day}   /   {CivicTime()}   /   {civic.marks} GUILD MARKS   /   {CivicCreditCount()} OF 3 CREDITS",13,aelDull,true);
     }
-    void DrawCivicTimetable(float x,float y){
-        AelLabel(x+26,y+155,690,46,civic.enrolled?
-            "The professors welcome repeat visits. Wait at the academy to make the start of a class.":
-            "Enrollment is free. Headmaster Lark stays in the academy courtyard and can enroll you.",18,aelBone);
-        for(int i=0;i<civicCourses.Length;i++){
-            var course=civicCourses[i];float row=y+218+i*69;
-            AelLabel(x+26,row,437,30,$"{(int)course.starts:00}:00  /  {course.name}",18,aelBone,true);
-            AelLabel(x+27,row+26,427,23,course.professor+(((civic.lessons&(1<<i))!=0)?"  /  CREDIT EARNED":""),14,aelDull);
-            bool open=CivicCourseOpen(i);
-            if(AelAction(x+469,row+4,249,44,open?"Attend class":"Wait until class",open,civic.enrolled)){
-                if(open){AttendCivicCourse(i);return;}
-                WaitCivicCourse(i);
-            }
-        }
-    }
+    void DrawCivicTimetable(float x,float y)=>DrawCharterlightTimetable(x,y);
     void DrawCivicQuiz(float x,float y){
         var lesson=civicCourses[civicQuiz];
         AelLabel(x+26,y+151,693,35,lesson.name+"  /  "+lesson.professor,19,aelGold,true);
@@ -52,6 +38,7 @@ namespace Aeloria {
     void DrawCivicConversation(float x,float y,CivicWalker p){
         AelLabel(x+25,y+158,695,112,"“"+p.line+"”",23,aelBone);
         CivicJob job=p.job;
+        if(RedirectCharterlightTownLecturer(x,y,job))return;
         if(job==CivicJob.Headmaster){
             if(AelAction(x+27,y+286,332,50,civic.enrolled?"Enrollment confirmed":"Enroll at Charterlight",true,!civic.enrolled))EnrollCivic();
             if(AelAction(x+381,y+286,337,50,"Open class timetable")){civicBoard=true;civicReply="";}
@@ -71,7 +58,7 @@ namespace Aeloria {
         }
         else if(job==CivicJob.Mage){
             if(AelAction(x+27,y+286,476,49,"Take a grounding breath")){
-                energy=100;civicReply="Mirel's quiet lesson restores Tether energy. The academy practice circle is northeast.";
+                energy=100;civicReply="Mirel's quiet lesson restores Tether energy. Charterlight practice moved to Star Court at the northern hill campus.";
             }
             if(AelAction(x+27,y+348,476,49,"Ask what mages do between lessons"))
                 civicReply="“Mostly, we hold doors for people carrying things. Magic doesn't stop doors being heavy.”";

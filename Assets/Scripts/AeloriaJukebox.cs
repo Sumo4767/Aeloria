@@ -6,13 +6,17 @@ namespace Aeloria {
     const int AelClassicTrackCount=6, AelMusicPageSize=6;
     static readonly string[] aelTrackNames={
         "Ashward Overture","Where the Lanterns Go","The Silver Causeway","Moon Over Solvath","The Bells Below","A Letter by Lamplight",
-        "The Glass Orchard","Snow on the Hearth","A Window Above the Rain","The Reedwater Psalm","Small Hours at the Gate","Before the First Thaw"
+        "The Glass Orchard","Snow on the Hearth","A Window Above the Rain","The Reedwater Psalm","Small Hours at the Gate","Before the First Thaw",
+        "Dawn Through the Cedar","What the Fire Kept","Pilgrims on the Water","An Empty Chair","Snow Through the Skylight","First Light at Westglass"
     };
     static readonly string[] aelTrackBios={
         "Original title theme","Hearth piano and flute","Harp and processional strings","Moonlit piano and organ","Chapel organ and piano","Felt piano and warm strings",
-        "Felt piano and warm strings","Sparse piano and low cello","Quiet harp and high strings","Organ chorale and bowed strings","Cello and distant piano","Warm pads and glass tones"
+        "Felt piano and warm strings","Sparse piano and low cello","Quiet harp and high strings","Organ chorale and bowed strings","Cello and distant piano","Warm pads and glass tones",
+        "Felt-piano ballad and strings","Intimate minor-key felt piano","Lilting harp and gentle bows",
+        "Two cellos and distant piano","Glass harmonics and long pads","Chamber organ, piano and strings"
     };
     static readonly float[] aelClassicTrackSeconds={89.28f,82.08f,84f,90.24f,88.8f,84.48f};
+    static readonly string[] aelTitleCollections={"ORIGINAL RECORDINGS","QUIET RECORDINGS","AFTERLIGHT RECORDINGS"};
     const string AelMenuTrackPreference="Aeloria.Audio.MenuTrack";
     bool aelMusicPanel;
     int aelListFocus;
@@ -45,6 +49,8 @@ namespace Aeloria {
         if(keys.enterKey.wasPressedThisFrame||keys.numpadEnterKey.wasPressedThisFrame)ChooseAeloriaMenuTrack(aelListFocus);
         return true;
     }
+    static float AelTitleTrackDuration(int slot)=>slot<AelClassicTrackCount?aelClassicTrackSeconds[slot]:
+        slot<AelAfterlightFirst?AelQuietMenuSeconds(slot-AelClassicTrackCount):AelAfterlightMenuSeconds(slot-AelAfterlightFirst);
     static string AelTime(float duration){
         if(duration<=0||float.IsNaN(duration))return "";
         int seconds=Mathf.FloorToInt(duration);
@@ -82,7 +88,7 @@ namespace Aeloria {
         if(!aelMusicPanel)return;
         AelFrame(pane.x,pane.y,pane.width,pane.height,aelPlate);
         int page=AelMusicPage;
-        AelLabel(pane.x+13,pane.y+5,218,26,page==0?"ORIGINAL RECORDINGS":"QUIET RECORDINGS",13,aelGold,true);
+        AelLabel(pane.x+13,pane.y+5,218,26,aelTitleCollections[page],13,aelGold,true);
         AelLabel(pane.x+pane.width-69,pane.y+5,55,26,(page+1)+" / "+AelMusicPageCount,11,aelDull,true,TextAnchor.MiddleRight);
         AelFill(pane.x+13,pane.y+34,pane.width-26,1,aelBorder);
         int first=page*AelMusicPageSize, last=Mathf.Min(aelTrackNames.Length,first+AelMusicPageSize);
@@ -96,7 +102,7 @@ namespace Aeloria {
             AelLabel(row.x+9,row.y+4,23,30,(i+1).ToString("00"),11,now?aelGold:aelDull,true);
             AelLabel(row.x+39,row.y+1,220,21,aelTrackNames[i],14,aelBone,true);
             AelLabel(row.x+39,row.y+20,222,16,wants&&!now?ready?"Cued":"Preparing audio…":aelTrackBios[i],11,aelDull);
-            float duration=ready?aelMenuTracks[i].length:i<AelClassicTrackCount?aelClassicTrackSeconds[i]:AelQuietMenuSeconds(i-AelClassicTrackCount);
+            float duration=ready?aelMenuTracks[i].length:AelTitleTrackDuration(i);
             string detail=aelMenuFailed[i]?"—":AelTime(duration);
             AelLabel(row.x+row.width-48,row.y+6,38,23,detail,12,ready?aelGold:aelDull,false,TextAnchor.MiddleRight);
             if(!aelMenuFailed[i]&&GUI.Button(row,new GUIContent("",aelTrackNames[i]),aelButton)){

@@ -41,6 +41,7 @@ namespace Aeloria {
                 case Screen.SpireDecision:AelSpire();break;
                 case Screen.Civic:DrawSolvathCivic();break;
                 case Screen.Designer:DrawDesigner();break;
+                case Screen.Inventory:DrawAeloriaInventory();break;
             }
         }finally{GUI.matrix=old;GUI.depth=depth;}
     }
@@ -340,6 +341,7 @@ namespace Aeloria {
     void AelHud(){
         if(Event.current.type!=EventType.Repaint)return;
         AelHudBoss();
+        DrawSolvathMiniMap();
         AelHudVitals(22,aelH-111);
         if(stage>0)AelHudTethers();
         AelHudSchoolMagic();
@@ -358,7 +360,8 @@ namespace Aeloria {
             BoundName(Binding.Guard)+" parry / block   /   "+BoundName(Binding.Dash)+" dash   /   "+BoundName(Binding.Blade)+" attack\nChange these bindings in Settings.",15,aelDull);
         if(AelAction(x+25,y+181,565,47,"Resume   [Esc]",true)){ResumeWorld();return;}
         if(AelAction(x+25,y+238,565,47,"Save chronicle   ["+BoundName(Binding.Save)+"]")){SaveWorld();return;}
-        if(AelAction(x+25,y+295,565,47,"Settings   [F10]")){OpenSettings();return;}
+        if(AelAction(x+25,y+295,274,47,"Settings   [F10]")){OpenSettings();return;}
+        if(AelAction(x+309,y+295,281,47,"Inventory   ["+BoundName(Binding.Inventory)+"]")){OpenAeloriaInventory();return;}
         if(AelAction(x+25,y+352,565,47,"Save and return to title")){ReturnTitle();return;}
         if(!string.IsNullOrEmpty(notice)&&Time.unscaledTime<noticeUntil)
             AelLabel(x+25,y+404,565,31,notice,14,aelGold);
@@ -397,6 +400,7 @@ namespace Aeloria {
         }
     }
     void DisposeAeloriaUI(){
+        DisposeSolvathMiniMap();
         if(aelTitleInk)Destroy(aelTitleInk);
         if(aelHudGlyphAtlas)Destroy(aelHudGlyphAtlas);
         for(int i=0;i<aelPanels.Length;i++)if(aelPanels[i]){

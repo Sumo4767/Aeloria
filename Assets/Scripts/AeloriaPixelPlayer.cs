@@ -25,14 +25,17 @@ namespace Aeloria
     {
         readonly Color32[] atlas;
         readonly int row,col,stride;
-        public WalkerPixels(Color32[] data,int direction,int frame)
+        public readonly int WeaponStyle,ArmorStyle,BookStyle;
+        public WalkerPixels(Color32[] data,int weapon,int armor,int book){atlas=data;row=0;col=0;stride=pixelW;WeaponStyle=weapon;ArmorStyle=armor;BookStyle=book;}
+        public WalkerPixels(Color32[] data,int direction,int frame,int weapon,int armor,int book)
         { atlas=data;row=(direction*pixelAtlasRows+frame/pixelAtlasColumns)*pixelH;
-          col=(frame%pixelAtlasColumns)*pixelW;stride=pixelW*pixelAtlasColumns; }
+          col=(frame%pixelAtlasColumns)*pixelW;stride=pixelW*pixelAtlasColumns;
+          WeaponStyle=weapon;ArmorStyle=armor;BookStyle=book; }
 
         public void Set(int x,int y,Color32 c)
         {
             if((uint)x>=pixelW||(uint)y>=pixelH)return;
-            atlas[(row+pixelH-1-y)*stride+col+x]=c;
+            atlas[(row+pixelH-1-y)*stride+col+x]=GearClothColor(c,ArmorStyle);
         }
 
         public void Line(Color32 c,int x0,int y0,int x1,int y1)
@@ -44,7 +47,22 @@ namespace Aeloria
             }
         }
 
-        public void P(Color32 c,params int[] q)
+        public void P(Color32 c,params int[] q)=>Paint(c,q);
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5});
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5,int p6,int p7)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5,p6,p7});
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5,int p6,int p7,int p8,int p9)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5,p6,p7,p8,p9});
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5,int p6,int p7,int p8,int p9,int p10,int p11)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11});
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5,int p6,int p7,int p8,int p9,int p10,int p11,int p12,int p13)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13});
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5,int p6,int p7,int p8,int p9,int p10,int p11,int p12,int p13,int p14,int p15)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14,p15});
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5,int p6,int p7,int p8,int p9,int p10,int p11,int p12,int p13,int p14,int p15,int p16,int p17)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14,p15,p16,p17});
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5,int p6,int p7,int p8,int p9,int p10,int p11,int p12,int p13,int p14,int p15,int p16,int p17,int p18,int p19)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14,p15,p16,p17,p18,p19});
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5,int p6,int p7,int p8,int p9,int p10,int p11,int p12,int p13,int p14,int p15,int p16,int p17,int p18,int p19,int p20,int p21)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14,p15,p16,p17,p18,p19,p20,p21});
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5,int p6,int p7,int p8,int p9,int p10,int p11,int p12,int p13,int p14,int p15,int p16,int p17,int p18,int p19,int p20,int p21,int p22,int p23)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14,p15,p16,p17,p18,p19,p20,p21,p22,p23});
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5,int p6,int p7,int p8,int p9,int p10,int p11,int p12,int p13,int p14,int p15,int p16,int p17,int p18,int p19,int p20,int p21,int p22,int p23,int p24,int p25)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14,p15,p16,p17,p18,p19,p20,p21,p22,p23,p24,p25});
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5,int p6,int p7,int p8,int p9,int p10,int p11,int p12,int p13,int p14,int p15,int p16,int p17,int p18,int p19,int p20,int p21,int p22,int p23,int p24,int p25,int p26,int p27)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14,p15,p16,p17,p18,p19,p20,p21,p22,p23,p24,p25,p26,p27});
+        public void P(Color32 c,int p0,int p1,int p2,int p3,int p4,int p5,int p6,int p7,int p8,int p9,int p10,int p11,int p12,int p13,int p14,int p15,int p16,int p17,int p18,int p19,int p20,int p21,int p22,int p23,int p24,int p25,int p26,int p27,int p28,int p29)=>Paint(c,stackalloc int[]{p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14,p15,p16,p17,p18,p19,p20,p21,p22,p23,p24,p25,p26,p27,p28,p29});
+
+        void Paint(Color32 c,System.ReadOnlySpan<int> q)
         {
             int n=q.Length,yMin=pixelH,yMax=0,xMin=pixelW,xMax=0;
             for(int i=0;i<n;i+=2){xMin=Mathf.Min(xMin,q[i]);xMax=Mathf.Max(xMax,q[i]);yMin=Mathf.Min(yMin,q[i+1]);yMax=Mathf.Max(yMax,q[i+1]);}
@@ -82,30 +100,47 @@ namespace Aeloria
     }
 
     // Build the blade around the actual closed glove. The attack changes angle, not blade length.
-    static void PixelKnightBlade(WalkerPixels p,int x,int y,int kind,int frame,int direction,int pattern=0)
+    static void PixelKnightBlade(WalkerPixels p,int x,int y,int kind,int frame,int direction,int pattern=0,float walkToRun=-1f)
     {
         float degrees=kind==2?(pattern==1?pxBackAngle[frame]:pattern==2?pxChopAngle[frame]:pxSlashAngle[frame]):kind==3?-12+22*frame:kind==4?pxDashBlade[frame]:
             kind==6?-108+Mathf.Sin((frame-1)*Mathf.PI/6f)*7:
             kind==7?(frame==0?-22:frame==1?-38:-36):
             kind==8?(frame==0?-38:frame==1?27:-24):direction>=3?-22:26;
+        if(walkToRun>=0f)degrees=Mathf.Lerp(direction>=3?-22f:26f,-108f+Mathf.Sin((frame-1)*Mathf.PI/6f)*7f,walkToRun);
         float a=degrees*Mathf.Deg2Rad;
         float vx=Mathf.Sin(a),vy=-Mathf.Cos(a),nx=-vy,ny=vx;
         float foreshorten=direction==0||direction==4?.83f:direction==2?1f:.94f;
         bool flat=kind==2&&frame>=5&&frame<=7;
-        float len=(flat?31.5f:30f)*foreshorten;
+        float len=(flat?31.5f:30f)*foreshorten+(p.WeaponStyle==3?3.4f:p.WeaponStyle==1?1.7f:0);
         int X(float f,float w){return Mathf.RoundToInt(x+vx*f+nx*w);}
         int Y(float f,float w){return Mathf.RoundToInt(y+vy*f+ny*w);}
+        if(p.WeaponStyle==2||p.WeaponStyle==4){
+            float t=33f*foreshorten;
+            Color32 oak=p.WeaponStyle==4?new(110,89,70,255):new(104,70,49,255);
+            Color32 rune=p.WeaponStyle==4?new(137,193,190,255):new(139,181,130,255);
+            p.P(pxInk,X(-17,-2),Y(-17,-2),X(-17,2),Y(-17,2),X(t-6,2),Y(t-6,2),
+                X(t+3,7),Y(t+3,7),X(t+6,2),Y(t+6,2),X(t+4,-5),Y(t+4,-5),X(t-5,-3),Y(t-5,-3));
+            p.Line(oak,X(-16,-1),Y(-16,-1),X(t+2,-2),Y(t+2,-2));
+            p.Line(oak,X(-16,0),Y(-16,0),X(t-4,0),Y(t-4,0));
+            p.Line(pxBrass,X(-15,1),Y(-15,1),X(t-5,1),Y(t-5,1));
+            p.P(rune,X(t-4,0),Y(t-4,0),X(t,4),Y(t,4),X(t+4,2),Y(t+4,2),X(t+2,-2),Y(t+2,-2));
+            p.Line(pxGleam,X(t,1),Y(t,1),X(t+2,2),Y(t+2,2));
+            if(p.WeaponStyle==4)p.Line(pxBrass,X(t-4,1),Y(t-4,1),X(t+1,5),Y(t+1,5));
+            p.Line(pxTan,X(-4,1),Y(-4,1),X(3,1),Y(3,1));
+            return;
+        }
+        Color32 edge=p.WeaponStyle==3?new(201,181,124,255):pxCool;
         p.P(pxInk,X(-7,-1),Y(-7,-1),X(-7,1),Y(-7,1),X(4,1),Y(4,1),X(4,6),Y(4,6),
             X(7,6),Y(7,6),X(8,4),Y(8,4),X(len-7,3),Y(len-7,3),X(len,1),Y(len,1),
             X(len-5,-3),Y(len-5,-3),X(8,-4),Y(8,-4),X(7,-6),Y(7,-6),X(4,-6),Y(4,-6),
             X(4,-2),Y(4,-2),X(-7,-2),Y(-7,-2));
         p.P(pxSteel,X(8,-3),Y(8,-3),X(8,3),Y(8,3),X(len-7,2),Y(len-7,2),X(len-1,1),Y(len-1,1),
             X(len-6,-2),Y(len-6,-2));
-        p.Line(pxCool,X(8,2),Y(8,2),X(len-2,1),Y(len-2,1));
+        p.Line(edge,X(8,2),Y(8,2),X(len-2,1),Y(len-2,1));
         p.Line(pxSteelDark,X(8,-2),Y(8,-2),X(len-6,-1),Y(len-6,-1));
         float gleam=flat&&frame==6?.90f:.64f;
         p.Line(flat&&frame==6?pxGleam:pxSilver,X(len*(gleam-.16f),2),Y(len*(gleam-.16f),2),X(len*gleam,2),Y(len*gleam,2));
-        p.Line(pxBrass,X(5,-5),Y(5,-5),X(6,5),Y(6,5));
+        p.Line(p.WeaponStyle==1?new Color32(202,124,75,255):pxBrass,X(5,-5),Y(5,-5),X(6,5),Y(6,5));
         p.Line(pxHide,X(-5,0),Y(-5,0),X(3,0),Y(3,0));
         p.Set(X(8,0),Y(8,0),pxGlass);
     }
@@ -194,6 +229,7 @@ namespace Aeloria
         p.P(pxSteel,lower+1,y+24,lower+6,y+23,lower+4,y+29,lower+2,y+32);
         p.Line(pxCool,lower+1,y+24,lower+4,y+24);
         p.Set(x-shoulder+2,y+2,pxSilver);p.Set(x+shoulder-2,y+2,pxSilver);
+        PaintGearTorsoTrim(p,x,y,waist,shoulder,lower,rear);
     }
 
 
@@ -497,14 +533,12 @@ namespace Aeloria
         var shader=Resources.Load<Shader>("AeloriaPixelPlayer");
         if(!shader||!shader.isSupported){BuildAeloriaPlayer3D(root);return;}
         int width=pixelW*pixelAtlasColumns,height=pixelH*pixelAngles*pixelAtlasRows;
-        var colors=new Color32[width*height];
-        for(int d=0;d<pixelAngles;d++)for(int f=0;f<pixelFrames;f++)
-            DrawPixelWalker(new WalkerPixels(colors,d,f),d,f);
+        var colors=PaintGearPixelAtlas();
         walkerPixelAtlas=new Texture2D(width,height,TextureFormat.RGBA32,false){
             name="Aeloria / hand-drawn direction and motion atlas",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp,
             anisoLevel=0
         };
-        walkerPixelAtlas.SetPixels32(colors);walkerPixelAtlas.Apply(false,true);
+        walkerPixelAtlas.SetPixels32(colors);walkerPixelAtlas.Apply(false,false);
         walkerPixelFrames=new Sprite[pixelFrames*pixelAngles];
         for(int d=0;d<pixelAngles;d++)for(int f=0;f<pixelFrames;f++){
             var sprite=Sprite.Create(walkerPixelAtlas,new Rect(pixelW*(f%pixelAtlasColumns),pixelH*(d*pixelAtlasRows+f/pixelAtlasColumns),pixelW,pixelH),
@@ -520,10 +554,67 @@ namespace Aeloria
     }
 
 
+
+    // Repaint the live atlas in place when gear changes. Existing directional and
+    // animated Sprite objects stay bound to that very same texture; the inventory
+    // samples its idle cel instead of creating a second character model.
+    int gearArtSignature=-1;
+    int GearArtSignature()=>GearWeaponStyle|GearArmorStyle<<4|GearBookStyle<<8;
+    Color32[] PaintGearPixelAtlas(){
+        var colors=new Color32[pixelW*pixelAtlasColumns*pixelH*pixelAngles*pixelAtlasRows];
+        int weapon=GearWeaponStyle,armor=GearArmorStyle,book=GearBookStyle;
+        for(int d=0;d<pixelAngles;d++)for(int f=0;f<pixelFrames;f++)
+            DrawPixelWalker(new WalkerPixels(colors,d,f,weapon,armor,book),d,f);
+        gearArtSignature=GearArtSignature();return colors;
+    }
+    void RefreshGearPixelArt(){
+        if(!walkerPixelAtlas||gearArtSignature==GearArtSignature())return;
+        walkerPixelAtlas.SetPixels32(PaintGearPixelAtlas());walkerPixelAtlas.Apply(false,false);
+    }
+
+    static Color32 GearClothColor(Color32 c,int style){
+        if(style==0)return c;
+        int band=c.Equals(pxRagDark)?0:c.Equals(pxRag)?1:c.Equals(pxRagLight)?2:c.Equals(pxThread)?3:-1;
+        if(band<0)return c;
+        if(style==1)return band switch {
+            0=>new Color32(49,35,24,255),1=>new Color32(95,64,37,255),
+            2=>new Color32(143,103,57,255),_=>new Color32(192,148,80,255)
+        };
+        if(style==2)return band switch {
+            0=>new Color32(22,38,57,255),1=>new Color32(34,64,94,255),
+            2=>new Color32(64,104,132,255),_=>new Color32(89,139,157,255)
+        };
+        return band switch {
+            0=>new Color32(30,43,34,255),1=>new Color32(50,74,50,255),
+            2=>new Color32(79,106,62,255),_=>new Color32(122,139,77,255)
+        };
+    }
+    static void PaintGearTorsoTrim(WalkerPixels p,int x,int y,int waist,int shoulder,int lower,bool rear){
+        int style=p.ArmorStyle;
+        if(style!=0){
+            Color32 rim=style==1?new(181,131,68,255):style==2?new(110,154,178,255):new(131,154,93,255);
+            Color32 plate=style==1?new(91,72,53,255):style==2?new(49,74,98,255):new(62,86,57,255);
+            p.P(plate,x-shoulder+1,y+1,x-4,y-2,x,y+8,x-4,y+10,x-shoulder+2,y+7);
+            p.P(plate,x+1,y+7,x+6,y-1,x+shoulder-1,y+1,x+shoulder-2,y+7,x+3,y+10);
+            p.Line(rim,x-shoulder+1,y+1,x-4,y-2);p.Line(rim,x+6,y-1,x+shoulder-1,y+1);
+            p.Line(rim,lower-waist+1,y+18,lower+waist-1,y+17);
+            if(style==3)for(int i=-1;i<=1;i++)p.Set(lower+2*i,y+12+Mathf.Abs(i),rim);
+        }
+        if(p.BookStyle==0||rear)return;
+        int ox=lower+waist+1,oy=y+20;
+        Color32 cover=p.BookStyle switch {
+            1=>new(119,66,40,255),2=>new(38,77,101,255),3=>new(100,83,49,255),
+            4=>new(110,87,112,255),_=>new(49,104,66,255)
+        };
+        p.P(pxInk,ox-4,oy,ox+4,oy-1,ox+5,oy+8,ox-3,oy+9);
+        p.P(cover,ox-3,oy+1,ox+3,oy,ox+4,oy+7,ox-2,oy+8);
+        p.Line(pxGleam,ox+1,oy+7,ox+3,oy+7);p.Set(ox,oy+3,pxBrass);
+    }
+
     void AnimateAeloriaPlayer(float dt,float speed,bool grounded)
     {
         if(!walkerPixelRenderer){AnimateAeloriaPlayer3D(dt,speed,grounded);return;}
-        walkerPixelClock+=dt;
+        walkerPixelClock+=dt;walkerStrideLive=false;
         bool cast=pendingMagic!=AeloriaEcho.Magic.Unmarked;
         bool dashing=dodge>0f;
         if(walkerPixelWasDashing&&!dashing)walkerPixelStep=.015f; // match the recovery cel's planted leading boot
@@ -542,7 +633,8 @@ namespace Aeloria
             walkerPixelSprinting=walkerPixelSprinting?speed>4.35f:speed>=4.65f;
             walkerPixelRunBlend=Mathf.MoveTowards(walkerPixelRunBlend,walkerPixelSprinting?1f:0f,dt*5f);
             // Phase is driven by ground distance; walk, transition and run share their contact marks.
-            float cyclesPerMetre=Mathf.Lerp(.354f,.46f,walkerPixelRunBlend);
+            walkerStrideLive=!HorseMounted;
+            float cyclesPerMetre=walkerStrideLive?PixelStrideCyclesPerMetre:Mathf.Lerp(.354f,.46f,walkerPixelRunBlend);
             walkerPixelStep=Mathf.Repeat(walkerPixelStep+dt*speed*cyclesPerMetre,1f);
             int phase=Mathf.Min(11,Mathf.FloorToInt(walkerPixelStep*12));
             if(walkerPixelRunBlend>=.72f)walkerPixelFrame=pxRunStart+phase;
@@ -570,16 +662,23 @@ namespace Aeloria
         float direction=Vector3.SignedAngle(facing,planar,Vector3.up);
         int side=Mathf.Clamp(Mathf.FloorToInt((Mathf.Abs(direction)+22.5f)/45f),0,4);
         int art=side*pixelFrames+walkerPixelFrame;
-        if(art!=walkerPixelLast){walkerPixelRenderer.sprite=walkerPixelFrames[art];walkerPixelLast=art;}
         var holder=walkerPixelRenderer.transform;
         holder.rotation=cameraTransform.rotation;
-        holder.localScale=new Vector3(direction<0&&side>0&&side<4?-1:1,1,1);
+        bool flipped=direction<0&&side>0&&side<4;
+        if(walkerStrideLive&&!HorseMounted){
+            PresentPlayableStride(side,Mathf.Abs(direction));
+            // This custom shader ignores SpriteRenderer.flipX; mirror the rendered mesh.
+            walkerPixelRenderer.flipX=false;holder.localScale=new Vector3(flipped?-1:1,1,1);
+        }else{
+            if(art!=walkerPixelLast){walkerPixelRenderer.sprite=walkerPixelFrames[art];walkerPixelLast=art;}
+            walkerPixelRenderer.flipX=false;holder.localScale=new Vector3(flipped?-1:1,1,1);
+        }
     }
 
     void DisposeAeloriaPlayerArt()
     {
         UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering-=FacePixelWalkerForRender;
-        DisposeAeloriaPlayerArt3D();
+        DisposeAeloriaPlayerArt3D();DisposePlayableStride();
         if(walkerPixelFrames!=null)foreach(var sprite in walkerPixelFrames)if(sprite)Destroy(sprite);
         if(walkerPixelAtlas)Destroy(walkerPixelAtlas);
         if(walkerPixelMaterial)Destroy(walkerPixelMaterial);

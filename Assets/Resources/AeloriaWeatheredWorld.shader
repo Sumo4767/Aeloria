@@ -14,11 +14,12 @@ Shader "Aeloria/WeatheredWorld"
    #pragma vertex Vert
    #pragma fragment Frag
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+   #include "AeloriaCivicLight.hlsl"
    CBUFFER_START(UnityPerMaterial)
    float4 _BaseColor;
    float _Surface;
    CBUFFER_END
-   float4 _AelSchoolLantern;
+   float4 _AelSchoolLantern, _AelHouseHearth;
    struct SurfaceIn { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
    struct SurfaceOut { float4 positionCS : SV_POSITION; float3 world : TEXCOORD0; float3 normal : TEXCOORD1; };
    SurfaceOut Vert(SurfaceIn input) {
@@ -154,8 +155,11 @@ Shader "Aeloria/WeatheredWorld"
          }
       }
       if(civic>.5 && (_Surface<2.5 || _Surface>3.5)){
-         float northSky=saturate(dot(normalize(i.normal),normalize(float3(-.43,.56,.54)))*.58+.23);
-         pigment=pigment*lerp(float3(.60,.70,.82),float3(.91,.94,.99),northSky)+float3(.009,.014,.023);
+         if(_AelCivicCycle.w>.5)pigment=AeloriaCivicLitPigment(pigment,w,i.normal);
+         else{
+            float northSky=saturate(dot(normalize(i.normal),normalize(float3(-.43,.56,.54)))*.58+.23);
+            pigment=pigment*lerp(float3(.60,.70,.82),float3(.91,.94,.99),northSky)+float3(.009,.014,.023);
+         }
       }
       float fog=lerp(lerp(smoothstep(29,150,dist),smoothstep(36,286,dist),valley),smoothstep(32,229,dist),civic);
       float fogBand=.55+.45*Noise(w.xz*.016+3);
@@ -164,11 +168,21 @@ Shader "Aeloria/WeatheredWorld"
       air=lerp(air,float3(.237,.172,.108),.36*smoothstep(.38,.98,dot(normalize(-v),normalize(float3(.45,.1,.89)))));
       air=lerp(air,lerp(float3(.067,.136,.157),float3(.18,.208,.19),smoothstep(.24,.91,w.y/50)),valley*.78);
       haze=lerp(haze,air,upper);
-      haze=lerp(haze,lerp(float3(.071,.112,.156),float3(.153,.205,.245),fogBand),civic);
+      float3 civicHaze=lerp(float3(.071,.112,.156),float3(.153,.205,.245),fogBand);
+      if(_AelCivicCycle.w>.5){
+         float3 moonAir=lerp(float3(.041,.067,.112),float3(.094,.132,.198),fogBand);
+         civicHaze=lerp(moonAir,civicHaze,_AelCivicCycle.x);
+         civicHaze=lerp(civicHaze,float3(.188,.125,.112),_AelCivicCycle.y*.30);
+      }
+      haze=lerp(haze,civicHaze,civic);
       pigment=lerp(pigment,haze,fog*(_Surface>2.5 && _Surface<3.5 ? .61 : .97));
       if(_AelSchoolLantern.w>.001){
           float candle=PlaceLamp(w,_AelSchoolLantern.xyz,6.1)*_AelSchoolLantern.w;
           pigment+=floor(candle*8+.5)/8*float3(.22,.132,.054)*(.65+.35*chip);
+      }
+      if(_AelHouseHearth.w>.5){
+         float fire=PlaceLamp(w,_AelHouseHearth.xyz,6.7);
+         pigment=pigment*(1+fire*.29)+floor(fire*9)/9*float3(.115,.058,.016);
       }
       return half4(max(0,pigment),1);
    }

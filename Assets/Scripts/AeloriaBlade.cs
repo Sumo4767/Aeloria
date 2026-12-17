@@ -130,9 +130,9 @@ namespace Aeloria {
             if(InBladeArc(foes[i],out float range)&&range<nearest){first=i;nearest=range;}
         if(first<0)return;
         ConfirmBladeImpact(foes[first]);
-        HitAdversary(foes[first],AeloriaEcho.Magic.Unmarked,22+ConsumeParryRiposte(foes[first]));
+        HitAdversary(foes[first],AeloriaEcho.Magic.Unmarked,GearMelee(22f)+ConsumeParryRiposte(foes[first]));
         for(int i=0;i<foes.Length&&screen==Screen.Play;i++)
-            if(i!=first&&InBladeArc(foes[i],out _))HitAdversary(foes[i],AeloriaEcho.Magic.Unmarked,22+ConsumeParryRiposte(foes[i]));
+            if(i!=first&&InBladeArc(foes[i],out _))HitAdversary(foes[i],AeloriaEcho.Magic.Unmarked,GearMelee(22f)+ConsumeParryRiposte(foes[i]));
     }
     void TickBladeAudio(float progress){
         if(bladeAge<BladeTrailStart&&progress>=BladeTrailStart&&bladeAir&&bladeClips[0,bladeVariation]){

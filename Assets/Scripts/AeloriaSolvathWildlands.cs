@@ -411,15 +411,7 @@ namespace Aeloria
                 water.Quad(ink,new Vector3(x,AlderMereWaterY,z),new Vector3(x,AlderMereWaterY,z+4),
                     new Vector3(x+4,AlderMereWaterY,z+4),new Vector3(x+4,AlderMereWaterY,z));
             }
-            var rng=new System.Random(250872);
-            float R(float a,float b)=>(float)(a+(b-a)*rng.NextDouble());
-            for(int i=0;i<120;i++)
-            {
-                float x=R(-241,-143),z=R(493,577);
-                if(WildMereRadius(x,z)>.98f||WildlandsTerrain(x,z)>AlderMereWaterY-.08f)continue;
-                water.Disc(i%6==0?71:70,new Vector3(x,AlderMereWaterY+.031f,z),R(.77f,5.95f),R(.039f,.17f),8);
-            }
-            SolRender("Alder Mere / copper ink reflections over real ground",water);
+            RenderAeloriaPixelWater("Alder Mere / copper ink reflections over real ground",water,PixelWaterKind.AlderMere);
         }
 
         void BuildWildlandsLookout()

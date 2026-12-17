@@ -204,9 +204,10 @@ namespace Aeloria
             AelLabel(x+10,y+2,113,18,"SOLVATH RUNES",10,aelBone,true);
             AelLabel(x+107,y+2,124,18,"["+BoundName(Binding.SchoolPrevious)+"] ‹  ["+BoundName(Binding.SchoolSelect)+"] ›  ["+BoundName(Binding.SchoolCast)+"] Cast",10,aelDull,true,TextAnchor.MiddleRight);
             AelLabel(x+10,y+17,151,21,SchoolSpellNames[selected],14,tint,true);
+            float manaCost=GearMana(SchoolSpellCosts[selected]);
             string state=schoolCooldown[selected]>.01f?schoolCooldown[selected].ToString("0.0")+" s":
-                SchoolSpellCosts[selected].ToString("0")+" mana";
-            AelLabel(x+158,y+18,72,18,state,11,energy>=SchoolSpellCosts[selected]?aelBone:aelBlood,true,TextAnchor.MiddleRight);
+                manaCost.ToString("0")+" mana";
+            AelLabel(x+158,y+18,72,18,state,11,energy>=manaCost?aelBone:aelBlood,true,TextAnchor.MiddleRight);
             AelLabel(x+10,y+36,219,15,SchoolSpellPurpose[selected],10,aelDull);
             for(int i=0;i<SchoolCount;i++)
             {

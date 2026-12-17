@@ -320,9 +320,14 @@ namespace Aeloria
             int spell=best.spell;
             bool known=SchoolSpellKnown(spell);
             if(known!=best.knownVisual)PaintGrimoireState(best,known,true);
-            nearbyText=known?best.book+"  /  "+SchoolSpellNames[spell]+" already learned":
+            bool equipment=GearChestUnclaimed(spell);
+            nearbyText=known?(equipment?InteractHint("Pack equipment from "+best.book):best.book+"  /  "+SchoolSpellNames[spell]+" already learned"):
                 InteractHint(best.opened?"Read "+best.book:"Open the sealed grimoire chest");
-            if(!pressed||known)return true;
+            if(!pressed)return true;
+            if(known){
+                if(equipment)StoryNote("Packed "+ClaimGearChest(spell)+".");
+                return true;
+            }
             if(!best.opened)
             {
                 best.opened=true;
@@ -337,7 +342,9 @@ namespace Aeloria
                 if(best.motion!=null){StopCoroutine(best.motion);best.motion=null;}
                 PaintGrimoireState(best,true,true);
                 nearbyText=best.book+"  /  "+SchoolSpellNames[spell]+" already learned";
-                StoryNote("Learned "+SchoolSpellNames[spell]+" from "+best.book+". ["+
+                string loot=ClaimGearChest(spell);
+                StoryNote(loot.Length>0?"Learned "+SchoolSpellNames[spell]+". Packed "+loot+".":
+                    "Learned "+SchoolSpellNames[spell]+" from "+best.book+". ["+
                     BoundName(Binding.SchoolCast)+"] Cast  ["+BoundName(Binding.SchoolSelect)+"] Change rune");
             }
             return true;

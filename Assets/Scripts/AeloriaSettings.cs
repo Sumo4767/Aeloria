@@ -8,15 +8,15 @@ namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     // Names are also preference IDs. Appending actions does not change existing preferences.
     enum Binding { Forward, Backward, Left, Right, Sprint, Dash, Guard, Blade,
-        Interact, Cast, Ember, Root, SelectEmber, Frost, Storm, Save, Mount, SchoolSelect, SchoolCast, SchoolPrevious }
+        Interact, Cast, Ember, Root, SelectEmber, Frost, Storm, Save, Mount, SchoolSelect, SchoolCast, SchoolPrevious, Inventory }
     const int MouseLeft=-1, MouseRight=-2, MouseMiddle=-3;
     const string SettingsPrefix="Aeloria.Settings.";
     static readonly int[] defaultBindings={(int)Key.W,(int)Key.S,(int)Key.A,(int)Key.D,
         (int)Key.LeftShift,(int)Key.Space,(int)Key.F,MouseLeft,(int)Key.E,(int)Key.Q,(int)Key.R,
-        (int)Key.Digit1,(int)Key.Digit2,(int)Key.Digit3,(int)Key.Digit4,(int)Key.F5,(int)Key.H,(int)Key.T,(int)Key.G,(int)Key.Y};
+        (int)Key.Digit1,(int)Key.Digit2,(int)Key.Digit3,(int)Key.Digit4,(int)Key.F5,(int)Key.H,(int)Key.T,(int)Key.G,(int)Key.Y,(int)Key.I};
     static readonly string[] bindingNames={"Move forward","Move backward","Move left","Move right",
         "Sprint","Dash","Parry / block","Sword attack","Interact","Cast selected Tether","Cast Ember",
-        "Select Root","Select Ember","Select Frost","Select Storm","Quick save","Mount / dismount","Next Solvath rune","Cast Solvath rune","Previous Solvath rune"};
+        "Select Root","Select Ember","Select Frost","Select Storm","Quick save","Mount / dismount","Next Solvath rune","Cast Solvath rune","Previous Solvath rune","Inventory"};
     readonly int[] bindings=(int[])defaultBindings.Clone();
     readonly bool[] inputHeld=new bool[defaultBindings.Length],inputPressed=new bool[defaultBindings.Length];
     readonly HashSet<Key> captureHeld=new HashSet<Key>();
@@ -62,7 +62,7 @@ namespace Aeloria {
             var alternatives=i==(int)Binding.SchoolSelect?
                 new[]{Key.Y,Key.V,Key.B,Key.Digit5,Key.Digit6}:
                 i==(int)Binding.SchoolCast?new[]{Key.C,Key.J,Key.U,Key.Digit7,Key.Digit8}:
-                new[]{Key.U,Key.B,Key.J,Key.Digit8,Key.Digit9};
+                i==(int)Binding.SchoolPrevious?new[]{Key.U,Key.B,Key.J,Key.Digit8,Key.Digit9}:new[]{Key.O,Key.P,Key.U,Key.J,Key.Backslash};
             foreach(var key in alternatives)if(used.Add((int)key)){bindings[i]=(int)key;break;}
             if(bindings[i]!=(int)Key.None)continue;
             foreach(Key key in Enum.GetValues(typeof(Key)))
@@ -172,18 +172,18 @@ namespace Aeloria {
         AelFill(l,y+155,812,1,aelBorder);
         if(settingsTab==SettingsTab.Controls){
             for(int i=0;i<bindings.Length;i++){
-                float bx=i<10?l:r,by=y+168+(i<10?i:i-10)*28;
+                float bx=i<11?l:r,by=y+168+(i<11?i:i-11)*28;
                 AelLabel(bx,by,229,27,bindingNames[i],15,aelBone);
                 if(AelAction(bx+231,by,166,27,captureBinding==i?"Press a key...":BoundName((Binding)i),captureBinding==i))
                     BeginRebind(i);
             }
             string tip=captureBinding>=0?"Rebinding "+bindingNames[captureBinding]+". Press Esc to cancel.":
                 "Tap guard to parry; hold to block. Esc always opens the pause menu.";
-            AelLabel(l,y+452,812,24,string.IsNullOrEmpty(settingsNote)?tip:settingsNote,14,captureBinding>=0?aelGold:aelDull);
+            AelLabel(l,y+475,812,20,string.IsNullOrEmpty(settingsNote)?tip:settingsNote,14,captureBinding>=0?aelGold:aelDull);
             if(captureBinding==(int)Binding.Blade){
-                if(AelAction(l,y+483,125,31,"Left mouse"))Rebind((int)Binding.Blade,MouseLeft);
-                if(AelAction(l+137,y+483,125,31,"Right mouse"))Rebind((int)Binding.Blade,MouseRight);
-                if(AelAction(l+274,y+483,133,31,"Middle mouse"))Rebind((int)Binding.Blade,MouseMiddle);
+                if(AelAction(l,y+496,125,25,"Left mouse"))Rebind((int)Binding.Blade,MouseLeft);
+                if(AelAction(l+137,y+496,125,25,"Right mouse"))Rebind((int)Binding.Blade,MouseRight);
+                if(AelAction(l+274,y+496,133,25,"Middle mouse"))Rebind((int)Binding.Blade,MouseMiddle);
             }
         }else if(settingsTab==SettingsTab.Audio){
             float music=AelSettingSlider(l,y+174,"Music",aelMusicGain,0,1);
