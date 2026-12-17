@@ -293,7 +293,10 @@ namespace Aeloria {
             look=new Vector3(4.9f,12.7f,42);
             storyCamera.fieldOfView=55;
         }else if(screen==Screen.ArcFlight){
-            MeridianFlightCamera(out eye,out look);storyCamera.fieldOfView=60;
+            MeridianFlightCamera(out eye,out look);
+            float descentLens=60f;
+            FrameCrownDescent(ref eye,ref look,ref descentLens);
+            storyCamera.fieldOfView=descentLens;
         }else if(screen==Screen.VaelenYield&&rival!=null&&rival.root){
             GetVaelenYieldCamera(out eye,out look);storyCamera.fieldOfView=42;
         }else if(screen==Screen.Intro){

@@ -192,6 +192,26 @@ namespace Aeloria {
         crownLiftDischarge[number]=CrownLiftMovable("Downward lift discharge "+number,flux,mouth);
     }
 
+    void FrameCrownDescent(ref Vector3 eye,ref Vector3 look,ref float verticalField){
+        if(!meridianSkiff||!veridiaIronDockRoot||meridianPeacefulFlight)return;
+        float beat=arcOneFlightTime;
+        // Arrive behind the skiff first. This pre-ambush pullout ends before the close
+        // combat framing takes over at 9.25 s, and can never affect flight or hit timing.
+        float reveal=FlightResponse(beat,2.60f,4.55f)*(1f-FlightResponse(beat,7.75f,9.10f));
+        if(reveal<=.001f)return;
+        float drift=FlightResponse(beat,4.7f,7.7f);
+        var wide=IronDockFloor+Vector3.Lerp(new Vector3(125f,50f,-159f),new Vector3(115f,22f,-135f),drift);
+        eye=Vector3.Lerp(eye,wide,reveal);
+        var tracked=(look-eye).normalized;
+        var windskiff=(meridianSkiff.position+Vector3.up*1.9f-eye).normalized;
+        var hull=(IronDockFloor+new Vector3(28,-11,-50)-eye).normalized;
+        var framed=Vector3.Slerp(windskiff,hull,.615f);
+        // Blend directions measured from the moving eye, not absolute look-at points.
+        // That avoids throwing the skiff off the top of frame during the pullout.
+        look=eye+Vector3.Slerp(tracked,framed,reveal)*42f;
+        verticalField=Mathf.Lerp(verticalField,84f,reveal);
+    }
+
     void TickCrownLiftworks(){
         if(!veridiaIronDockRoot||(!arcOneFlight&&meridianArena!=3))return;
         float now=Time.unscaledTime;
