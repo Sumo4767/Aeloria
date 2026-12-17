@@ -215,7 +215,7 @@ namespace Aeloria
             Mark("River Gate",SolvathGateCourt,3);
             Mark("West Pass",SolvathFrontierGates[0],2);Mark("Reed Pass",SolvathFrontierGates[1],2);
             CityMark("Gate Square",0,8,3);CityMark("Embermarket",-23,10,2);CityMark("Larkhomes",22,-18,2);
-            CityMark("Charterlight Academy",25,33,3);CityMark("Crown Keep",0,226,3);
+            Mark("Town Registry",CivicAcademyBoard,2);CityMark("Crown Keep",0,226,3);
             CityMark(SolvathKingdomDistrictNames[0],-84,46,2);
             CityMark(SolvathKingdomDistrictNames[1],91,45,2);
             CityMark(SolvathKingdomDistrictNames[2],-42,119,2);
@@ -565,13 +565,22 @@ namespace Aeloria
             }
             return miniArrow;
         }
+        static Matrix4x4 MiniPlayerMarkerMatrix(Matrix4x4 hud,Vector2 center,float yaw)
+        {
+            // The HUD is already scaled to fit the window. Place and rotate the
+            // marker in that logical space, so rotation cannot move its center.
+            return hud*Matrix4x4.TRS(new Vector3(center.x,center.y,0),
+                Quaternion.Euler(0,0,yaw),Vector3.one);
+        }
         void DrawMiniPlayer(Vector2 p,float yaw)
         {
             var arrow=GetMiniArrow();
-            var matrix=GUI.matrix;var tint=GUI.color;GUI.color=Color.white;
-            GUIUtility.RotateAroundPivot(yaw,p);
-            GUI.DrawTexture(new Rect(p.x-9,p.y-9,18,20),arrow,ScaleMode.StretchToFill,true);
-            GUI.matrix=matrix;GUI.color=tint;
+            var matrix=GUI.matrix;var tint=GUI.color;
+            try{
+                GUI.matrix=MiniPlayerMarkerMatrix(matrix,p,yaw);
+                GUI.color=Color.white;
+                GUI.DrawTexture(new Rect(-9,-10,18,20),arrow,ScaleMode.StretchToFill,true);
+            }finally{GUI.matrix=matrix;GUI.color=tint;}
         }
 
         void DisposeSolvathMiniMap()
