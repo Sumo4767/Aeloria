@@ -149,6 +149,7 @@ namespace Aeloria {
         bladeHitNormal=distance>.01f?heading/distance:bladeFacing*Vector3.forward;
         float height=foe.type==Thread?1.43f:foe.type==Vaelen&&foe.returning?1.31f:1.11f;
         bladeImpact=walker.position+bladeHitNormal*Mathf.Min(2.20f,Mathf.Max(.48f,distance-.20f))+Vector3.up*height;
+        if(foe==arcOneSpider)bladeImpact=arcOneSpiderBladeContact;
         bladeSparksLeft=.23f;
         bladeJolt=.115f;
         if(bladeClash&&bladeClips[1,bladeVariation]){

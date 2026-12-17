@@ -9,12 +9,12 @@ namespace Aeloria
         const string ArcOneSpiderName="The Threadwidow";
         enum ThreadwidowAttack { None, TwinNeedle, Shear, CastWeb }
         Transform arcOneSpiderArena, arcOneSpiderBook;
-        Vector3 arcOneSpiderFloor, arcOneSpiderAim, arcOneSpiderWebAt, arcOneSpiderWebVelocity;
+        Vector3 arcOneSpiderFloor, arcOneSpiderAim, arcOneSpiderWebAt, arcOneSpiderWebVelocity, arcOneSpiderLootAt, arcOneSpiderLootFrom, arcOneSpiderBladeContact;
         Adversary arcOneSpider;
         ThreadwidowArt arcOneSpiderArt;
         ThreadwidowAttack arcOneSpiderMove;
         bool arcOneSpiderFighting, arcOneSpiderDefeated, arcOneSpiderClaimed;
-        float arcOneSpiderWind, arcOneSpiderWindMax, arcOneSpiderLand, arcOneSpiderFall, arcOneSpiderWebLeft, arcOneSpiderAge;
+        float arcOneSpiderWind, arcOneSpiderWindMax, arcOneSpiderLand, arcOneSpiderFall, arcOneSpiderWebLeft, arcOneSpiderAge, arcOneSpiderLootFall;
         int arcOneSpiderAttacks;
         LineRenderer arcOneSpiderThreat, arcOneSpiderWeb;
         Action ArcOneSpiderClaimReward, ArcOneSpiderDefeatNotice;
@@ -35,6 +35,7 @@ namespace Aeloria
             arcOneSpiderFloor=groundCenter;
             arcOneSpiderArena=SolObject("Underkeep / level one / Threadwidow nave").transform;
             BuildArcOneSpiderMasonry();
+            RestoreArcOneSpiderLootAtAltar();
             arcOneSpiderThreat=SpiderSilkLine("Visible silk strain",.018f,15,new Color(.72f,.65f,.84f,.83f));
             arcOneSpiderWeb=SpiderSilkLine("Flying spindle",.052f,7,new Color(.84f,.76f,1,.96f));
             RefreshArcOneSpiderBook();
@@ -47,6 +48,7 @@ namespace Aeloria
             if(widow==arcOneSpider)widow=null;
             arcOneSpider=null;arcOneSpiderArt=null;arcOneSpiderFighting=false;
             arcOneSpiderFall=0;
+            RestoreArcOneSpiderLootAtAltar();
             ClearArcOneSpiderAttack();
             RefreshArcOneSpiderBook();
         }
@@ -91,8 +93,13 @@ namespace Aeloria
                     PoseArcOneSpider(0,0,0,arcOneSpiderFall);
                     if(arcOneSpiderFall>=1){arcOneSpider.root.gameObject.SetActive(false);Destroy(arcOneSpider.root.gameObject);arcOneSpider=null;arcOneSpiderArt=null;}
                 }
-                if(inside&&arcOneSpiderBook&&arcOneSpiderBook.gameObject.activeSelf)
-                    arcOneSpiderBook.localRotation=Quaternion.Euler(0,Time.time*16f,14f);
+                if(arcOneSpiderBook&&arcOneSpiderBook.gameObject.activeSelf)
+                {
+                    arcOneSpiderLootFall=Mathf.Max(0,arcOneSpiderLootFall-dt);
+                    float t=1f-arcOneSpiderLootFall/.62f;
+                    arcOneSpiderBook.position=Vector3.Lerp(arcOneSpiderLootFrom,arcOneSpiderLootAt,t*t);
+                    arcOneSpiderBook.localRotation=Quaternion.Euler(55f*Mathf.Sin(t*Mathf.PI),Time.time*16f+t*38f,14f);
+                }
                 return;
             }
             if(!inside)
@@ -171,7 +178,7 @@ namespace Aeloria
             if(arcOneSpiderThreat)arcOneSpiderThreat.enabled=false;
             if(move==ThreadwidowAttack.CastWeb)
             {
-                arcOneSpiderWebAt=foe.root.position+Vector3.up*1.14f+foe.root.forward*1.08f;
+                arcOneSpiderWebAt=arcOneSpiderArt.silkMouth.position;
                 arcOneSpiderWebVelocity=(arcOneSpiderAim-arcOneSpiderWebAt).normalized*14.7f;
                 arcOneSpiderWebLeft=1.35f;
                 return;
@@ -234,8 +241,13 @@ namespace Aeloria
             if(foe.health>0)return true;
             foe.down=true;arcOneSpiderDefeated=true;arcOneSpiderFighting=false;arcOneSpiderFall=0;
             if(widow==foe)widow=null;
+            var ground=foe.root.position+foe.root.forward*1.19f;
+            arcOneSpiderLootAt=new Vector3(ground.x,arcOneSpiderFloor.y+.32f,ground.z);
+            arcOneSpiderLootFrom=arcOneSpiderArt.silkMouth.position;
+            arcOneSpiderLootFall=.62f;
+            if(arcOneSpiderBook)arcOneSpiderBook.position=arcOneSpiderLootFrom;
             ClearArcOneSpiderAttack();RefreshArcOneSpiderBook();
-            StoryNote("The Threadwidow falls silent. A grimoire loosens from the silk on the north altar.");
+            StoryNote("The Threadwidow falls silent. The Nightweft Grimoire drops from its silk.");
             ArcOneSpiderDefeatNotice?.Invoke();
             return true;
         }
@@ -254,9 +266,18 @@ namespace Aeloria
                 float distance=to.magnitude;
                 if(distance<.04f||distance>reach||distance>=nearest||height>1.16f)continue;
                 float angle=Vector3.SignedAngle(bladeFacing*Vector3.forward,to,Vector3.up);
-                if(angle>=low&&angle<=high&&TetherWorldClear(from,target))nearest=distance;
+                if(angle>=low&&angle<=high&&TetherWorldClear(from,target)){nearest=distance;arcOneSpiderBladeContact=target;}
             }
             return nearest<float.PositiveInfinity;
+        }
+
+        // An unclaimed drop is recovered to the fixed nave altar after reloading.
+        // This avoids saving transient rig/fight positions and leaves the reward reachable.
+        void RestoreArcOneSpiderLootAtAltar()
+        {
+            arcOneSpiderLootFrom=arcOneSpiderLootAt=SpiderFloorAt(0,13.8f,.94f);
+            arcOneSpiderLootFall=0;
+            if(arcOneSpiderBook)arcOneSpiderBook.position=arcOneSpiderLootAt;
         }
 
         void RefreshArcOneSpiderBook()
@@ -267,7 +288,7 @@ namespace Aeloria
         bool TryArcOneSpiderContext(Vector3 p,bool interact)
         {
             if(!arcOneSpiderDefeated||arcOneSpiderClaimed||!arcOneSpiderBook||!InArcOneSpiderChamber(p)||
-                FlatDistance(p,SpiderFloorAt(0,13.8f))>2.55f)return false;
+                arcOneSpiderLootFall>0||FlatDistance(p,arcOneSpiderLootAt)>2.55f)return false;
             nearbyText=InteractHint("Read the Nightweft Grimoire");
             if(!interact)return true;
             if(ArcOneSpiderClaimReward==null){StoryNote("The Nightweft Grimoire is wrapped in old silk.");return true;}
