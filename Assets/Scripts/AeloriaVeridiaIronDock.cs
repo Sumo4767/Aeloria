@@ -26,6 +26,7 @@ namespace Aeloria {
         VeridiaRender("Bolted walking decks and cast-iron pavers",decks);
         BuildVeridiaAshMine();
         BuildVeridiaImpoundYard();
+        BuildVeridiaYardMachinery();
         BuildVeridiaInspection();
         BuildVeridiaScrappers();
         BuildVeridiaFoundryGalleries();
@@ -40,7 +41,7 @@ namespace Aeloria {
         int nx=Mathf.CeilToInt(w/3),nz=Mathf.CeilToInt(d/3);
         for(int j=0;j<nz;j++)for(int i=0;i<nx;i++){
             float x=x0+(i+.5f)*w/nx,z=z0+(j+.5f)*d/nz;
-            int color=(i*23+j*11)%13==2?ViIron:(i+j)%3==0?ViStone:ViCinder;
+            int color=(i*23+j*11)%13==2?ViIron:((i*7+j*11+i*j)%19)<4?ViStone:ViCinder;
             b.Box(color,new Vector3(x,.012f,z),new Vector3(w/nx-.045f,.035f,d/nz-.048f),Quaternion.identity);
             if((i*5+j*19)%8==0)
                 b.Box(ViSteel,new Vector3(x+w/nx*.38f,.034f,z-d/nz*.39f),new Vector3(.12f,.025f,.115f),Quaternion.identity);
@@ -53,6 +54,14 @@ namespace Aeloria {
             float x=side*13.15f;
             b.Box(ViStone,new Vector3(x,-5.84f,-35),new Vector3(9.4f,1f,48),Quaternion.identity);
             VeridiaCollider("Walkable emergency floor of ore trench",new Vector3(x,-5.84f,-35),new Vector3(9.4f,1f,48));
+            foreach(float lip in new[]{-4.42f,4.42f}){
+                var rock=new Vector3(x+lip,-2.81f,-35.0f);
+                b.Box(ViStone,rock,new Vector3(.45f,5.08f,48.0f),Quaternion.identity);
+                VeridiaCollider("Visible masonry ore-trench lining",rock,new Vector3(.43f,5.08f,48.0f));
+                for(int course=1;course<5;course++)b.Box(course%2==0?ViCinder:ViRim,
+                    rock+new Vector3(-Mathf.Sign(lip)*.24f,course*.74f-1.61f,0),
+                    new Vector3(.062f,.095f,48.0f),Quaternion.identity);
+            }
             for(int j=0;j<24;j++){
                 float z=-58.6f+2*j;
                 b.Box(j%4==0?ViIron:ViStone,new Vector3(x,-5.23f,z),new Vector3(2.6f,.19f,.32f),Quaternion.identity);
@@ -146,6 +155,57 @@ namespace Aeloria {
         b.Box(ViIron,new Vector3(-7.1f,2.36f,-.73f),new Vector3(5.8f,.88f,.22f),Quaternion.identity);
         foreach(int s in new[]{-1,1})b.Box(ViSteel,new Vector3(s*7.1f,1.01f,-.6f),new Vector3(.20f,2.12f,.19f),Quaternion.identity);
         VeridiaRender("Impound: landing bands, labor ledger, cargo and signed branching lanes",b);
+    }
+
+    void BuildVeridiaYardMachinery(){
+        var b=new SolvathMesh();
+        foreach(int side in new[]{-1,1}){
+            float x=side*(side<0?34.5f:35.4f),z=side<0?-29.3f:-18.4f;
+            var plant=new Vector3(x,0,z);
+            // Independent machinery islands on the ore shoulders. The marked
+            // causeway and the two routes around the fork stay clear.
+            b.Box(ViStone,plant+Vector3.up*.41f,new Vector3(9.9f,.81f,10.25f),Quaternion.identity);
+            VeridiaCollider("Visible machinery plinth",plant+Vector3.up*.41f,new Vector3(9.9f,.81f,10.25f));
+            var kiln=plant+new Vector3(side*1.54f,.84f,1.58f);
+            VeridiaFurnace(b,kiln,side<0?11.8f:8.75f,2.26f);
+            VeridiaCollider("Visible shoulder smelter",kiln+Vector3.up*4.0f,new Vector3(4.15f,8,4.15f));
+            var pump=plant+new Vector3(-side*2.53f,.84f,-1.95f);
+            b.Box(ViIron,pump+Vector3.up*.93f,new Vector3(2.8f,1.86f,2.4f),Quaternion.identity);
+            b.Box(ViSteel,pump+Vector3.up*1.91f,new Vector3(3.05f,.29f,2.65f),Quaternion.identity);
+            b.Tube(ViCopper,ViRim,pump+new Vector3(0,.98f,-1.38f),pump+new Vector3(0,.98f,-1.08f),.86f,.86f,10);
+            b.Tube(ViIron,ViSteel,pump+new Vector3(0,.98f,-1.56f),pump+new Vector3(0,.98f,-1.36f),.64f,.64f,10);
+            for(int n=0;n<8;n++){
+                float a=n*Mathf.PI/4;
+                b.Tube(ViCopper,ViRim,pump+new Vector3(0,.98f,-1.59f),
+                    pump+new Vector3(Mathf.Sin(a)*.69f,.98f+Mathf.Cos(a)*.69f,-1.59f),.036f,.036f,4);
+            }
+            var pipeA=pump+new Vector3(0,2.07f,0);
+            var pipeB=pipeA+new Vector3(0,3.45f,0);
+            var pipeC=new Vector3(kiln.x,pipeB.y,kiln.z-1.51f);
+            b.Tube(ViCopper,ViRim,pipeA,pipeB,.29f,.29f,8);
+            b.Tube(ViCopper,ViRim,pipeB,pipeC,.31f,.31f,8);
+            b.Gem(ViCopper,ViRim,pipeB,new Vector3(.36f,.45f,.36f));
+            b.Tube(ViCopper,ViRim,pipeC,kiln+Vector3.up*(pipeC.y-kiln.y),.34f,.34f,8);
+            for(int n=1;n<8;n++){float f=n/8f;b.Tube(ViIron,ViCopper,Vector3.Lerp(pipeB,pipeC,f-.016f),
+                Vector3.Lerp(pipeB,pipeC,f+.016f),.365f,.365f,7);}
+            VeridiaYardLight(b,plant+new Vector3(-side*5.39f,0,-3.66f),3.65f);
+        }
+        // Scrapyard crane, deliberately asymmetrical with the heat pumps.
+        var crane=new Vector3(-44,0,12.7f);
+        VeridiaPier(b,crane,11.4f,.55f);
+        VeridiaCollider("Visible reclamation crane footing",crane+Vector3.up*.31f,new Vector3(1.56f,.62f,1.75f));
+        var reach=crane+new Vector3(11.4f,13.3f,-1.7f);
+        VeridiaTubeBrace(b,crane+Vector3.up*11.4f,reach,.21f);
+        VeridiaTubeBrace(b,crane+Vector3.up*7.4f,reach,.19f);
+        b.Tube(ViCopper,ViSteel,reach,reach-Vector3.up*7.1f,.042f,.042f,4);
+        b.Gem(ViIron,ViCopper,reach-Vector3.up*7.34f,new Vector3(.23f,.45f,.23f));
+        for(int i=0;i<5;i++){
+            float yaw=i*27-36;
+            var p=new Vector3(-41.7f+i*.79f,.22f,10.8f+i%2*.89f);
+            b.Tube(ViIron,ViCopper,p,p+Quaternion.Euler(0,yaw,0)*new Vector3(1.25f,0,0),.29f,.24f,7);
+            b.Tube(ViIron,ViCopper,p+new Vector3(0,.54f,0),p+Quaternion.Euler(0,yaw,0)*new Vector3(1.25f,.54f,0),.23f,.21f,7);
+        }
+        VeridiaRender("Ore shoulders / shoulder smelters, cast flywheels and reclamation crane",b);
     }
 
     void BuildVeridiaInspection(){

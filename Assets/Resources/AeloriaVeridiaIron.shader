@@ -42,6 +42,10 @@ Shader "Aeloria/VeridiaIron"
       half4 Frag(Pixel p):SV_Target {
         if(_DockMode>3.5){
           float2 uv=floor(p.dock.xy*4.0)*.25;
+          // Break the edges into a dithered transition, preserving the native
+          // sky at the outer edge instead of painting a visible backdrop rim.
+          float cover=(1-smoothstep(60,100,p.dock.y))*(1-smoothstep(112,142,abs(p.dock.x)));
+          clip(cover-Hash(floor(p.dock*2.2)));
           float y=saturate((uv.y+12)/105);
           float smoke=Veil(uv*float2(.023,.12))*.68+Veil(uv*float2(.074,.25)+2)*.32;
           float upper=Snap(saturate((uv.y-35)/57),12);
@@ -61,11 +65,11 @@ Shader "Aeloria/VeridiaIron"
         float welded=step(.82,bands)*step(.48,grain);
         float vent=step(.79,Hash(floor(p.dock*float3(1.2,3.1,1.2))));
         float key=Snap(saturate(.41+.55*dot(n,normalize(float3(-.56,-.62,.38))))*.70+.22,7);
-        float3 color=_BaseColor.rgb*(.47+key*.57)*(.89+coarse*.15+grain*.11);
+        float3 color=_BaseColor.rgb*(.47+key*.57)*(.92+coarse*.12+grain*.071);
         color*=1-.24*step(.76,bands);
         if(_DockMode>.5 && _DockMode<1.5){
-            color=color*(1-.24*vent)+welded*float3(.080,.049,.027);
-            color+=step(.89,grain)*step(.58,key)*float3(.045,.047,.053);
+            color=color*(1-.24*vent)+welded*float3(.037,.023,.015);
+            color+=step(.89,grain)*step(.58,key)*float3(.016,.020,.025);
         }
         if(_DockMode>1.5 && _DockMode<2.5){
             float patina=step(.64,.61*coarse+.39*bands);
