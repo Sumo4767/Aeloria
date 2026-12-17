@@ -59,9 +59,11 @@ namespace Aeloria {
                 pitch=9f-117*wind-51*plant;roll=side*(13f+27*wind+32*plant);
                 elbow=-10-42*wind+24*plant;
             }else if(volley){
-                pitch=i==1?-28f-31*wind-17*reach+23*kick:-26f-37*wind-15*reach;
-                around=side*(13+29*wind+26*reach);roll=-side*(8+10*wind);
-                elbow=i==1?-51-18*wind-19*reach-31*kick:-85-19*wind;
+                // One clenched knuckle leads the volley; the other hand braces low
+                // at the keystone. Keep it visually distinct from the paired bloom.
+                pitch=i==1?-47f-34*wind-20*reach+26*kick:-9f-23*wind-10*reach;
+                around=side*(i==1?-22f:-31f);roll=-side*(i==1?9f:14f);
+                elbow=i==1?-14f-7*wind-17*reach-32*kick:-46f-29*wind;
             }
             wardShoulders[i].localRotation=Quaternion.Euler(pitch-stagger*13,around,roll);
             wardElbows[i].localRotation=Quaternion.Euler(elbow,0,side*2f);
