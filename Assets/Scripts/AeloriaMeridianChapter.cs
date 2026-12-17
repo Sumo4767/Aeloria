@@ -37,7 +37,9 @@ namespace Aeloria {
         arcOne.brassEvidence&=1;arcOne.outposts&=7;meridianArena=0;
         if(arcOne.nightweft){arcOne.threadwidow=true;arcOne.rootwarden=true;}
         if(!ArcOneFinished){arcOne.endingSeen=false;arcOne.veridiaUnlocked=false;arcOne.brassRoute=0;}
-        arcOneFlight=false;arcOneFlightTime=arcOneFlightSteer=0;
+        arcOneFlight=false;arcOneFlightTime=arcOneFlightSteer=0;meridianWakeAt=-100;
+        HideMeridianAmbushInk();
+        if(meridianWreck)meridianWreck.gameObject.SetActive(arcOne.veridiaUnlocked);
     }
     Vector3 MeridianRestore(Vector3 p){
         if(InArcOneRootwarden(p))return stage>=2&&rootFate>0?RootwardenDoor:SurfaceMeridian(Dock);

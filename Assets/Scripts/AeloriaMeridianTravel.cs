@@ -115,7 +115,7 @@ namespace Aeloria {
         if(!ArcOneFinished||!arcOne.endingSeen||screen!=Screen.Play)return;
         if(HorseMounted&&!DismountAeloriaHorse()){StoryNote("Find level ground before leaving Bracken.");return;}
         EnsureVeridia();BuildMeridianSkiff();ClearSchoolEffects();ClearTetherArts();
-        arcOneFlight=true;arcOneFlightTime=arcOneFlightSteer=0;meridianStrikePlayed=false;
+        arcOneFlight=true;arcOneFlightTime=arcOneFlightSteer=0;meridianStrikePlayed=false;meridianPeacefulFlight=arcOne.veridiaUnlocked;
         HideMeridianAmbushInk();
         meridianSkiff.gameObject.SetActive(true);
         SetStoryScreen(Screen.ArcFlight);UpdateMeridianSkiff();UpdateStoryCamera(true);
@@ -129,8 +129,8 @@ namespace Aeloria {
             arcOne.veridiaUnlocked=true;ShowMeridianWreck();
             EnterMeridian(VeridiaArrival,0);
             SaveWorld();
-            meridianWakeAt=Time.unscaledTime;
-            StoryNote("ARC II / VERIDIA. You survived the crash. The Iron Conclave has seized the wreck.");
+            if(!meridianPeacefulFlight)meridianWakeAt=Time.unscaledTime;
+            StoryNote(meridianPeacefulFlight?"You returned to the Crown's service landing.":"ARC II / VERIDIA. You survived the crash. The Iron Conclave has seized the wreck.");
         }else EnterMeridian(SurfaceMeridian(Dock),0);
     }
     bool TickMeridianFlight(Keyboard keys){
@@ -147,10 +147,10 @@ namespace Aeloria {
     void UpdateMeridianSkiff(){
         if(!meridianSkiff)return;
         float t=Mathf.SmoothStep(0,1,Mathf.Clamp01(arcOneFlightTime/MeridianCrashFinish));
-        float drop=FlightResponse(arcOneFlightTime,MeridianCrashImpact,MeridianCrashFinish);
+        float drop=meridianPeacefulFlight?0:FlightResponse(arcOneFlightTime,MeridianCrashImpact,MeridianCrashFinish);
         Vector3 offset=Vector3.Lerp(new Vector3(48,123,-143),new Vector3(6.35f,.12f,-43.1f),t);
         float cross=Mathf.Sin(t*Mathf.PI)*arcOneFlightSteer+Mathf.Sin(drop*Mathf.PI)*7.6f;
-        float jolt=Mathf.Sin((arcOneFlightTime-MeridianCrashImpact)*33)*Mathf.Max(0,.45f-Mathf.Abs(arcOneFlightTime-MeridianCrashImpact))*.44f;
+        float jolt=meridianPeacefulFlight?0:Mathf.Sin((arcOneFlightTime-MeridianCrashImpact)*33)*Mathf.Max(0,.45f-Mathf.Abs(arcOneFlightTime-MeridianCrashImpact))*.44f;
         meridianSkiff.SetPositionAndRotation(IronDockFloor+offset+new Vector3(cross,Mathf.Sin(t*14)*.38f+jolt,0),
             Quaternion.Euler(-4+6*t-23*drop,-25*(1-t)+26*drop,-cross*.95f-33*drop));
     }

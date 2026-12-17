@@ -3,15 +3,15 @@ using UnityEngine;
 namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     const float MeridianCrashImpact=10.85f,MeridianCrashFinish=15.3f;
-    bool meridianStrikePlayed;
+    bool meridianStrikePlayed,meridianPeacefulFlight;
     float meridianWakeAt=-100;
     Transform meridianWreck;
     LineRenderer meridianShot,meridianWake;
     static float FlightResponse(float age,float from,float to)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(from,to,age));
     static float MeridianFlightCover(float time)=>FlightResponse(time,MeridianCrashFinish-1.13f,MeridianCrashFinish);
     static float MeridianRecoveryCover(float age)=>1-FlightResponse(age,0,1.06f);
-    bool MeridianFlightUnderFire=>arcOneFlightTime>=9.4f;
-    bool MeridianFlightIsHit=>arcOneFlightTime>=MeridianCrashImpact;
+    bool MeridianFlightUnderFire=>!meridianPeacefulFlight&&arcOneFlightTime>=9.4f;
+    bool MeridianFlightIsHit=>!meridianPeacefulFlight&&arcOneFlightTime>=MeridianCrashImpact;
 
     void BuildMeridianAmbushInk(){
         if(meridianShot)return;
@@ -31,7 +31,7 @@ namespace Aeloria {
         if(meridianWake)meridianWake.enabled=false;
     }
     void TickMeridianAmbush(){
-        if(!meridianSkiff)return;
+        if(!meridianSkiff||meridianPeacefulFlight)return;
         BuildMeridianAmbushInk();
         float t=arcOneFlightTime;
         var hull=meridianSkiff.position;
