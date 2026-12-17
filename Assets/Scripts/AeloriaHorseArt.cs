@@ -278,11 +278,11 @@ namespace Aeloria {
         // The proximal hinge follows the weight transfer from the torso. The
         // distal hinge solves to the planted sole rather than stretching to a guessed knee.
         float zDrive=(fore?-.083f:.177f)+foot.z*(fore?.65f:.55f);
-        float upperLength=fore?.525f:.539f;
+        float upperLength=fore?.498f:.539f;
         float along=Mathf.Sqrt(Mathf.Max(.026f,upperLength*upperLength-zDrive*zDrive));
         var elbow=Hp(x,baseJoint.y-along,baseJoint.z+zDrive);
         var ankle=Hp(x,.166f+foot.lift,z+foot.z-(fore?foot.flex*.064f:foot.flex*.037f));
-        var knee=BrackenHinge(elbow,ankle,fore?.512f:.504f,fore?.547f:.566f,fore?1f:-1f);
+        var knee=BrackenHinge(elbow,ankle,fore?.492f:.504f,fore?.527f:.566f,fore?1f:-1f);
         var toe=Hp(x,.074f+foot.lift,z+.056f+foot.z+foot.flex*.024f);
         p.Tube(baseJoint,elbow,fore?.139f:.173f,fore?.168f:.187f,.093f,fore?.105f:.131f,BrackenLeg);
         p.Egg(elbow,.092f,.096f,.105f,BrackenLeg);

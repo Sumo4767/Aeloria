@@ -23,7 +23,7 @@ namespace Aeloria {
     static float HorseStrideMetres(HorseGait gait)=>gait==HorseGait.Canter?3.05f:gait==HorseGait.Trot?2.50f:2.04f;
 
     static HorseFootfall BrackenFootfall(HorseGait gait, bool fore,int side,float phase){
-        if(gait==HorseGait.Idle)return new(side*(fore?.037f:-.051f),0,0,true);
+        if(gait==HorseGait.Idle)return new(side*(fore?.104f:-.117f),0,0,true);
         float contact,duty,arc;
         if(gait==HorseGait.Walk){
             // Left hind, left fore, right hind, right fore.
