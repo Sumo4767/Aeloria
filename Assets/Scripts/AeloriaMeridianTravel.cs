@@ -14,6 +14,19 @@ namespace Aeloria {
     static Vector3 BrassLedger=>BrassSite(-32,30);
     static Vector3 BrassMarrow=>BrassSite(-36,37);
 
+    void RegisterVeridiaChart(){
+        MiniChartAddOutdoor(new Rect(IronDockFloor.x-75,IronDockFloor.z-57,150,125),"VERIDIA / ASH-TRENCHES",(x,z)=>IronDockFloor.y);
+        MiniChartAddRoute(new[]{BrassSite(0,-49),BrassSite(0,-20),BrassSite(0,-3),BrassSite(25,6),BrassForeman,BrassSite(25,36)},3.1f);
+        MiniChartAddRoute(new[]{BrassSite(0,-3),BrassSite(-15,8),BrassTrench,BrassLedger,BrassMarrow},2.6f,false);
+        MiniChartAddLandmark("Impound Pier",MiniXZ(VeridiaArrival),3);
+        MiniChartAddLandmark("Iron Auditor",MiniXZ(BrassKaelen),2);
+        MiniChartAddLandmark("Foundry Gate",MiniXZ(BrassForeman),3);
+        MiniChartAddLandmark("Ore Chute",MiniXZ(BrassTrench),2);
+        MiniChartAddLandmark("Pump Yard",MiniXZ(BrassLedger),2);
+        MiniChartAddLandmark("Marrow",MiniXZ(BrassMarrow),3);
+        MiniChartAddFootprint(MiniXZ(BrassMarrow+Vector3.forward*2),new Vector2(12,13),0,2);
+    }
+
     void EnsureVeridia(){
         if(veridiaBuilt)return;
         BuildVeridiaIronDock(IronDockFloor);
@@ -189,14 +202,18 @@ namespace Aeloria {
         AelLabel(x+30,y+64,704,62,name,34,aelBone,true);
         AelLabel(x+31,y+142,705,105,line,22,aelBone,false);
         if(AelAction(x+31,y+284,693,57,option,true)){
+            ResolveBrassDialogue(topic);
+        }
+        if(AelAction(x+31,y+360,694,44,"Leave",false))CloseBrassDialogue();
+    }
+    void ResolveBrassDialogue(BrassDialogue topic){
+        if(screen!=Screen.BrassTalk||brassTalk!=topic)return;
             if(topic==BrassDialogue.Kaelen&&arcOne.brassRoute<2)arcOne.brassRoute=2;
             if(topic==BrassDialogue.TrenchGate&&arcOne.brassRoute<4)arcOne.brassRoute=3;
             if(topic==BrassDialogue.Ledger)arcOne.brassEvidence|=1;
             if(topic==BrassDialogue.Marrow&&(arcOne.brassEvidence&1)!=0&&arcOne.brassRoute<4)arcOne.brassRoute=4;
             if(topic==BrassDialogue.Foreman&&(arcOne.brassEvidence&1)!=0&&arcOne.brassRoute<4)arcOne.brassRoute=5;
-            CloseBrassDialogue();SaveWorld();
-        }
-        if(AelAction(x+31,y+360,694,44,"Leave",false))CloseBrassDialogue();
+        CloseBrassDialogue();SaveWorld();
     }
  }
 }

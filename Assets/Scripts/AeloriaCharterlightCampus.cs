@@ -37,6 +37,7 @@ namespace Aeloria
                 MiniChartAddLandmark(building.Name,building.Center,building.Interior?2:1);
             }
             MiniChartAddLandmark("Charterlight Academy",new Vector2(592,1052),3);
+            RegisterVeridiaChart();
         }
         public static readonly Vector3 CharterlightMainGate=new(592,32,1052);
         public static readonly Vector3 CharterlightRegistrar=new(592,32.13f,1153);
