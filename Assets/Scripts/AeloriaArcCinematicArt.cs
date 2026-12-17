@@ -32,8 +32,8 @@ namespace Aeloria
 
             Color32[] sky=plate==0?new[]{AelInk(25,24,40),AelInk(57,39,62),AelInk(99,52,75),AelInk(168,77,90)}:
                 plate==1||plate==2?new[]{AelInk(19,20,33),AelInk(42,38,54),AelInk(75,55,70),AelInk(119,75,81)}:
-                plate==3?new[]{AelInk(19,29,50),AelInk(42,58,83),AelInk(82,83,111),AelInk(166,114,136)}:
-                         new[]{AelInk(23,31,54),AelInk(48,55,77),AelInk(106,72,96),AelInk(190,106,114)};
+                plate==3?new[]{AelInk(23,32,51),AelInk(43,59,81),AelInk(80,89,110),AelInk(135,123,136)}:
+                         new[]{AelInk(26,33,52),AelInk(54,59,77),AelInk(102,87,96),AelInk(164,125,111)};
             for(int y=0;y<216;y++)
             {
                 float t=Mathf.Min(2.99f,y/56f);
@@ -45,8 +45,8 @@ namespace Aeloria
             }
             int sx=plate==0?204:plate==4?256:plate==3?283:172,sy=plate==0?77:plate==4?99:64;
             int sr=plate==0?48:plate==4?41:plate==3?36:26;
-            c.Disk(sx,sy,sr+6,sky[2]);c.Disk(sx,sy,sr+2,coal);
-            c.Disk(sx,sy,sr,plate==0?AelInk(190,85,102):plate==4?AelInk(227,147,133):AelInk(189,147,141));
+            c.Disk(sx,sy,sr+6,sky[2]);c.Disk(sx,sy,sr+2,plate>=3?sky[2]:coal);
+            c.Disk(sx,sy,sr,plate==0?AelInk(190,85,102):plate==4?AelInk(204,159,125):AelInk(183,155,150));
             for(int j=0;j<530;j++)
             {
                 int x=rng.Next(sx-sr,sx+sr),y=rng.Next(sy-sr,sy+sr);
@@ -190,13 +190,13 @@ namespace Aeloria
             return arcCinematicInks[index];
         }
 
-        void DrawArcCinematicInk(int index,float time)
+        void DrawArcCinematicInk(int index,float time,float opacity=1f)
         {
             float t=Mathf.SmoothStep(0,1,Mathf.Clamp01(time));
             float scale=Mathf.Max(aelW/384f,aelH/216f)*(1.03f+.063f*t);
             var bounds=new Rect((aelW-384*scale)*.5f-8*t,(aelH-216*scale)*.5f+5*t,384*scale,216*scale);
-            var old=GUI.color;GUI.color=Color.white;
-            GUI.DrawTexture(bounds,ArcCinematicInk(index),ScaleMode.StretchToFill,false);
+            var old=GUI.color;GUI.color=new Color(1,1,1,Mathf.Clamp01(opacity));
+            GUI.DrawTexture(bounds,ArcCinematicInk(index),ScaleMode.StretchToFill,opacity<.999f);
             if(index==3)
             {
                 // Drift up and away from the last lantern. Sail and lantern follow

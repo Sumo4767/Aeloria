@@ -6,7 +6,7 @@ namespace Aeloria
 {
     public sealed partial class AeloriaCampaign
     {
-        const float ArcOneEndBeatSeconds=6.5f;
+        const float ArcOneEndBeatSeconds=7.6f,ArcOneEndDissolveSeconds=1.45f;
         const int ArcOneEndBeats=3;
         readonly Texture2D[] arcCinematicInks=new Texture2D[6];
         Action arcOneEndCallback;
@@ -71,19 +71,31 @@ namespace Aeloria
                 plate=3;
             }else{
                 title="Veridia";
-                caption="Beyond the clouds, the Crown of Brass cuts the sky. One by one, the lights on the Iron-Spire turn toward you.";
+                caption="Beyond the clouds, the Crown of Brass cuts the sky. Searchlights start combing the descent lane.";
                 plate=4;
             }
             if(Event.current.type==EventType.Repaint)
             {
                 float t=age/ArcOneEndBeatSeconds;
-                DrawArcCinematicInk(plate,t);
-                DrawCinematicMotes(age,beat+3,beat==1?new Color(.69f,.82f,.85f):new Color(.98f,.69f,.41f));
-                DrawCinematicFade(age,ArcOneEndBeatSeconds);
+                if(beat!=0&&age<ArcOneEndDissolveSeconds){
+                    int from=beat==1?(arcOneEndFate==2?2:1):3;
+                    DrawArcCinematicInk(from,1f);
+                    DrawArcCinematicInk(plate,t,ArcOneSkyBlend(age));
+                }else DrawArcCinematicInk(plate,t);
+                DrawCinematicMotes(Time.unscaledTime-arcOneEndAt,3,new Color(.76f,.78f,.79f));
+                float fade=ArcOneSkyEndVeil(beat,age);
+                if(fade>.005f)AelFill(0,0,aelW,aelH,new Color(.018f,.018f,.027f,fade));
             }
             DrawCinematicBand("ARC I   /   THE ROOT-SPIRE",title,caption,beat,ArcOneEndBeats,
                 age/ArcOneEndBeatSeconds,beat==ArcOneEndBeats-1?"Return   [Enter]":"Continue   [Enter]","Skip ending   [Esc]",
                 AdvanceArcOneEndCinematic,FinishArcOneEndCinematic);
+        }
+
+        static float ArcOneSkyBlend(float age)=>Mathf.SmoothStep(0,1,Mathf.Clamp01(age/ArcOneEndDissolveSeconds));
+        static float ArcOneSkyEndVeil(int beat,float age){
+            if(beat==0)return 1-Mathf.SmoothStep(0,1,Mathf.Clamp01(age/1.07f));
+            if(beat==ArcOneEndBeats-1)return Mathf.SmoothStep(0,1,Mathf.Clamp01((age-ArcOneEndBeatSeconds+1.08f)/1.08f));
+            return 0;
         }
 
         void DrawCinematicBand(string chapter,string title,string caption,int beat,int total,float progress,
