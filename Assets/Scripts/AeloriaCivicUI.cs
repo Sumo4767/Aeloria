@@ -36,7 +36,21 @@ namespace Aeloria {
             if(AelAction(x+26,y+324+i*44,692,39,lesson.answers[i])){AnswerCivicCourse(i);return;}
     }
     void DrawCivicConversation(float x,float y,CivicWalker p){
-        AelLabel(x+25,y+158,695,112,"“"+p.line+"”",23,aelBone);
+        CivicDialogueTopic[] topics=CivicTopicsFor(p.job);
+        bool inCampus=walker&&InCharterlightCampusXZ(walker.position.x,walker.position.z);
+        bool lecture=p.job==CivicJob.Headmaster||p.job==CivicJob.Foundations||p.job==CivicJob.Herbs||p.job==CivicJob.History;
+        bool showAnswer=topics!=null&&civicStoryQuestion>=0&&civicStoryQuestion<topics.Length;
+        string statement=showAnswer?topics[civicStoryQuestion].Answer:p.line;
+        AelLabel(x+25,y+158,695,112,DialogueQuote(statement),showAnswer?19:23,aelBone);
+        if(topics!=null){
+            float at=lecture&&!inCampus?389:352;
+            for(int i=0;i<topics.Length;i++){
+                float column=i==0?x+27:x+381;
+                if(AelAction(column,y+at,337,38,topics[i].Question,civicStoryQuestion==i)){
+                    civicStoryQuestion=civicStoryQuestion==i?-1:i;civicReply="";return;
+                }
+            }
+        }
         CivicJob job=p.job;
         if(RedirectCharterlightTownLecturer(x,y,job))return;
         if(job==CivicJob.Headmaster){
@@ -60,8 +74,6 @@ namespace Aeloria {
             if(AelAction(x+27,y+286,476,49,"Take a grounding breath")){
                 energy=100;civicReply="Mirel's quiet lesson restores Tether energy. Charterlight practice moved to Star Court at the northern hill campus.";
             }
-            if(AelAction(x+27,y+348,476,49,"Ask what mages do between lessons"))
-                civicReply="“Mostly, we hold doors for people carrying things. Magic doesn't stop doors being heavy.”";
         }
         else if(job==CivicJob.Food){
             if(AelAction(x+27,y+286,427,49,"Buy a hot bun  /  1 mark",false,civic.marks>=1&&hp<100))CivicPurchase(1,22);

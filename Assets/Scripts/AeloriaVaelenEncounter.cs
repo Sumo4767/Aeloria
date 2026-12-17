@@ -16,7 +16,7 @@ namespace Aeloria {
     LineRenderer vaelenAnchorRing;
 
     void ResetVaelenPresentation(){
-        vaelenWarnedFirst=vaelenWarnedReturn=false;
+        vaelenWarnedFirst=vaelenWarnedReturn=false;vaelenQuestion=-1;
         vaelenYieldBeat=-1;vaelenTalking=-1;vaelenTalkUntil=0;vaelenSettledUntil=0;
         ClearVaelenSpecial(rival);
         vaelenCastLife=0;
@@ -49,7 +49,7 @@ namespace Aeloria {
         if(age>=second+vaelenReadingSeconds[3]+.65f)FinishVaelenYield();
     }
     void FinishVaelenYield(){
-        vaelenTalking=-1;SetStoryScreen(Screen.Choices);
+        vaelenTalking=-1;vaelenQuestion=-1;SetStoryScreen(Screen.Choices);
     }
     void GetVaelenYieldCamera(out Vector3 eye,out Vector3 look){
         var root=rival.root.position;

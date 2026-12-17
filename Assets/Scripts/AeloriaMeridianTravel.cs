@@ -197,10 +197,10 @@ namespace Aeloria {
     }
 
     void OpenBrassDialogue(BrassDialogue topic){
-        brassTalk=topic;SetStoryScreen(Screen.BrassTalk);
+        brassTalk=topic;brassQuestion=-1;SetStoryScreen(Screen.BrassTalk);
     }
     void CloseBrassDialogue(){
-        brassTalk=BrassDialogue.None;SetStoryScreen(Screen.Play);
+        brassTalk=BrassDialogue.None;brassQuestion=-1;SetStoryScreen(Screen.Play);
     }
     bool TryVeridiaContext(Vector3 p,bool pressed){
         if(!arcOne.veridiaUnlocked||!InVeridiaApproach(p))return false;
@@ -230,38 +230,30 @@ namespace Aeloria {
         return TryFoundryRingContext(p,pressed);
     }
     void DrawBrassDialogue(){
-        AelDialog(770,451,out float x,out float y);
-        string name="The Crown of Brass",line="",option="";
-        BrassDialogue topic=brassTalk;
-        switch(topic){
-            case BrassDialogue.Kaelen:
-                name="Inspector Kaelen, the Iron Auditor";
-                line="Our watch brought you down. By Conclave charter, the wreck is impounded. I can issue a work writ for the Foundry. What you do with it is an accounting question.";
-                option=arcOne.brassRoute<2?"Take the inspection writ":"Keep my current route";break;
-            case BrassDialogue.TrenchGate:
-                name="Old Ore Chute";line="The union has kept this old tram route open. Yellow marks lead under the inspection gallery and into Marrow’s yard.";
-                option=arcOne.brassRoute<4?"Go in through the Ash-Trenches":"Follow the scrappers’ marks";break;
-            case BrassDialogue.Ledger:
-                name="Soul-Stoking manifest";line="The inbound column lists amber vessels and slag. The outbound column lists miners who haven't come home. Their names have been crossed out, not paid.";
-                option="Copy the Soul-Stoking record";break;
-            case BrassDialogue.Marrow:
-                name="Marrow, union steward";
-                line=(arcOne.brassEvidence&1)!=0?"You saw the names. Help us get the next crew out, and we'll open the service cutter. Or carry your proof to the Directorate and see what it buys.":
-                    "They pull heat from the miners, not just the coal. Find the manifest by the pump yard, then come find me again.";
-                option=(arcOne.brassEvidence&1)!=0&&arcOne.brassRoute<4?"Agree to help the scrappers":"Leave for now";break;
+        var topic=brassTalk;
+        if(topic==BrassDialogue.None)return;
+        AelDialog(822,553,out float x,out float y);
+        var conversation=BrassConversations[(int)topic];
+        bool hasEvidence=(arcOne.brassEvidence&1)!=0, allied=arcOne.brassRoute>=4;
+        string opening=BrassOpening(topic,hasEvidence,arcOne.brassRoute);
+        string answer=brassQuestion>=0?BrassAnswer(topic,brassQuestion,hasEvidence,allied):opening;
+        if(topic!=BrassDialogue.TrenchGate&&topic!=BrassDialogue.Ledger)answer=DialogueQuote(answer);
+        AelLabel(x+30,y+18,763,30,"VERIDIA   /   ASH-TRENCHES",14,aelGold,true);
+        AelLabel(x+28,y+53,769,54,conversation.Speaker,34,aelBone,true);
+        AelLabel(x+29,y+112,763,25,brassQuestion<0?"OPENING REMARK":conversation.Topics[brassQuestion].Question,13,aelGold,true);
+        AelLabel(x+29,y+145,760,102,answer,19,aelBone);
+        AelFill(x+28,y+254,766,1,aelBorder);
+        AelLabel(x+29,y+263,752,25,"ASK OR EXAMINE   /   DOES NOT COMMIT YOUR CHOICE",13,aelDull,true);
+        for(int i=0;i<conversation.Topics.Length;i++){
+            if(AelAction(x+29,y+295+i*41,763,35,conversation.Topics[i].Question,brassQuestion==i)){
+                brassQuestion=brassQuestion==i?-1:i;return;
+            }
         }
-        if(topic==BrassDialogue.Foreman){
-            name="Foundry inspection foreman";line="The Ring is under tighter guard. A writ gets you to the inspection gallery; a record of shortages goes straight to the Directorate.";
-            option=(arcOne.brassEvidence&1)!=0&&arcOne.brassRoute<4?"Give the manifest to the Directorate":
-                arcOne.brassRoute==2?"Show the inspection writ":"Return to the fork";
-        }
-        AelLabel(x+31,y+26,700,34,"VERIDIA   /   ASH-TRENCHES",16,aelGold,true);
-        AelLabel(x+30,y+64,704,62,name,34,aelBone,true);
-        AelLabel(x+31,y+142,705,105,line,22,aelBone,false);
-        if(AelAction(x+31,y+284,693,57,option,true)){
-            ResolveBrassDialogue(topic);
-        }
-        if(AelAction(x+31,y+360,694,44,"Leave",false))CloseBrassDialogue();
+        string option=BrassProgressOption(topic,arcOne.brassRoute,hasEvidence);
+        if(option!=null){
+            if(AelAction(x+29,y+443,763,43,option,true)){ResolveBrassDialogue(topic);return;}
+            if(AelAction(x+29,y+499,763,34,"Leave without acting  [Esc]"))CloseBrassDialogue();
+        }else if(AelAction(x+29,y+463,763,44,"Leave  [Esc]",true))CloseBrassDialogue();
     }
     void ResolveBrassDialogue(BrassDialogue topic){
         if(screen!=Screen.BrassTalk||brassTalk!=topic)return;

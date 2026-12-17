@@ -292,7 +292,7 @@ namespace Aeloria {
         }
         if(choice==null)return false;
         nearbyText=InteractHint("Speak with "+choice.name);
-        if(interact){civicTalk=choice;civicBoard=false;civicQuiz=-1;civicReply="";SetStoryScreen(Screen.Civic);}
+        if(interact){civicTalk=choice;civicBoard=false;civicQuiz=-1;civicReply="";civicStoryQuestion=-1;SetStoryScreen(Screen.Civic);}
         return true;
     }
     void TravelCivic(bool enter,bool byGate){
@@ -306,7 +306,7 @@ namespace Aeloria {
             byGate?"River Gate. The lower wards remain open.":"Ashward Basin. The coach stays by the lantern.");
     }
     void CloseCivic(){
-        civicTalk=null;civicBoard=false;civicQuiz=-1;civicReply="";
+        civicTalk=null;civicBoard=false;civicQuiz=-1;civicReply="";civicStoryQuestion=-1;
         SetStoryScreen(Screen.Play);
     }
     bool CivicCourseOpen(int index)=>CivicHour>=civicCourses[index].starts&&CivicHour<civicCourses[index].starts+1.55f;

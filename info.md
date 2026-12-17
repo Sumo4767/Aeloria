@@ -103,3 +103,7 @@ Vaelen, Rootwarden, and Threadwidow now each have an original organ, felt-piano 
 ## Sumo - 2026-12-17
 
 A gold diamond and distance identify the next story destination on the HUD, minimap, and local chart. The marker follows the active encounter or quest phase, stops when the playable line is complete, and does not interfere with boss practice.
+
+## Sumo - 2026-12-17
+
+Added 27 optional story conversation topics: Vaelen before his decision, Lark and three professors at Charterlight, Mirel, and the five Ash-Trenches contacts and records. Marrow and the Foundry foreman now react to the current evidence and allegiance. Asking a question never submits a quest choice. Checked against Windows Unity player references; native visual playtest pending.
