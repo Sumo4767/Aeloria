@@ -16,13 +16,14 @@ namespace Aeloria
         {
             public readonly Vector3 lip;
             public readonly Vector2 outward;
-            public readonly float broad, split, height, scale;
+            public readonly float broad, split, chip, height, scale;
             public CragTap(Vector3 lip, Vector2 at, Vector2 outward, float depth, float runout)
             {
                 this.lip = lip;
                 this.outward = outward;
                 broad = Mathf.PerlinNoise(at.x * .58f / depth + 17f, at.y * .58f / depth + 51f);
                 split = Mathf.PerlinNoise(at.x * 3.4f / depth + 91f, at.y * 3.4f / depth + 18f);
+                chip = Mathf.PerlinNoise(at.x * 21f / depth + 47f, at.y * 21f / depth + 12f);
                 height = depth * Mathf.Lerp(.63f, 1.25f, broad);
                 scale = runout;
             }
@@ -32,7 +33,7 @@ namespace Aeloria
                 if (band == 0) return lip;
                 float drop = band switch
                 {
-                    1 => Mathf.Lerp(.045f, .13f, split),
+                    1 => Mathf.Lerp(.010f, .028f, chip),
                     2 => Mathf.Lerp(.14f, .24f, broad),
                     3 => Mathf.Lerp(.31f, .48f, split),
                     4 => Mathf.Lerp(.54f, .69f, broad),
@@ -41,7 +42,7 @@ namespace Aeloria
                 };
                 float reach = band switch
                 {
-                    1 => Mathf.Lerp(.017f, .083f, split),
+                    1 => Mathf.Lerp(.021f, .089f, chip * chip),
                     2 => Mathf.Lerp(-.038f, .094f, broad),
                     3 => Mathf.Lerp(-.018f, .155f, split),
                     4 => Mathf.Lerp(-.19f, -.035f, broad),
@@ -61,8 +62,8 @@ namespace Aeloria
             {
                 var r = a.At(band);
                 var s = b.At(band);
-                float light = band switch { 1 => 1.03f, 2 => .74f, 3 => .91f, 4 => .62f, 5 => .74f, _ => .54f };
-                float glint = (a.split - b.split) * .50f;
+                float light = band switch { 1 => .88f, 2 => .74f, 3 => .91f, 4 => .62f, 5 => .74f, _ => .54f };
+                float glint = (a.split - b.split) * .50f + (band == 1 ? (a.chip - b.chip) * .23f : 0);
                 ink.Tri(p, q, s, CragTint(stone, light + glint));
                 ink.Tri(p, s, r, CragTint(stone, light - glint - .075f));
                 p = r;
@@ -73,7 +74,7 @@ namespace Aeloria
         static Color32 CragTint(Color32 source, float light) => new(
             (byte)Mathf.Clamp(source.r * light, 0, 255),
             (byte)Mathf.Clamp(source.g * light, 0, 255),
-            (byte)Mathf.Clamp(source.b * light + (1 - light) * 15f, 0, 255), 255);
+            (byte)Mathf.Clamp(source.b * light + (1 - light) * 15f, 0, 255), 0); // Alpha selects carved-rock projection, not transparency.
 
         void BuildFloatingEscarpments()
         {
