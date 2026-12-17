@@ -85,3 +85,8 @@ The v0.3.0 candidate connects the Charterlight hill campus beyond Crown Lantern 
 ## Sumo - 2026-12-17
 
 New chronicles enter the Hush Between before arriving in Ashward. The floating platform practices movement, mouse look, sprint, dash, sword contact, and guard against a non-lethal warden, then opens the Ashward crossing. Prompts use the current bindings. Esc offers skip or return to title without saving; existing chronicles load directly back into their world. Compiled against the Windows Unity player references; native playtest is still pending.
+
+
+## Sumo - 2026-12-17
+
+Sword Skills in the pause menu has four paths: Vanguard, Duelist, Warden and Spellblade. Unlock 20 arts per path and equip any four learned arts across the paths. Use Alt+1 through Alt+4 while on foot with a sword. Points come from damaging sword swings and campaign milestones. Skills, points and loadout belong to the chronicle; all share your current Tether energy pool.

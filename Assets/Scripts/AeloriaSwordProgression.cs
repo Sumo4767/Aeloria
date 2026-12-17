@@ -72,7 +72,7 @@ namespace Aeloria {
     }
 
     void AwardSwordMasteryContact(){
-        if(!sessionStarted||screen!=Screen.Play||InBossPractice||swordSkills.contacts>=SwordSkillCount*ContactsPerSwordPoint)return;
+        if(!sessionStarted||InBossPractice||swordSkills.contacts>=SwordSkillCount*ContactsPerSwordPoint)return;
         int before=SwordPointsEarned;
         swordSkills.contacts++;
         if(SwordPointsEarned>before)StoryNote("+1 Sword Mastery point. Open Sword Skills from the pause menu.");
@@ -85,7 +85,10 @@ namespace Aeloria {
         for(int slot=0;slot<SwordLoadoutSize;slot++){
             if(!keys[swordSkillHotkeys[slot]].wasPressedThisFrame)continue;
             int id=SwordSkillsInSlot(slot);
-            if(available&&SwordSkillUnlocked(id))TryActivateSwordSkill(slot,id);
+            if(available&&SwordSkillUnlocked(id)){
+                if(gear.weapon==RookStaff||gear.weapon==ArchiveStaff)StoryNote("Equip a sword to use sword skills.");
+                else TryActivateSwordSkill(slot,id);
+            }
             return true;
         }
         return false;
