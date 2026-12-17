@@ -2,6 +2,7 @@ Shader "Aeloria/CivicSky"
 {
  Properties {
   _Daylight("Daylight", Range(0,1))=.92
+  [HideInInspector] _AelBelowVista("Below the continent", Range(0,1))=1
   _Twilight("Twilight warmth", Range(0,1))=0
   _SunDirection("Sun direction", Vector)=(-.43,.40,.55,0)
   _MoonDirection("Moon direction", Vector)=(.34,.63,-.61,0)
@@ -14,8 +15,9 @@ Shader "Aeloria/CivicSky"
    #pragma vertex Vert
    #pragma fragment Frag
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+   #include "AeloriaCloudSea.hlsl"
    CBUFFER_START(UnityPerMaterial)
-    float _Daylight,_Twilight;
+    float _Daylight,_Twilight,_AelBelowVista;
     float4 _SunDirection,_MoonDirection;
    CBUFFER_END
    struct In { float4 vertex:POSITION; };
@@ -47,7 +49,7 @@ Shader "Aeloria/CivicSky"
     night+=float3(.28,.34,.46)*star;
     float3 sky=lerp(night,day,_Daylight);
     sky=lerp(sky,dusk,_Twilight*.73);
-    return half4(sky,1);
+    return half4(AeloriaBelowVista(d,sky,.20+.80*_Daylight,saturate(_Twilight*1.24),_AelBelowVista),1);
    }
    ENDHLSL
   }

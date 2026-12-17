@@ -1,5 +1,8 @@
 Shader "Aeloria/TwilightBackdrop" {
- Properties { _PixelMatte ("Hand-painted distance", 2D) = "black" {} }
+ Properties {
+    _PixelMatte ("Hand-painted distance", 2D) = "black" {}
+    [HideInInspector] _AelBelowVista ("Below the continent", Range(0,1)) = 1
+ }
  SubShader {
   Tags { "Queue"="Background" "RenderType"="Background" "PreviewType"="Skybox" "RenderPipeline"="UniversalPipeline" }
   Pass {
@@ -8,6 +11,8 @@ Shader "Aeloria/TwilightBackdrop" {
    #pragma vertex Vert
    #pragma fragment Frag
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+   #include "AeloriaCloudSea.hlsl"
+   float _AelBelowVista;
    TEXTURE2D(_PixelMatte); SAMPLER(sampler_PixelMatte);
    struct A { float4 pos:POSITION; };
    struct V { float4 pos:SV_POSITION; float3 dir:TEXCOORD0; };
@@ -72,7 +77,8 @@ Shader "Aeloria/TwilightBackdrop" {
       daylight=lerp(daylight,float3(.090,.132,.157),cloud*.66);
       daylight+=float3(.59,.271,.094)*topRim*bloom;
       daylight+=step(.99937,solar)*float3(.66,.46,.25)*(1-.68*cloud);
-      return half4(lerp(sky+stellar*float3(.31,.23,.27),daylight,upper),1);
+      float3 backdrop=lerp(sky+stellar*float3(.31,.23,.27),daylight,upper);
+      return half4(AeloriaBelowVista(d,backdrop,lerp(.39,.92,upper),.24+upper*.58,_AelBelowVista),1);
    }
    ENDHLSL
   }

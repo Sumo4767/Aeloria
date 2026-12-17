@@ -46,6 +46,7 @@ namespace Aeloria {
     Transform walker,walkerArt;
     Camera storyCamera;
     Material twilightSky;
+    static readonly int BelowVistaVisibility=Shader.PropertyToID("_AelBelowVista");
     Adversary rival,scout,widow;
     LineRenderer castGlyph;
     Vector3 dashDirection;
@@ -73,7 +74,7 @@ namespace Aeloria {
         storyCamera=cam.AddComponent<Camera>();storyCamera.tag="MainCamera";
         storyCamera.clearFlags=CameraClearFlags.SolidColor;storyCamera.backgroundColor=new Color(.20f,.105f,.24f);
         var sky=Resources.Load<Shader>("AeloriaTwilight");
-        if(sky&&sky.isSupported){twilightSky=new Material(sky);twilightSky.SetTexture("_PixelMatte",PaintAshwardAtlas());RenderSettings.skybox=twilightSky;storyCamera.clearFlags=CameraClearFlags.Skybox;}
+        if(sky&&sky.isSupported){twilightSky=new Material(sky);twilightSky.SetTexture("_PixelMatte",PaintAshwardAtlas());twilightSky.SetFloat(BelowVistaVisibility,0);RenderSettings.skybox=twilightSky;storyCamera.clearFlags=CameraClearFlags.Skybox;}
         storyCamera.fieldOfView=53;storyCamera.farClipPlane=270;storyCamera.nearClipPlane=.13f;
         cam.AddComponent<AudioListener>();InitInkPresentation();BuildAeloriaSound();
         var light=new GameObject("Violet twilight key");light.transform.SetParent(transform,false);
@@ -147,6 +148,8 @@ namespace Aeloria {
     }
     void SetStoryScreen(Screen next){
         screen=next;introLensBeat=-1;prologueSoundBeat=-1;
+        if(twilightSky)twilightSky.SetFloat(BelowVistaVisibility,
+            next==Screen.Title||next==Screen.Intro||(next==Screen.Settings&&settingsReturn==Screen.Title)?0:1);
         if(next==Screen.Title){ResetDesignerSession();ResetAeloriaHouseRoom();ClearTetherArts();}else if(next!=Screen.Play)HideTetherArt();
         if(next!=Screen.Title){aelMusicPanel=false;CancelDeleteChronicle();}
         if(next!=Screen.Intro&&prologueWalker)prologueWalker.enabled=false;
