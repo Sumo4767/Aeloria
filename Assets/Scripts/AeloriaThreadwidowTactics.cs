@@ -83,6 +83,19 @@ namespace Aeloria
                 w[(int)ThreadwidowAttack.Shear]*=1.25f;
                 w[(int)ThreadwidowAttack.CastWeb]*=.68f;
             }
+            if(arcOneSpiderSeveredCount>0)
+            {
+                int claws=(ThreadwidowLimbSevered(0)?0:1)+(ThreadwidowLimbSevered(4)?0:1);
+                w[(int)ThreadwidowAttack.TwinNeedle]*=claws==0?0:claws==1?.52f:1;
+                bool forelegs=claws>0||!ThreadwidowLimbSevered(1)||!ThreadwidowLimbSevered(5);
+                w[(int)ThreadwidowAttack.Shear]*=!forelegs?0:arcOneSpiderSeveredCount>=6?.46f:.84f;
+                // With the front gone, close-range silk still threatens the player
+                // but no invisible claw performs a contact attack.
+                if(!forelegs&&d>=.60f&&d<4.1f)w[(int)ThreadwidowAttack.CastWeb]=3.4f;
+                w[(int)ThreadwidowAttack.SkitterLunge]*=arcOneSpiderSeveredCount>=5?0:.66f;
+                w[(int)ThreadwidowAttack.Loomfall]*=arcOneSpiderSeveredCount>=3?0:.72f;
+                w[(int)ThreadwidowAttack.SpindleFan]*=1f+arcOneSpiderSeveredCount*.095f;
+            }
             if(arcOneSpider.tetherRootLeft>0)
             {
                 w[(int)ThreadwidowAttack.SkitterLunge]=0;
@@ -162,6 +175,7 @@ namespace Aeloria
                 WidowPace.Recoil=>4.25f,_=>0};
             if(speed<=0)return 0;
             Vector3 wish=arcOneSpiderPace==WidowPace.Approach?ahead:arcOneSpiderStep;
+            speed*=Mathf.Max(.44f,1f-arcOneSpiderSeveredCount*.085f);
             if(f.tetherChillLeft>0)speed*=.56f;
             if(!TryStepArcOneSpider(wish*(speed*dt))){arcOneSpiderPaceLeft=0;return 0;}
             return arcOneSpiderPace==WidowPace.SideBurst?1f:.74f;

@@ -21,7 +21,7 @@ namespace Aeloria {
         public GearChronicle gear;public MeridianChronicle meridian;public SwordSkillChronicle swordSkills;public EncounterFateChronicle encounterFates;
     }
     sealed class Adversary {
-        public Transform root,rig,arm,forelimb;
+        public Transform root,rig,arm,forelimb,hurtAnchor;
         public float health,max,hit,warm,recover,guardStagger,guardLeft,guardGap,manaGap,windMax,poseRelease,poseReleaseMax;
         public bool manaWind;
         public Vector3 manaTarget;

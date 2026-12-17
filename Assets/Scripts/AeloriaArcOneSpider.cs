@@ -48,7 +48,7 @@ namespace Aeloria
             if(arcOneSpider?.root){arcOneSpider.root.gameObject.SetActive(false);Destroy(arcOneSpider.root.gameObject);}
             if(widow==arcOneSpider)widow=null;
             arcOneSpider=null;arcOneSpiderArt=null;arcOneSpiderFighting=false;
-            arcOneSpiderFall=0;
+            arcOneSpiderFall=0;ResetThreadwidowLimbState();
             RestoreArcOneSpiderLootAtAltar();
             ClearArcOneSpiderAttack();
             RefreshArcOneSpiderBook();
@@ -67,24 +67,26 @@ namespace Aeloria
             if(arcOneSpiderDefeated||arcOneSpiderFighting)return;
             if(arcOneSpider==null||!arcOneSpider.root)
             {
-                var root=EchoArtPivot(arcOneSpiderArena,ArcOneSpiderName+" / attackable at planted legs",Vector3.zero);
+                var root=EchoArtPivot(arcOneSpiderArena,ArcOneSpiderName+" / animated torso and severable limbs",Vector3.zero);
                 arcOneSpider=new Adversary{root=root,type=Thread,health=ArcOneSpiderMax,max=ArcOneSpiderMax};
                 arcOneSpiderArt=BuildArcOneSpiderArt(root);
                 arcOneSpider.rig=arcOneSpiderArt.root;
+                arcOneSpider.hurtAnchor=arcOneSpiderArt.breast;
             }
             arcOneSpider.root.gameObject.SetActive(true);
             arcOneSpider.root.SetPositionAndRotation(SpiderFloorAt(0,6.75f,.035f),Quaternion.Euler(0,180,0));
-            arcOneSpider.health=ArcOneSpiderMax;arcOneSpider.down=false;
+            arcOneSpider.health=ArcOneSpiderMax;arcOneSpider.down=false;ResetThreadwidowLimbState();
             arcOneSpider.hit=arcOneSpider.tetherChillLeft=arcOneSpider.tetherRootLeft=arcOneSpider.tetherChillGap=arcOneSpider.tetherRootGap=0;
             arcOneSpider.guardStagger=0;arcOneSpider.recover=.80f;
             arcOneSpiderFighting=true;arcOneSpiderAge=arcOneSpiderFall=0;arcOneSpiderAttacks=0;widow=arcOneSpider;
             ClearArcOneSpiderAttack();ResetArcOneSpiderTactics();PoseArcOneSpider(0,0,0,0);
-            StoryNote("The Threadwidow wakes. Watch the forelegs. Strike where they touch stone.");
+            StoryNote("Cut the legs to lower its torso, or lock on and aim magic at its body.");
         }
 
         void TickArcOneSpider(float dt)
         {
             if(!arcOneSpiderArena||screen!=Screen.Play||!walker||dt<=0)return;
+            TickThreadwidowSeverFx(dt);
             var p=walker.position;var q=p-arcOneSpiderFloor;
             bool inside=InArcOneSpiderChamber(p)&&q.z>=-13.8f;
             if(arcOneSpiderDefeated)
@@ -248,19 +250,7 @@ namespace Aeloria
         {
             nearest=float.PositiveInfinity;
             if(foe==null||foe!=arcOneSpider||arcOneSpiderArt==null||!arcOneSpiderFighting||foe.down||!foe.root)return false;
-            float reach=BladeReach();
-            float low=BladeAngleLow(),high=BladeAngleHigh();
-            var from=walker.position+Vector3.up*1.05f;
-            for(int i=0;i<arcOneSpiderArt.feet.Length;i++)
-            {
-                Vector3 target=arcOneSpiderArt.root.TransformPoint(arcOneSpiderArt.feet[i]+Vector3.up*.31f);
-                Vector3 to=target-from;float height=Mathf.Abs(to.y);to.y=0;
-                float distance=to.magnitude;
-                if(distance<.04f||distance>reach||distance>=nearest||height>1.16f)continue;
-                float angle=Vector3.SignedAngle(bladeFacing*Vector3.forward,to,Vector3.up);
-                if(angle>=low&&angle<=high&&TetherWorldClear(from,target)){nearest=distance;arcOneSpiderBladeContact=target;}
-            }
-            return nearest<float.PositiveInfinity;
+            return FindThreadwidowBladePart(BladeReach(),BladeAngleLow(),BladeAngleHigh(),out nearest);
         }
 
         // An unclaimed drop is recovered to the fixed nave altar after reloading.

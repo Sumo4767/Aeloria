@@ -121,7 +121,10 @@ namespace Aeloria {
     void ResolveBladeContact(Adversary foe,float force){
         float healthBefore=foe.health;
         BreakSwordGuard(foe);
-        HitAdversary(foe,AeloriaEcho.Magic.Unmarked,force+ConsumeParryRiposte(foe));
+        float strength=force+ConsumeParryRiposte(foe);
+        if(foe==arcOneSpider)strength=AdjustThreadwidowBladeDamage(foe,strength);
+        if(strength<=0)return;
+        HitAdversary(foe,AeloriaEcho.Magic.Unmarked,strength);
         if(!bladeMasteryAwarded&&foe.health<healthBefore){
             bladeMasteryAwarded=true;AwardSwordMasteryContact();
         }

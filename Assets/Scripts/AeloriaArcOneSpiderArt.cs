@@ -9,7 +9,7 @@ namespace Aeloria
             public Transform root,breast,palps,abdomen,silkMouth;
             public readonly Transform[] thighs=new Transform[8], stilt=new Transform[8], hooks=new Transform[8],
                 veins=new Transform[8], knees=new Transform[8], silk=new Transform[3];
-            public readonly Vector3[] feet=new Vector3[8];
+            public readonly Vector3[] hips=new Vector3[8], ankles=new Vector3[8];
         }
 
         void ArcOneSpiderWall(string name,Vector3 position,Vector3 size)
@@ -177,11 +177,13 @@ namespace Aeloria
             float coil=raise*(lunge?1:vault?1.26f:0);
             float fold=vault?Mathf.Clamp01(coil*.76f+arcOneSpiderHop*.21f):0;
             a.root.localPosition=Vector3.up*(arcOneSpiderHop*(1-slump));
-            a.breast.localPosition=new Vector3(sheer?-raise*.35f:0,
-                Mathf.Lerp(4.67f+pulse*.10f+(web?1.02f:.43f)*raise-.90f*strike-coil*.96f,1.08f,slump),
+            float injury=(1-slump)*Mathf.Min(3.22f,arcOneSpiderSeveredCount*1.02f);
+            float limp=(1-slump)*ThreadwidowLegLean();
+            a.breast.localPosition=new Vector3((sheer?-raise*.35f:0)+limp*.26f,
+                Mathf.Lerp(4.67f+pulse*.10f+(web?1.02f:.43f)*raise-.90f*strike-coil*.96f,1.08f,slump)-injury,
                 (sheer?-.30f:lunge?-.92f:.55f)*raise);
             a.breast.localRotation=Quaternion.Euler((web?-18f:-8f)*raise+14f*strike+27f*slump,0,
-                raise*(sheer?-12:2)+slump*30f);
+                raise*(sheer?-12:2)+slump*30f+limp*17f);
             a.abdomen.localRotation=Quaternion.Euler(raise*(web?16:3)+pulse*2f,0,slump*16f);
             for(int s=0;s<a.silk.Length;s++)
             {
@@ -199,16 +201,18 @@ namespace Aeloria
                 float cue=lead*raise*(web?.46f:sheer?(side<0?.95f:.26f):vault?.18f:lunge?.76f:1);
                 var hip=a.breast.localPosition+new Vector3(side*.80f,-.12f,lane*.60f-.25f);
                 var knee=new Vector3(side*(2.32f+.53f*(1.5f-Mathf.Abs(lane))+.52f*cue),
-                    Mathf.Lerp(6.38f+.39f*lift+pulse*.085f+cue*.79f,1.47f-.18f*j,slump),
+                    Mathf.Lerp(6.38f+.39f*lift+pulse*.085f+cue*.79f,1.47f-.18f*j,slump)-injury*.71f,
                     lane*1.33f+.38f*swing+cue*.38f);
                 var foot=new Vector3(side*(4.47f+.55f*(1.5f-Mathf.Abs(lane))-.94f*cue+.41f*slump-1.46f*fold),
                     .055f+(.56f*lift+cue*2.48f+fold*.60f)*(1-slump),
                     lane*2.11f+.77f*swing+cue*(sheer?-.39f:lunge?-.82f:1.48f)+lead*.91f*strike-lane*fold*.41f);
-                a.feet[i]=foot;
+                a.hips[i]=hip;
                 var ankle=foot+new Vector3(-side*.17f,.48f,-.10f);
+                a.ankles[i]=ankle;
                 var tip=foot+new Vector3(side*.28f,-.035f,.15f);
                 a.knees[i].localPosition=knee;
-                EchoArtLink(a.thighs[i],hip,knee,.37f,.34f,true);
+                var distal=ThreadwidowLimbSevered(i)?Vector3.Lerp(hip,knee,.16f):knee;
+                EchoArtLink(a.thighs[i],hip,distal,.37f,.34f,true);
                 EchoArtLink(a.stilt[i],knee,ankle,.305f,.32f,true);
                 EchoArtLink(a.hooks[i],ankle,tip,.195f,.222f,true);
                 EchoArtLink(a.veins[i],knee+new Vector3(side*.099f,.021f,.051f),
