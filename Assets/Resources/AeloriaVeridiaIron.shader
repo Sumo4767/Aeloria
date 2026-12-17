@@ -33,8 +33,26 @@ Shader "Aeloria/VeridiaIron"
         p+=dot(p,p.yzx+33.33);
         return frac((p.x+p.y)*p.z);
       }
+      float Veil(float2 p){
+        float2 k=floor(p),f=frac(p); f=f*f*(3.0-2.0*f);
+        return lerp(lerp(Hash(float3(k,3)),Hash(float3(k+float2(1,0),3)),f.x),
+                     lerp(Hash(float3(k+float2(0,1),3)),Hash(float3(k+1,3)),f.x),f.y);
+      }
       float Snap(float value,float steps){return floor(saturate(value)*steps+.5)/steps;}
       half4 Frag(Pixel p):SV_Target {
+        if(_DockMode>3.5){
+          float2 uv=floor(p.dock.xy*4.0)*.25;
+          float y=saturate((uv.y+12)/105);
+          float smoke=Veil(uv*float2(.023,.12))*.68+Veil(uv*float2(.074,.25)+2)*.32;
+          float upper=Snap(saturate((uv.y-35)/57),12);
+          float3 sky=lerp(float3(.24,.098,.051),float3(.091,.062,.073),upper);
+          float veil=Snap(smoke,11);
+          float flare=exp(-dot((uv-float2(-44,35))*float2(.010,.046),(uv-float2(-44,35))*float2(.010,.046)));
+          float3 copper=float3(.43,.187,.087)*flare*(.42+.58*veil);
+          sky+=copper*(1-y*.61);
+          sky*=.82+veil*.56;
+          return half4(sky,1);
+        }
         float3 n=normalize(p.normal);
         float3 chip=floor(p.dock*12.0+.23);
         float coarse=Hash(floor(p.dock*.7));
@@ -58,7 +76,7 @@ Shader "Aeloria/VeridiaIron"
         float dist=distance(GetCameraPositionWS(),p.world);
         float strata=smoothstep(-6,52,p.dock.y);
         float steam=.65+.35*Hash(floor(p.dock*.057));
-        float haze=smoothstep(24,155,dist)*steam;
+        float haze=smoothstep(28,197,dist)*steam;
         float3 air=lerp(float3(.206,.085,.043),float3(.236,.126,.085),strata);
         color=lerp(color,air,haze*(_DockMode>2.5?.38:.79));
         return half4(color,1);

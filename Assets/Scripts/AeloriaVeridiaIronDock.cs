@@ -5,9 +5,9 @@ using UnityEngine.Rendering;
 namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     const int ViCinder=0,ViStone=1,ViRim=2,ViIron=3,ViSteel=4,ViCopper=5,ViVerdigris=6,
-        ViAmber=7,ViHeat=8,ViTeal=9,ViCloth=10,ViSkyIron=11;
+        ViAmber=7,ViHeat=8,ViTeal=9,ViCloth=10,ViSkyIron=11,ViSmog=12;
     static readonly int[] veridiaIronInks={0x30292C,0x51413A,0x8B6B50,0x302C2D,0x68676A,0xAC622D,
-        0x547978,0xFFAC4E,0xFFDE8B,0x83DAC3,0x795045,0x51414B};
+        0x547978,0xFFAC4E,0xFFDE8B,0x83DAC3,0x795045,0x51414B,0xC17958};
     Transform veridiaIronDockRoot;
     Material[] veridiaIronDockPaint;
 
@@ -30,6 +30,7 @@ namespace Aeloria {
         BuildVeridiaScrappers();
         BuildVeridiaFoundryGalleries();
         BuildVeridiaApexDocks();
+        BuildVeridiaCinderVeil();
     }
 
     void VeridiaDeck(SolvathMesh b,float x0,float z0,float x1,float z1,string name){
@@ -313,6 +314,19 @@ namespace Aeloria {
         }
         VeridiaRender("III / Apex docks: moored silhouettes and high cranes over the furnace haze",b);
     }
+    void BuildVeridiaCinderVeil(){
+        var b=new SolvathMesh();
+        // A curved, depth-tested painted sky behind the upper docks. Its haze
+        // stays local to Veridia and never changes Solvath or the flight camera.
+        for(int i=0;i<12;i++){
+            float a=Mathf.Lerp(-1.05f,1.05f,i/12f);
+            float c=Mathf.Lerp(-1.05f,1.05f,(i+1)/12f);
+            Vector3 At(float t,float y)=>new(165f*Mathf.Sin(t),y,27+111f*Mathf.Cos(t));
+            b.Quad(ViSmog,At(a,-25),At(c,-25),At(c,101),At(a,101));
+        }
+        VeridiaRender("Cinder veil / distant amber smog behind the Apex",b);
+    }
+
     void VeridiaCollider(string name,Vector3 at,Vector3 size,Quaternion? rotation=null){
         var t=new GameObject(name).transform;t.SetParent(veridiaIronDockRoot,false);
         t.localPosition=at;t.localRotation=rotation??Quaternion.identity;
@@ -348,7 +362,7 @@ namespace Aeloria {
         var mat=new Material(shader){name="Veridia / local metal and ash "+ink};
         mat.SetColor("_BaseColor",new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255));
         if(mat.HasProperty("_DockMode"))
-            mat.SetFloat("_DockMode",ink is ViAmber or ViHeat or ViTeal?3:ink is ViCopper or ViVerdigris?2:ink is ViIron or ViSteel?1:0);
+            mat.SetFloat("_DockMode",ink==ViSmog?4:ink is ViAmber or ViHeat or ViTeal?3:ink is ViCopper or ViVerdigris?2:ink is ViIron or ViSteel?1:0);
         solvathResources.Add(mat);return veridiaIronDockPaint[ink]=mat;
     }
  }
