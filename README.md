@@ -2,7 +2,7 @@
 
 A playable dark-fantasy game prototype set above a cloud sea. Explore Solvath as a Tether-Walker, follow Vaelen to the Root-Spire, and decide what its seal becomes.
 
-**Current Unity development preview (0.4.3):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down until the Conclave brings it down. In the Ash-Trenches, work with Marrow or take the Directorate route to open the Foundry Ring, its workshops and service walkway. The upper Apex and the rest of the Iron-Spire chapter remain future work. A bridge off Ashwatch adds Vesperglass Reach, with a shrine and clifftop paths. **M** opens the atlas and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
+**Current Unity development preview (0.4.4):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down until the Conclave brings it down. In the Ash-Trenches, work with Marrow or take the Directorate route to open the Foundry Ring, its workshops and service walkway. The upper Apex and the rest of the Iron-Spire chapter remain future work. A bridge off Ashwatch adds Vesperglass Reach, with a shrine and clifftop paths. **M** opens the atlas and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
 
 ## Play on Windows
 

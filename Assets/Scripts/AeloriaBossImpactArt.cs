@@ -81,6 +81,24 @@ namespace Aeloria {
     void BossBlood(Vector3 p,Vector3 away,bool ichor,bool final=false){
         BossBurst(p,0f,ichor?BossInk.Ichor:BossInk.Blood,0f,final?22:10,away,52f);
     }
+    void PaintExecutionSpray(Vector3 contact,Vector3 away,BossInk ink){
+        // Use the existing pixel-ink batch, but keep the impact visible while the fate scene owns the camera.
+        away.y=0;
+        if(away.sqrMagnitude<.01f)away=Vector3.forward;
+        away.Normalize();
+        int count=ActiveGraphicsPreset==GraphicsPreset.Low?8:ActiveGraphicsPreset==GraphicsPreset.Medium?16:28;
+        float now=Time.unscaledTime;
+        for(int i=0;i<count&&bossChips.Count<160;i++){
+            float fan=(BossArtRoll()*2f-1f)*(i<6?41f:77f);
+            Vector3 d=Quaternion.Euler(0,fan,0)*away;
+            float speed=.75f+BossArtRoll()*(i<6?4.55f:2.5f);
+            float lift=.95f+BossArtRoll()*2.8f;
+            Color pigment=Color.Lerp(bossDark[(int)ink],i%4==0?bossLight[(int)ink]:bossColor[(int)ink],.32f+BossArtRoll()*.68f);
+            Vector3 p=contact+d*(.06f+BossArtRoll()*.12f)+Vector3.up*((BossArtRoll()-.5f)*.24f);
+            bossChips.Add(new BossChip(p,d*speed+Vector3.up*lift,pigment,now,
+                .37f+BossArtRoll()*.40f,(i<6?.086f:.028f)+BossArtRoll()*.065f,BossArtRoll()*12f-6f));
+        }
+    }
     void PaintRootwardenImpact(){
         if(wardMove==RootwardenMove.RootEruption){
             for(int i=0;i<WardRoots;i++)BossBurst(wardSites[i],1f,BossInk.Root,i==0?1.1f:.24f,13);
@@ -144,18 +162,20 @@ namespace Aeloria {
     }
     void UpdateBossCombatArt(float dt){
         bossShakeLeft=Mathf.Max(0,bossShakeLeft-dt);
-        if(screen!=Screen.Play){
+        bool play=screen==Screen.Play;
+        bool execution=enemyExecution!=null||screen==Screen.VaelenExecution;
+        if(!play&&!execution){
             if(bossCombatRenderer)bossCombatRenderer.enabled=false;
             bossChips.Clear();bossShockwaves.Clear();bossShakeLeft=0;
             return;
         }
         float now=Time.unscaledTime;
-        bool loom=arcOneSpiderFighting&&!arcOneSpiderDefeated&&arcOneSpider!=null&&arcOneSpider.root&&
+        bool loom=play&&arcOneSpiderFighting&&!arcOneSpiderDefeated&&arcOneSpider!=null&&arcOneSpider.root&&
             arcOneSpiderMove==ThreadwidowAttack.Loomfall&&(arcOneSpiderWind>0||arcOneSpiderActive>0);
-        bool rootTiles=wardActive&&!wardWon&&wardMove==RootwardenMove.RootEruption&&wardWind>0;
+        bool rootTiles=play&&wardActive&&!wardWon&&wardMove==RootwardenMove.RootEruption&&wardWind>0;
         var knight=rival;
         VaelenSpecialState embers=null;
-        bool vaelen=knight!=null&&knight.root&&!knight.down&&!knight.ally&&knight.pending;
+        bool vaelen=play&&knight!=null&&knight.root&&!knight.down&&!knight.ally&&knight.pending;
         bool mana=vaelen&&knight.manaWind;
         bool steps=vaelen&&vaelenSpecials.TryGetValue(knight,out embers)&&embers.pose==VaelenSpecial.EmberSteps;
         if(!loom&&!rootTiles&&!mana&&!steps&&bossChips.Count==0&&bossShockwaves.Count==0){

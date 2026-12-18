@@ -10,7 +10,7 @@ namespace Aeloria {
         public Vector3 at,heading,impactPoint,eye,aim;
         public Transform target,rig;
         public Quaternion rigStart,walkerStart;
-        public string name;
+        public string name; public BossInk impactInk;
         public bool echo,staff,hit;
     }
     EnemyExecutionBeat enemyExecution;
@@ -23,7 +23,7 @@ namespace Aeloria {
     };
 
     bool BeginEnemyExecution(Transform target,Action impact)=>BeginEnemyExecutionShot(target,null,"",impact,null);
-    bool BeginEnemyExecutionShot(Transform target,Transform rig,string name,Action impact,Action finish){
+    bool BeginEnemyExecutionShot(Transform target,Transform rig,string name,Action impact,Action finish,BossInk impactInk=BossInk.Blood){
         if(enemyExecution!=null||!sessionStarted||!walker||!walkerArt||InBossPractice||screen!=Screen.EncounterFate||impact==null)return false;
         var delta=target?Vector3.ProjectOnPlane(target.position-walker.position,Vector3.up):Vector3.zero;
         Vector3 heading=delta.sqrMagnitude>.03f?delta.normalized:walkerArt.forward;
@@ -52,7 +52,7 @@ namespace Aeloria {
         var contact=at+Vector3.up*(useEcho?.94f:Mathf.Clamp(.96f+(target.position.y-start.y)*.38f,.64f,1.26f));
         enemyExecution=new EnemyExecutionBeat{impact=impact,finish=finish,began=Time.unscaledTime,at=at,heading=heading,impactPoint=contact,
             eye=eye,aim=aim,target=target,rig=rig,rigStart=rig?rig.localRotation:Quaternion.identity,
-            walkerStart=walkerArt.rotation,name=name,echo=useEcho,staff=GearWeaponStyle==2||GearWeaponStyle==4};
+            walkerStart=walkerArt.rotation,name=name,impactInk=impactInk,echo=useEcho,staff=GearWeaponStyle==2||GearWeaponStyle==4};
         PrepareExecutionArt();
         if(useEcho){
             executionRemnant.position=at+Vector3.up*.87f;
@@ -82,7 +82,7 @@ namespace Aeloria {
         if(beat.age>=EnemyExecutionContact&&!beat.hit){
             beat.hit=true;
             var impact=beat.impact;beat.impact=null;
-            PlayExecutionContact(beat.impactPoint,beat.heading,!beat.staff);
+            PlayExecutionContact(beat.impactPoint,beat.heading,!beat.staff,beat.echo,beat.impactInk);
             impact?.Invoke();
         }
         float settle=Mathf.SmoothStep(0,1,Mathf.InverseLerp(EnemyExecutionContact,1.03f,beat.age));
@@ -172,12 +172,13 @@ namespace Aeloria {
         attack=oldAttack;bladePattern=oldPattern;pendingMagic=oldMagic;
     }
 
-    void PlayExecutionContact(Vector3 position,Vector3 heading,bool steel=true){
+    void PlayExecutionContact(Vector3 position,Vector3 heading,bool steel=true,bool spectral=false,BossInk ink=BossInk.Blood){
         if(bladeClash&&bladeClips!=null){
             bladeClash.transform.position=position;bladeClash.pitch=steel?.76f:.66f;
-            bladeClash.PlayOneShot(bladeClips[1,2],.91f*aelEffectsGain);
+            if(steel&&!spectral)bladeClash.PlayOneShot(bladeClips[1,2],.26f*aelEffectsGain);
         }
-        BossQuake(position,.68f);
+        PlayExecutionFoley(position,steel,spectral);
+        PaintExecutionSpray(position,heading,spectral?BossInk.Sorcery:ink);
     }
 
     void ApplyEnemyExecutionFraming(){

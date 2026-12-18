@@ -1,6 +1,6 @@
 # Aeloria: Story, goals, and ideas
 
-**Current public build:** [v0.4.3](https://github.com/Sumo4767/Aeloria/releases/tag/v0.4.3) includes the playable end of Arc I and Veridia's Ash-Trenches and Foundry Ring. The later acts, regions, and endings below are plans unless marked playable. Full campaign spoilers follow.
+**Current public build:** [v0.4.4](https://github.com/Sumo4767/Aeloria/releases/tag/v0.4.4) includes the playable end of Arc I and Veridia's Ash-Trenches and Foundry Ring. The later acts, regions, and endings below are plans unless marked playable. Full campaign spoilers follow.
 
 **Current development focus:** Solvath only. The Pilgrim Road opens up Cedarfell Bellcourt, Hollowglass Gorge, Lantern Refuge, and the High Lantern Overlook. The north has cool valleys, warm light, weathered shelves, amber trees, and a rideable refuge horse. The clearing is an uninterrupted playable vista. Reedwater terraces, Lamplighter Falls, Lantern Arches, and the outer River Gate court are walkable and rideable. The city has five connected districts and the upper castle court. Outside the western passes a 96 km² streamed frontier has six small cultures, linked roads, and optional monuments and activities. Charterlight teaches seven optional runes; five more come from outdoor grimoires without needing school. The Three Horizons are future work.
 

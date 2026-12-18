@@ -86,7 +86,8 @@ namespace Aeloria {
         }
         if(age>=VaelenExecutionContact&&!vaelenExecutionHit){
             vaelenExecutionHit=true;
-            if(vaelenWalkerStaged)PlayExecutionContact(rival.root.position+Vector3.up*.91f,vaelenExecutionFacing);
+            var direction=vaelenWalkerStaged?vaelenExecutionFacing:rival.root.position-walker.position;
+            PlayExecutionContact(rival.root.position+Vector3.up*.91f,direction,GearWeaponStyle!=2&&GearWeaponStyle!=4);
         }
         PoseVaelen(rival,0,0,false,false,0);
     }

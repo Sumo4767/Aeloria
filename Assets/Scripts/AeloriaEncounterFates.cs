@@ -127,7 +127,8 @@ namespace Aeloria {
                 if(!EncounterAwaitingFate(id))return;
                 encounterFates.encounters[id]=FateExecuted;
                 ApplyEncounterFateReward(id,FateExecuted);
-            },()=>CompleteEncounterFate(id,FateExecuted));
+            },()=>CompleteEncounterFate(id,FateExecuted),
+                id==FateRootwarden?BossInk.Root:id==FateThreadwidow||id==FateGrove?BossInk.Ichor:BossInk.Blood);
             return;
         }
         if(result==FateBound){if(!TryEncounterBind(id))return;}

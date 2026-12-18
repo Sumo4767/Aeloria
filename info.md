@@ -123,3 +123,8 @@ The Crown of Brass has an armored hull with four visible mana drives. The first 
 0.4.3 adds a movable, zoomable atlas and 17 per-chronicle waystones across Solvath and Veridia. Attune each in person and select an unlocked destination on the atlas; the skiff still handles travel between continents. Fixed timber and iron signs replace floating area names. Root and Frost launch bolts that can miss or hit walls. Execute has a timed strike and recovery, with a low Vaelen camera from the surrender through the choice and finish. Sword slots use 5-8 by default and can each be rebound. All 80 arts have distinct animated poses and weapon paths.
 
 The six stats cap at 100, preserving existing ranks. Combat and the three-target Charterlight drill yield stat points. Each of the six equipped grimoires gives two spells with no passive mana discount; learned runes are kept. Side-running and dash pose sets were revised. Isolated Unity tests verified existing chronicles, travel and collision, execution timing and camera, key migration, all 80 sword motions, all 12 grimoire spell casts, stat training/caps, and run/dash pose geometry. The Windows package is associated with the v0.4.3 release tag.
+
+
+## Sumo - 2026-12-18
+
+Execution finishing blows in 0.4.4 emit directional pixel blood or creature/spectral pigment at contact, with original positional steel, staff and echo foley. Isolated Unity verified the one-shot effect in the execution renderer, positional volume and mute, and unchanged Vaelen choice, timing and save behavior.
