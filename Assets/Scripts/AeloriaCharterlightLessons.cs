@@ -119,6 +119,42 @@ namespace Aeloria
                 Table(0,4.15f,3.13f,1.22f);
                 CivicSign("MOONFLOWER SHADING BENCH",P(0,2.95f,6.5f),0,38);
             }
+            // Keep furniture by walls and desks, clear of the aisles, spell lanes and gallery stairs.
+            void Seat(string use,float x,float z,float width)
+            {
+                Prop(use,77,P(x,.25f,z),new Vector3(width,.5f,.45f));
+                b.Box(65,P(x,.51f,z),new Vector3(width+.035f,.14f,.59f),Quaternion.identity);
+            }
+            for(int s=-1;s<=1;s+=2){
+                if(kind==1){
+                    for(int row=0;row<4;row++)
+                        Seat("scholars' lecture bench",s*7.4f,-7.55f+row*4.3f,4.95f);
+                }else if(kind==2){
+                    Seat("archive reading bench",s*7.6f,.31f,2.65f);
+                    if(s<0){
+                        Prop("archivist's accession chest",65,P(-hx+1.6f,.39f,1.8f),new Vector3(1.38f,.78f,2.24f));
+                        for(int j=0;j<3;j++)
+                            b.Box(j==0?74:63,P(-hx+1.65f,.87f,1.15f+j*.56f),new Vector3(.46f,.17f,.36f),Quaternion.identity);
+                    }
+                }else if(kind==3){
+                    Seat("admissions queue bench",s*(hx-2.06f),-8.8f,1.52f);
+                    Seat("admissions queue bench",s*(hx-2.06f),-6.6f,1.52f);
+                    b.Box(47,P(s*2.1f,.065f,-5.3f),new Vector3(.16f,.036f,6.7f),Quaternion.identity);
+                }else if(kind==4){
+                    Seat("duelists' waiting bench",s*(hx-3.0f),-8.75f,3.16f);
+                    Prop("practice equipment chest",63,P(s*(hx-1.72f),.4f,-5.95f),new Vector3(1.04f,.8f,1.52f));
+                    b.Tube(62,74,P(s*(hx-1.36f),.02f,-5.7f),P(s*(hx-1.6f),2.14f,-5.6f),.061f,.044f,5);
+                    b.Tube(62,74,P(s*(hx-1.33f),.02f,-6.2f),P(s*(hx-1.6f),1.87f,-6.1f),.06f,.038f,5);
+                }else if(kind==5){
+                    float x=s*(hx-1.62f);
+                    Prop("conservatory potting supply shelf",65,P(x,.76f,3.75f),new Vector3(1.01f,1.52f,2.6f));
+                    for(int j=0;j<4;j++){
+                        float z=2.85f+j*.57f;
+                        b.Tube(63,48,P(x,1.51f,z),P(x,1.87f,z),.127f,.198f,6);
+                        b.Disc(19,P(x,1.85f,z),.173f,.173f,8);
+                    }
+                }
+            }
         }
 
         void BuildCharterlightSpire()

@@ -43,6 +43,7 @@ namespace Aeloria
                 new("Ash-Trenches",BrassSite(-22,15)-Vector3.up*.13f,2),
                 new("Foundry Ring",FoundryRingWorld(96,110)-Vector3.up*.12f,3),
                 new("Gilded Apex",GildedApexWorld(165,88)-Vector3.up*.13f,4),
+                new("Upper Crown",UpperApexWorld(289,108)-Vector3.up*.13f,4),
             };
         }
         sealed class WaystoneArt

@@ -88,14 +88,14 @@ namespace Aeloria
                 nearbyText=InteractHint(ApexAccessible?"Ride the lift to the Gilded Apex":"Inspect the Apex lift");
                 if(pressed){
                     if(!ApexAccessible)StoryNote("The inspector wants proof of the missing workers. Read the Night Bunks roster after opening the relief bypass.");
-                    else{EnterMeridian(ApexEntry,90);if(NearMeridian(walker.position,ApexEntry))SaveWorld();}
+                    else BeginApexLiftRide(true);
                 }
                 return true;
             }
             if(!ApexAccessible||!InVeridiaApex(p))return false;
             if(Near(ApexEntry,2.55f)){
                 nearbyText=InteractHint("Ride the lift down to the Foundry Ring");
-                if(pressed){EnterMeridian(ApexFoundryLift,90);if(NearMeridian(walker.position,ApexFoundryLift))SaveWorld();}
+                if(pressed)BeginApexLiftRide(false);
                 return true;
             }
             if(Near(ApexClerk)){

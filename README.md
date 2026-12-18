@@ -2,7 +2,7 @@
 
 A playable dark-fantasy game prototype set above a cloud sea. Explore Solvath as a Tether-Walker, follow Vaelen to the Root-Spire, and decide what its seal becomes.
 
-**Current Unity development preview (0.5.0):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down until the Conclave brings it down. In the Ash-Trenches, work with Marrow or take the Directorate route to open the Foundry Ring, its workshops and service walkway. After opening the relief bypass, reread the Night Bunks roster and take the Maintenance Vista lift to the Gilded Apex. Both approaches reach the glass observatory, boardroom, and docks. The later Iron-Spire finale remains future work. A bridge off Ashwatch adds Vesperglass Reach, with a shrine and clifftop paths. **M** opens the atlas and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
+**Current Unity development preview (0.5.1):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down until the Conclave brings it down. In the Ash-Trenches, work with Marrow or take the Directorate route to open the Foundry Ring, its workshops and service walkway. After opening the relief bypass, reread the Night Bunks roster and take the Maintenance Vista lift to the Gilded Apex. Both approaches reach the glass observatory, rebuilt Conclave boardroom, and docks. The lift is an animated ride in both directions; the bridges on the east side lead up to the larger Upper Crown. The later Iron-Spire finale remains future work. A bridge off Ashwatch adds Vesperglass Reach, with a shrine and clifftop paths. **M** opens the atlas and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
 
 ## Play on Windows
 
@@ -83,7 +83,7 @@ The marked west trail links the high road and Reedwater via Hollowbark Abbey and
 
 The frontier measures 12 by 8 km (96 km²). Its terrain streams as you travel. Follow roughly 49 km of marked roads or leave them to explore. Thorncross, Reedhaven and Cairnwatch are closest to the old western passes. Icefall Reach, Marlwater and Emberwake are farther out. Stop for a meal, investigate a monument, solve the Thorncross bell order, recover ferry supplies for Reedhaven, or light the Cairnwatch beacon. All these activities are optional.
 
-In the kingdom, the original square leads into winding neighborhoods and uphill lanes. Take Vesper Steps or climb toward the upper castle court. The original coach and River Gate remain usable. The outdoor minimap shows local roads, water, buildings, and landmarks. Look for the door prompt to enter furnished city homes, shops and frontier cottages. Merchants open by day and walk home at night.
+In the kingdom, the original square leads into winding neighborhoods and uphill lanes. Take Vesper Steps or climb toward the upper castle court. The original coach and River Gate remain usable. The outdoor minimap shows local roads, water, buildings, and landmarks. Look for the door prompt to enter furnished city homes, shops and frontier cottages. Homes, workshops, shops, inns, archives, and halls use different room plans and furniture. Merchants open by day and walk home at night.
 
 ## Charterlight Academy
 

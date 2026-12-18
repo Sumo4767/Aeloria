@@ -288,6 +288,7 @@ namespace Aeloria
                 VeridiaCollider("Pressure vessel / visible base",p+Vector3.up*1.7f,new(3.58f,3.38f,3.62f));
                 VeridiaYardLight(b,p+new Vector3(-j*2.53f,0,-3.71f),2.43f);
             }
+            FurnishFoundryPumpHouse(b);
             var p0=ringBypassAt+new Vector3(.81f,0,.38f);
             b.Box(ViIron,p0+Vector3.up*.60f,new(1.06f,1.20f,.82f),Quaternion.identity);
             b.Tube(ViCopper,ViSteel,p0+new Vector3(0,1.62f,-.40f),p0+new Vector3(0,1.62f,-.55f),.46f,.45f,12);
@@ -312,17 +313,8 @@ namespace Aeloria
             var b = new SolvathMesh();
             FoundryWorkshop(b,"SHIFT ROW  /  NIGHT BUNKS",new(85.8f,ringY,105),12.4f,14.7f,5.25f,ViStone,true,false);
             FoundryWorkshop(b,"SHIFT ROW  /  TOOL LIBRARY",new(115.3f,ringY,112),13.9f,14.3f,7.25f,ViSkyIron,false,true);
-            void Furnish(Vector3 at,int shade,int lamp)
-            {
-                var bench = at + Vector3.up*.53f;
-                b.Box(shade,bench,new(1.58f,.19f,2.47f),Quaternion.identity);
-                b.Box(lamp,bench+new Vector3(0,.16f,.81f),new(1.41f,.16f,.55f),Quaternion.identity);
-                b.Box(ViIron,bench+new Vector3(.70f,-.28f,0),new(.12f,.54f,2.39f),Quaternion.identity);
-                b.Box(ViIron,bench+new Vector3(-.70f,-.28f,0),new(.12f,.54f,2.39f),Quaternion.identity);
-                VeridiaCollider("Visible furnishing",bench-Vector3.up*.18f,new(1.53f,.72f,2.41f));
-            }
-            for(int n=0;n<3;n++) Furnish(new(81.9f,ringY,100+n*3.6f),ViCloth,ViVerdigris);
-            for(int n=0;n<3;n++) Furnish(new(119.24f,ringY,107+n*3.9f),ViCopper,ViRim);
+            FurnishFoundryNightBunks(b);
+            FurnishFoundryToolLibrary(b);
             var table = ringRecordAt + new Vector3(1.3f,.78f,.74f);
             b.Box(ViIron,table,new(1.8f,.18f,1.15f),Quaternion.identity);
             VeridiaCollider("Visible shift roster desk",table-Vector3.up*.35f,new(1.74f,.84f,1.06f));

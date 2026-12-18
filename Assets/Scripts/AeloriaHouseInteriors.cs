@@ -128,6 +128,7 @@ namespace Aeloria {
         float h=d.Use==HouseUse.Hall||d.Use==HouseUse.Archive?6.1f:4.5f;
         int wall=HouseSurface(d.Seed,(int)d.Use),floor=HouseSwatchBase+6,beam=69,stone=54;
         HouseBox(b,floor,0,-.13f,0,w+.24f,.30f,l+.24f);
+        LayHouseFloor(b,d,x,z);
         HouseBox(b,wall,0,h*.5f,z,w+.22f,h,.27f);
         HouseBox(b,wall,0,h*.5f,-z,w+.22f,h,.27f);
         HouseBox(b,wall,-x,h*.5f,0,.27f,h,l+.24f);
@@ -148,11 +149,6 @@ namespace Aeloria {
         }
         int threads=d.Seed%2==0?37:21;
         if(d.Use==HouseUse.Workshop)threads=59;
-        HouseBox(b,threads,0,.030f,.3f,1.82f,.025f,l*.56f);
-        HouseBox(b,29,0,.047f,.3f,1.59f,.013f,l*.51f);
-        HouseBox(b,threads,0,.054f,.3f,1.43f,.012f,l*.49f);
-        for(int i=-2;i<=2;i++)HouseBox(b,26,0,.061f,.3f+i*l*.072f,1.21f,.013f,.026f);
-
         // Visible inner door, jamb and latch; it is also the physical return interactable.
         HouseBox(b,69,0,1.12f,-z+.18f,1.49f,2.23f,.18f);
         HouseBox(b,24,0,1.11f,-z+.29f,1.20f,2.01f,.072f);
@@ -215,45 +211,7 @@ namespace Aeloria {
             HouseBox(b,69,u-side*.44f,.32f,-z+.95f,.69f,.62f,.67f);
             HouseBox(b,HouseSwatchBase+6,u-side*.44f,.635f,-z+.95f,.78f,.13f,.76f);
         }
-        float lx=-x+1.02f,rx=x-1.04f,fz=z-1.54f;
-        switch(d.Use){
-            case HouseUse.Shop:
-                HouseCounter(b,lx+.45f,.57f,1.03f,1.4f,2.85f);
-                HouseShelf(b,lx-.43f,fz,true,d.Seed);
-                HouseTable(b,rx-.33f,-z+2.1f,1.18f,.97f,1);
-                break;
-            case HouseUse.Workshop:
-                HouseCounter(b,lx+.36f,.65f,1.45f,1.28f,2.66f);
-                HouseShelf(b,lx-.45f,fz,false,d.Seed);
-                HouseBox(b,8,rx-.2f,.60f,z*.31f,1.13f,.24f,.62f);
-                HouseBox(b,69,rx-.2f,.25f,z*.31f,.59f,.62f,.55f);
-                HouseBed(b,rx,-z*.24f,d.Seed);
-                break;
-            case HouseUse.Inn:
-                HouseCounter(b,lx+.41f,.56f,z*.43f,1.1f,2.67f);
-                HouseShelf(b,lx-.45f,fz,false,d.Seed);
-                HouseTable(b,rx-.31f,-z*.39f,1.32f,1.41f,2);
-                HouseTable(b,rx-.31f,z*.42f,1.34f,1.39f,3);
-                break;
-            case HouseUse.Archive:
-                HouseShelf(b,lx-.43f,fz,true,d.Seed);
-                HouseShelf(b,rx+.44f,fz,true,d.Seed+13);
-                HouseTable(b,rx-.31f,-z*.3f,1.34f,1.68f,1);
-                HouseTable(b,lx+.28f,0,.92f,1.35f,4);
-                break;
-            case HouseUse.Hall:
-                HouseTable(b,lx+.43f,0,1.26f,4.18f,3);
-                HouseTable(b,rx-.43f,0,1.26f,4.18f,3);
-                HouseShelf(b,rx+.3f,fz,false,d.Seed);
-                break;
-            default:
-                HouseBed(b,lx,fz-1.2f,d.Seed);
-                HouseShelf(b,lx-.39f,-z*.46f,false,d.Seed);
-                HouseTable(b,rx-.23f,z*.31f,1.39f,1.49f,d.Seed%5);
-                HouseBox(b,75,rx,-.00f,-z*.51f,.91f,.54f,.56f);
-                HouseBox(b,24,rx,.285f,-z*.51f,.99f,.11f,.66f);
-                break;
-        }
+        FurnishHousePlan(b,d,x,z,threads);
         var mesh=SolRender("House furniture, hearth and surface detail",b);
         mesh.SetParent(houseRoom,true);houseRoomMesh=mesh.GetComponent<MeshFilter>().sharedMesh;
         var light=new GameObject("Hearth fire / amber practical").AddComponent<Light>();
@@ -287,7 +245,7 @@ namespace Aeloria {
             HouseBox(b,69,x,y,z,.47f,.092f,1.63f);
             for(int j=0;j<7;j++)if((seed+j*7+i*3)%5!=1){
                 float h=.14f+((seed+j+i)%4)*.063f;
-                int ink=new[]{36,19,31,75,24,59,52,15}[(seed+i*2+j)%8];
+                int ink=houseBookLeather[RoomVariation(seed+i*2+j,8)];
                 HouseBox(b,ink,x,y+.056f+h*.5f,z+(j-3)*.174f,books?.16f:.23f,h,books?.115f:.154f);
             }
         }

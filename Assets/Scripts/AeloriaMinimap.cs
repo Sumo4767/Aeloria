@@ -63,7 +63,7 @@ namespace Aeloria
         }
         bool MiniOutdoor(Vector2 p)
         {
-            return InVesperglassReachXZ(p.x,p.y)||InAshwatchShelfXZ(p.x,p.y)||InSolvathCivicXZ(p.x,p.y)||InSolvathFrontierXZ(p.x,p.y)||InSolvathWildlandsXZ(p.x,p.y)||
+            return TryUpperApexDeck(p.x,p.y,out _)||InVesperglassReachXZ(p.x,p.y)||InAshwatchShelfXZ(p.x,p.y)||InSolvathCivicXZ(p.x,p.y)||InSolvathFrontierXZ(p.x,p.y)||InSolvathWildlandsXZ(p.x,p.y)||
                InFrontierLegacyGate(p.x,p.y)||MiniExtension(p)!=null||
                (p.y>=SolvathSouth&&p.y<=SolvathDescentNorth&&p.x>=-SolvathHalfWidth&&
                p.x<=(p.y>=SolvathDescentSeam?SolvathDescentEast:SolvathHalfWidth));
@@ -245,7 +245,8 @@ namespace Aeloria
         void MiniSample(float x,float z,out float y,out byte kind)
         {
             float dockX=x-IronDockFloor.x,dockZ=z-IronDockFloor.z;
-            if(ApexBounds.Contains(new Vector2(x,z))){y=ApexFloor(x,z)-IronDockFloor.y;kind=4;return;}
+            if(TryUpperApexDeck(x,z,out float upperY)){y=upperY-IronDockFloor.y;kind=5;return;}
+            if(ApexLowerBounds.Contains(new Vector2(x,z))){y=ApexFloor(x,z)-IronDockFloor.y;kind=4;return;}
             if(FoundryRingBounds.Contains(new Vector2(x,z))||(dockX>=38&&dockX<=65&&Mathf.Abs(dockZ-42)<=3))
             {y=FoundryRingFloor(x,z)-IronDockFloor.y;kind=4;return;}
             if(dockX>=-49&&dockX<=49&&dockZ>=-59&&dockZ<=54&&

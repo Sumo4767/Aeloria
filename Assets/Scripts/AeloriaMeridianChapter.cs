@@ -41,7 +41,7 @@ namespace Aeloria {
         HideMeridianAmbushInk();
         if(meridianWreck)meridianWreck.gameObject.SetActive(arcOne.veridiaUnlocked);
         ResetFoundryRingClue();
-        ResetApexChronicle();
+        ResetApexLiftRide();ResetApexChronicle();
     }
     Vector3 MeridianRestore(Vector3 p){
         if(InArcOneRootwarden(p))return stage>=2&&rootFate>0?RootwardenDoor:SurfaceMeridian(Dock);
@@ -55,6 +55,7 @@ namespace Aeloria {
         return p;
     }
     Vector3 MeridianSavePosition(Vector3 p){
+        if(screen==Screen.ApexLiftRide)return ApexLiftSafeSave(p);
         if(arcOneFlight)return SurfaceMeridian(Dock);
         if(InArcOneRootwarden(p))return RootwardenDoor;
         if(InArcOneUnderkeep(p))return UnderkeepDoor;

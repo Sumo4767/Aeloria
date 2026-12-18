@@ -50,6 +50,7 @@ namespace Aeloria {
                 case Screen.ArcFlight:DrawMeridianFlight();break;
                 case Screen.BrassTalk:DrawBrassDialogue();break;
                 case Screen.ApexTalk:DrawApexDialogue();break;
+                case Screen.ApexLiftRide:DrawApexLiftRide();break;
                 case Screen.Tutorial:DrawControlTutorial();break;
             }
         }finally{GUI.matrix=old;GUI.depth=depth;}

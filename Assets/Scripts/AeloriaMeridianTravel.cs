@@ -32,7 +32,7 @@ namespace Aeloria {
         MiniChartAddLandmark("Gauge Court",MiniXZ(FoundryRingPumpHouse),3);
         MiniChartAddLandmark("Shift Row",MiniXZ(FoundryRingShiftRow),2);
         MiniChartAddLandmark("Apex Lift",MiniXZ(IronDockFloor+new Vector3(114,ringUpperY,81.7f)),3);
-        MiniChartAddOutdoor(ApexBounds,"VERIDIA / GILDED APEX",ApexFloor);
+        MiniChartAddOutdoor(ApexLowerBounds,"VERIDIA / GILDED APEX",ApexFloor);
         MiniChartAddRoute(new[]{ApexEntry,GildedApexWorld(174,82),GildedApexWorld(200,82),GildedApexWorld(219,82),GildedApexWorld(222,101)},4.6f);
         MiniChartAddRoute(new[]{GildedApexWorld(200,82),GildedApexWorld(204,71)},3.5f);
         MiniChartAddRoute(new[]{GildedApexWorld(174,82),GildedApexWorld(179,105),GildedApexWorld(179,118)},3.8f);
@@ -40,6 +40,13 @@ namespace Aeloria {
         MiniChartAddLandmark("Observatory",MiniXZ(GildedApexWorld(204,71)),2);
         MiniChartAddLandmark("Conclave Boardroom",MiniXZ(GildedApexWorld(222,101)),2);
         MiniChartAddLandmark("Apex Docks",MiniXZ(GildedApexWorld(179,118)),2);
+        MiniChartAddOutdoor(UpperApexBounds,"VERIDIA / UPPER CROWN",ApexFloor);
+        MiniChartAddRoute(new[]{GildedApexWorld(221,71),UpperApexWorld(275,71),UpperApexWorld(298,71),UpperApexWorld(336,71)},4.1f);
+        MiniChartAddRoute(new[]{GildedApexWorld(221,122),UpperApexWorld(275,122),UpperApexWorld(298,122),UpperApexWorld(335,122)},4.1f);
+        MiniChartAddRoute(new[]{UpperApexWorld(298,54),UpperApexWorld(298,71),UpperApexWorld(298,95),UpperApexWorld(298,122),UpperApexWorld(298,139)},4.6f);
+        MiniChartAddLandmark("Rivetwright Row",MiniXZ(UpperApexWorld(282,94)),2);
+        MiniChartAddLandmark("Airframe Works",MiniXZ(UpperApexWorld(314,94)),2);
+        MiniChartAddLandmark("Signal Exchange",MiniXZ(UpperApexWorld(328,121)),2);
     }
 
     Material meridianSky,previousMeridianSky;
@@ -57,9 +64,10 @@ namespace Aeloria {
             previousMeridianSky=RenderSettings.skybox;
             RenderSettings.skybox=meridianSky;
         }
-        meridianSky.SetFloat(MeridianSkyFlavor,meridianArena==2?1:meridianArena==1?2:0);
+        SyncCrownAtmosphere();
     }
     void RestoreMeridianSky(){
+        RestoreCrownAtmosphere();
         if(meridianSky&&RenderSettings.skybox==meridianSky)
             RenderSettings.skybox=previousMeridianSky?previousMeridianSky:twilightSky;
     }
@@ -67,7 +75,7 @@ namespace Aeloria {
     void EnsureVeridia(){
         if(veridiaBuilt)return;
         BuildVeridiaIronDock(IronDockFloor);
-        BuildVeridiaApex();
+        BuildVeridiaApex();BuildApexLiftVisual();
         BuildBrassCast();
         BuildApexCast();
         if(arcOne.veridiaUnlocked)ShowMeridianWreck();
@@ -216,7 +224,7 @@ namespace Aeloria {
     }
     bool TryVeridiaContext(Vector3 p,bool pressed){
         if(!arcOne.veridiaUnlocked||!InVeridiaApproach(p))return false;
-        if(TryApexContext(p,pressed))return true;
+        if(TryApexContext(p,pressed)||TryUpperApexContext(p,pressed))return true;
         if(NearMeridian(p,BrassKaelen)){
             nearbyText=InteractHint("Speak with Inspector Kaelen");if(pressed)OpenBrassDialogue(BrassDialogue.Kaelen);return true;
         }

@@ -7,23 +7,36 @@ namespace Aeloria
         const float ApexDeckY = 28, ApexWest = 150, ApexEast = 240, ApexSouth = 54, ApexNorth = 132;
         bool veridiaApexBuilt;
 
-        public static Rect ApexBounds => Rect.MinMaxRect(IronDockFloor.x+ApexWest,IronDockFloor.z+ApexSouth,
+        public static Rect ApexLowerBounds => Rect.MinMaxRect(IronDockFloor.x+ApexWest,IronDockFloor.z+ApexSouth,
             IronDockFloor.x+ApexEast,IronDockFloor.z+ApexNorth);
+        public static Rect ApexBounds => Rect.MinMaxRect(IronDockFloor.x+ApexWest,IronDockFloor.z+UpperApexSouth,
+            IronDockFloor.x+UpperApexEast,IronDockFloor.z+UpperApexNorth);
         public static Vector3 ApexEntry => GildedApexWorld(155,82);
         public static Vector3 GildedApexWorld(float x,float z) => IronDockFloor+new Vector3(x,ApexDeckY+.13f,z);
-        public static float ApexFloor(float x,float z) => IronDockFloor.y+ApexDeckY;
+        public static float ApexFloor(float x,float z) => TryUpperApexDeck(x,z,out var y)?y:IronDockFloor.y+ApexDeckY;
         static Vector3 ApexLocal(float x,float z) => new Vector3(x,ApexDeckY,z);
 
         static bool InVeridiaApex(Vector3 p)
         {
             var v=p-IronDockFloor;
-            return v.x>=ApexWest-3&&v.x<=ApexEast+3&&v.z>=ApexSouth-3&&v.z<=ApexNorth+3&&v.y>7&&v.y<58;
+            return v.x>=ApexWest-3&&v.x<=UpperApexEast+3&&v.z>=UpperApexSouth-3&&v.z<=UpperApexNorth+3&&v.y>7&&v.y<71;
         }
 
         public static bool TryApexSurface(Vector3 p,out Vector3 grounded)
         {
             grounded=p;
             var v=p-IronDockFloor;
+            if(TryUpperApexLocal(v,out var floor)){
+                if(v.y<floor.y-.75f||v.y>floor.y+4.0f)return false;
+                if(v.x>=UpperApexWest){
+                    floor.x=Mathf.Clamp(floor.x,UpperApexWest+.45f,UpperApexEast-.45f);
+                    floor.z=Mathf.Clamp(floor.z,UpperApexSouth+.45f,UpperApexNorth-.45f);
+                }else{
+                    var lane=UpperBridgeAt(v.z);
+                    floor.z=Mathf.Clamp(floor.z,lane-UpperBridgeHalf+.45f,lane+UpperBridgeHalf-.45f);
+                }
+                grounded=IronDockFloor+floor+Vector3.up*.13f;return true;
+            }
             if(v.x<ApexWest||v.x>ApexEast||v.z<ApexSouth||v.z>ApexNorth||
                 v.y<ApexDeckY-.75f||v.y>ApexDeckY+4.0f)return false;
             grounded=GildedApexWorld(Mathf.Clamp(v.x,ApexWest+.45f,ApexEast-.45f),
@@ -40,6 +53,7 @@ namespace Aeloria
             BuildApexBoardroom();
             BuildApexAirshipDock();
             BuildApexStreetDetail();
+            BuildUpperApex();
         }
 
         void BuildApexStreetDetail()
@@ -148,7 +162,9 @@ namespace Aeloria
             }
             var b=new SolvathMesh();
             FoundryRails(b,"Apex west edge",ApexLocal(ApexWest,ApexSouth),ApexLocal(ApexWest,ApexNorth));
-            FoundryRails(b,"Apex east edge",ApexLocal(ApexEast,ApexSouth),ApexLocal(ApexEast,ApexNorth));
+            FoundryRails(b,"Apex east edge",ApexLocal(ApexEast,ApexSouth),ApexLocal(ApexEast,UpperBridgeSouth-UpperBridgeHalf));
+            FoundryRails(b,"Apex east edge",ApexLocal(ApexEast,UpperBridgeSouth+UpperBridgeHalf),ApexLocal(ApexEast,UpperBridgeNorth-UpperBridgeHalf));
+            FoundryRails(b,"Apex east edge",ApexLocal(ApexEast,UpperBridgeNorth+UpperBridgeHalf),ApexLocal(ApexEast,ApexNorth));
             FoundryRails(b,"Apex south edge",ApexLocal(ApexWest,ApexSouth),ApexLocal(ApexEast,ApexSouth));
             FoundryRails(b,"Apex mooring edge",ApexLocal(ApexWest,ApexNorth),ApexLocal(ApexEast,ApexNorth));
             foreach(float x in new[]{152f,178f,204f,232f}){
@@ -160,15 +176,7 @@ namespace Aeloria
             foreach(float x in new[]{162f,182f,194f,210f,231f})foreach(float z in new[]{76.5f,88.2f})
                 VeridiaYardLight(b,ApexLocal(x,z),4.1f);
             foreach(float z in new[]{67f,98f,118f})VeridiaYardLight(b,ApexLocal(190,z),4.6f);
-            // The lift has an open entrance to the boulevard, with separate call points at each deck.
-            var lift=ApexLocal(153,82);
-            for(int side=-1;side<=1;side+=2){
-                var p=lift+new Vector3(-1.3f,0,side*2.85f);
-                VeridiaPier(b,p,6.7f,.37f);
-                VeridiaCollider("Service lift guide",p+Vector3.up*3,new Vector3(.72f,6,.72f));
-                b.Tube(ViCopper,ViRim,p-Vector3.up*12,p+Vector3.up*7.4f,.16f,.16f,6);
-            }
-            b.Box(ViRim,lift+new Vector3(-1.3f,6.45f,0),new Vector3(1.3f,.34f,6.6f),Quaternion.identity);
+            // The animated service lift supplies its own carriage and rails.
             b.Box(ViRim,new Vector3(114,ringUpperY+.48f,80.28f),new Vector3(.74f,.96f,.60f),Quaternion.identity);
             b.Box(ViAmber,new Vector3(114,ringUpperY+1.03f,80.28f),new Vector3(.48f,.18f,.33f),Quaternion.identity);
             FoundrySign("APEX SERVICE LIFT",new Vector3(112.1f,ringUpperY+1.63f,82.8f),180,.068f,ringUpperY);
@@ -220,42 +228,7 @@ namespace Aeloria
             VeridiaRender("Gilded Apex / copper observatory and illuminated feed register",b);
         }
 
-        void BuildApexBoardroom()
-        {
-            var b=new SolvathMesh();
-            Vector3 P(float x,float y,float z)=>new Vector3(x,ApexDeckY+y,z);
-            // The chamber opens south. Keep the centre and its return route clear for encounter movement.
-            foreach(float x in new[]{207f,235f}){
-                ApexHallWall(b,P(x,3.5f,102),new Vector3(.85f,7f,28f),ViSkyIron,"Conclave boardroom flank");
-                for(int i=0;i<5;i++){
-                    float z=90+i*5.6f;
-                    var lower=P(x,0,z);var high=P(x,8.25f,z);
-                    VeridiaPier(b,lower,8.4f,.52f);
-                    VeridiaTubeBrace(b,high,P(221,13.1f,z),.24f);
-                    float inside=x<221?x+.47f:x-.47f;
-                    b.Quad(ViCopper,P(inside,1.6f,z+.55f),P(inside,5.2f,z+.55f),
-                        P(inside,6.1f,z+1.8f),P(inside,1.6f,z+3f));
-                }
-            }
-            ApexHallWall(b,P(221,3.65f,116),new Vector3(28,7.3f,.85f),ViSkyIron,"Conclave boardroom rear wall");
-            foreach(float x in new[]{210.7f,231.3f})
-                ApexHallWall(b,P(x,2.8f,88),new Vector3(7.3f,5.6f,.75f),ViSkyIron,"Conclave boardroom entry pier");
-            b.Box(ViRim,P(221,6.28f,88),new Vector3(14.6f,.47f,.9f),Quaternion.identity);
-            foreach(float x in new[]{212f,230f}){
-                VeridiaYardLight(b,P(x,0,93.4f),4.6f);VeridiaYardLight(b,P(x,0,111.8f),4.6f);
-                b.Box(ViRim,P(x,.43f,106),new Vector3(.72f,.87f,3.5f),Quaternion.identity);
-                VeridiaCollider("Conclave bench",P(x,.43f,106),new Vector3(.73f,.87f,3.5f));
-            }
-            // A wall-side switch block draws the eye without obstructing the room's open centre.
-            ApexHallWall(b,P(224,.66f,104.25f),new Vector3(2.36f,1.32f,.96f),ViIron,"Apex routing switchboard");
-            for(int i=0;i<5;i++){
-                b.Box(i%2==0?ViAmber:ViTeal,P(223.18f+i*.38f,1.40f,104.24f),new Vector3(.19f,.23f,.31f),Quaternion.identity);
-                b.Tube(ViRim,ViCopper,P(223.18f+i*.38f,.08f,104.70f),P(223.18f+i*.38f,.72f,105.94f),.071f,.071f,5);
-            }
-            FoundrySign("CONCLAVE BOARDROOM",P(221,6.08f,87.49f),0,.084f);
-            FoundrySign("ROUTING DESK",P(224,2.04f,104.1f),0,.066f,1.32f+ApexDeckY);
-            VeridiaRender("Gilded Apex / Conclave boardroom vault and routing desk",b);
-        }
+        void BuildApexBoardroom()=>BuildConclaveCouncilChamber();
 
         void BuildApexAirshipDock()
         {

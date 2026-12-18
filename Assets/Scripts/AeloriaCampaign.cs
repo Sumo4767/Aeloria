@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
-    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk,SwordSkills,Tutorial,EncounterFate,VaelenExecution,ApexTalk }
+    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk,SwordSkills,Tutorial,EncounterFate,VaelenExecution,ApexTalk,ApexLiftRide }
     [Serializable] sealed class StorySave {
         public int stage,rootFate,solvathMapVersion,solvathRest,waystones;
         public Vector3 position;
@@ -193,6 +193,7 @@ namespace Aeloria {
     void Update(){
         TickAeloriaWorld(Time.unscaledTime);
         var k=Keyboard.current;var m=Mouse.current;SampleBoundInput(k);
+        if(screen==Screen.ApexLiftRide){TickApexLiftRide(escapePressed||k?.enterKey.wasPressedThisFrame==true||k?.numpadEnterKey.wasPressedThisFrame==true);return;}
         if(TickEnemyExecution())return;
         if(TickControlTutorial(k,m))return;
         if(TickMeridianFlight(k))return;
@@ -302,6 +303,8 @@ namespace Aeloria {
             eye=new Vector3(-9.6f+drift*1.9f,7.7f+drift*.44f,-34.6f);
             look=new Vector3(4.9f,12.7f,42);
             storyCamera.fieldOfView=55;
+        }else if(screen==Screen.ApexLiftRide){
+            ApexLiftCamera(out eye,out look,out float liftLens);storyCamera.fieldOfView=liftLens;
         }else if(screen==Screen.ArcFlight){
             MeridianFlightCamera(out eye,out look);
             float descentLens=60f;
@@ -325,8 +328,8 @@ namespace Aeloria {
         RemoveBossShake(t);
         float k=snap?1:1-Mathf.Exp(-Time.unscaledDeltaTime*18);
         t.position=Vector3.Lerp(t.position,eye,k);
-        var aim=look+(screen==Screen.Title||screen==Screen.Intro||vaelenShot?Vector3.zero:Vector3.up*.52f);
-        if(!vaelenShot)aim+=TargetLockCameraLead(k);
+        var aim=look+(screen==Screen.Title||screen==Screen.Intro||screen==Screen.ApexLiftRide||vaelenShot?Vector3.zero:Vector3.up*.52f);
+        if(!vaelenShot&&screen!=Screen.ApexLiftRide)aim+=TargetLockCameraLead(k);
         t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(aim-t.position),k);
         if(screen==Screen.Play&&bladeJolt>0)
             t.rotation*=Quaternion.Euler(-.32f*(bladeJolt/.115f)*Mathf.Sin((.115f-bladeJolt)*43f),0,0);

@@ -7,7 +7,7 @@ namespace Aeloria
     {
         const float AtlasMinWidth=56f;
         static readonly Rect atlasSolvath=new(-12440,-3600,13590,8400);
-        static Rect AtlasVeridia=>new(IronDockFloor.x-105,IronDockFloor.z-115,360,265);
+        static Rect AtlasVeridia=>new(IronDockFloor.x-105,IronDockFloor.z-115,465,275);
         Rect atlasLimits;
         Vector2 atlasCenter,atlasMouseDown,atlasDragAt;
         float atlasWidth;

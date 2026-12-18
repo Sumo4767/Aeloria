@@ -135,3 +135,10 @@ Execution finishing blows in 0.4.4 emit directional pixel blood or creature/spec
 0.5.0 adds the Gilded Apex beyond the Foundry Ring. After the relief bypass, read the Night Bunks roster and take the Maintenance Vista lift. Both Marrow and Directorate routes can investigate the observatory and dock tally. The routing desk gives a persistent choice between evacuation and a public audit; the dock confirmation closes this chapter. The Iron-Spire finale is still planned. The atlas and a new attunable waystone cover the Apex. Native Unity route, legacy save, choice persistence, and deck collision tests passed.
 
 Vaelen, Rootwarden, and Threadwidow gain more health, distinct second phases, and additional attacks. Threadwidow now hops and changes position before marked attacks; existing rewards, leg damage, and Vaelen surrender/Execute remain. Native tests verified the three phase changes and the Vaelen camera. Inventory, stats, and sword skills have original Gothic metalwork, glyphs, and path colors, without changing controls.
+
+
+## Sumo - 2026-12-18
+
+0.5.1 expands the Crown above the Gilded Apex with a larger staffed deck, two sloped crossings, three connected work buildings, a new keel and a waystone. The Maintenance Vista lift rides both ways in 5.35 seconds; skipping arrives safely, and a save made in motion resumes at the departure platform. The Crown sky and local haze are now crimson, while Solvath and the Act I boss chambers retain their palettes.
+
+The Conclave boardroom now has council and clerk stations, a raised dais and a clear path to the original routing desk. Enterable home and business rooms use six distinct plans; the Foundry Pump House, Night Bunks, Tool Library and all five named Charterlight rooms received purpose-specific furnishings. Native Unity verified both Veridia routes, lift motion and save behavior, upper crossings, boardroom circulation, six room categories at four sizes, special-room doorways and weather restoration.
