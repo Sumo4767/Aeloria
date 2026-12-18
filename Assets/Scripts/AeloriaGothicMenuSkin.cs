@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     // Original linework drawn in virtual GUI coordinates. No texture assets or system fonts required.
-    static readonly Color gothicInk=new(.049f,.045f,.061f,.995f), gothicCard=new(.074f,.068f,.092f,.99f);
+    static readonly Color gothicInk=new(.049f,.045f,.061f,.995f), gothicCard=new(.096f,.122f,.105f,.99f);
     static readonly Color gothicSteel=new(.48f,.40f,.34f), gothicDim=new(.24f,.20f,.25f);
-    static readonly Color gothicGold=new(.89f,.69f,.46f), gothicRed=new(.79f,.34f,.34f);
+    static readonly Color gothicGold=new(.97f,.75f,.37f), gothicRed=new(.79f,.34f,.34f);
     static readonly Color gothicViolet=new(.65f,.54f,.88f), gothicText=new(.93f,.88f,.81f);
     static readonly Color[] gothicPaths={new(.91f,.69f,.42f),new(.72f,.68f,.92f),new(.83f,.49f,.55f),new(.65f,.74f,.90f)};
     static bool GothicPaint=>Event.current.type==EventType.Repaint;
@@ -57,17 +57,7 @@ namespace Aeloria {
         x=(aelW-w)*.5f;y=(aelH-h)*.5f;
         if(!GothicPaint)return;
         AelFill(0,0,aelW,aelH,new Color(.022f,.016f,.029f,.83f));
-        AelFill(x-7,y+5,w+14,h+8,new Color(.012f,.009f,.015f,.78f));
-        AelFill(x,y,w,h,gothicInk);
-        for(int i=0;i<18;i++){
-            float t=i/17f;
-            var shade=Color.Lerp(new Color(.113f,.068f,.092f),gothicInk,Mathf.SmoothStep(0,1,t));
-            AelFill(x+2,y+2+i*7,w-4,7,shade);
-        }
-        GothicFrameLines(x+3,y+3,w-6,h-6,gothicSteel);
-        GothicFrameLines(x+9,y+9,w-18,h-18,GothicFade(gothicSteel,.36f));
-        GothicCorner(x+6,y+6,1,1,gothicGold);GothicCorner(x+w-6,y+6,-1,1,gothicGold);
-        GothicCorner(x+6,y+h-6,1,-1,gothicGold);GothicCorner(x+w-6,y+h-6,-1,-1,gothicGold);
+        GiltPanel(x,y,w,h,giltSlate,true);
     }
     void GothicFrameLines(float x,float y,float w,float h,Color line){
         AelFill(x,y,w,1,line);AelFill(x,y+h-1,w,1,line);
@@ -75,26 +65,10 @@ namespace Aeloria {
     }
     void GothicCard(float x,float y,float w,float h,bool selected=false){
         if(!GothicPaint)return;
-        AelFill(x,y,w,h,selected?new Color(.137f,.061f,.081f):gothicCard);
-        GothicFrameLines(x,y,w,h,selected?GothicFade(gothicRed,.72f):gothicDim);
-        AelFill(x+5,y+5,w-10,1,GothicFade(gothicSteel,.4f));
-        GothicDiamond(x+5,y+h-5,2.6f,selected?gothicRed:gothicSteel);
-        GothicDiamond(x+w-5,y+5,2.6f,selected?gothicRed:gothicSteel);
+        GiltPanel(x,y,w,h,selected?new Color(.102f,.22f,.32f):giltCoal,false);
     }
     bool GothicAction(float x,float y,float w,float h,string value,bool primary=false,bool available=true){
-        var rect=new Rect(x,y,w,h);
-        if(GothicPaint){
-            bool hot=available&&rect.Contains(Event.current.mousePosition);
-            var body=!available?new Color(.06f,.055f,.074f):hot?new Color(.20f,.127f,.142f):
-                primary?new Color(.18f,.066f,.092f):new Color(.091f,.081f,.105f);
-            var edge=!available?gothicDim:hot?gothicGold:primary?gothicRed:gothicSteel;
-            AelFill(x+1,y+1,w-2,h-2,body);
-            GothicFrameLines(x,y,w,h,GothicFade(edge,hot||primary?.96f:.65f));
-            AelFill(x+6,y+3,w-12,1,GothicFade(edge,.24f));
-            GothicDiamond(x+8,y+h*.5f,primary?3.4f:2.4f,edge,primary);
-        }
-        AelLabel(x+16,y,w-31,h,value,h<35?13:16,available?gothicText:aelDull,true);
-        return available&&GUI.Button(rect,GUIContent.none,aelButton);
+        return GiltAction(x,y,w,h,value,primary,available,h<35?13:16);
     }
  }
 }

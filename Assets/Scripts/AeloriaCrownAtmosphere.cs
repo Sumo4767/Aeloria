@@ -11,7 +11,7 @@ namespace Aeloria {
         Mathf.SmoothStep(0,1,Mathf.InverseLerp(2.8f,15.4f,time));
 
     void SyncCrownAtmosphere(){
-        int mode=meridianArena==2?1:meridianArena==1?2:meridianArena==3?3:0;
+        int mode=meridianArena==4?4:meridianArena==2?1:meridianArena==1?2:meridianArena==3?3:0;
         float blend=mode==3?1f:mode==0&&arcOneFlight?CrownApproachColor(arcOneFlightTime):0f;
         meridianSky.SetFloat(MeridianSkyFlavor,mode);
         meridianSky.SetFloat(MeridianCrownBlend,blend);

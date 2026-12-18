@@ -168,7 +168,7 @@ namespace Aeloria {
         }
     }
     void ResumeWorld(){if(screen==Screen.Pause)SetStoryScreen(Screen.Play);}
-    void ReturnTitle(){if(InBossPractice)FinishBossPractice("");if(screen==Screen.Tutorial)LeaveControlTutorial(false);if(sessionStarted&&screen!=Screen.Intro)SaveWorld();sessionStarted=false;SetStoryScreen(Screen.Title);confirmFresh=false;}
+    void ReturnTitle(){EndReprisal();if(InBossPractice)FinishBossPractice("");if(screen==Screen.Tutorial)LeaveControlTutorial(false);if(sessionStarted&&screen!=Screen.Intro)SaveWorld();sessionStarted=false;SetStoryScreen(Screen.Title);confirmFresh=false;}
     void StoryNote(string message){notice=message;noticeUntil=Time.unscaledTime+5.6f;}
     void SaveWorld(){
         if(InBossPractice){StoryNote("Practice does not save.");return;}if(!sessionStarted||screen==Screen.Title||screen==Screen.Intro||screen==Screen.Tutorial||!body)return;
@@ -179,6 +179,7 @@ namespace Aeloria {
         StoryNote("World "+(selectedSlot+1)+" saved.");
     }
     void SetWalker(Vector3 position){
+        EndReprisal();
         ClearTetherBolts();
         if(!SolvathCanRestore(position))position=Home;
         ResetAeloriaSwimming();
@@ -267,6 +268,7 @@ namespace Aeloria {
         TickStrike(dt);
         if(screen==Screen.Play)TickTetherArts(dt);
         if(screen==Screen.Play)TickMeridianPockets(dt);
+        if(screen==Screen.Play)TickReprisals(dt);
         if(screen!=Screen.Play)return;
         if(!IsMeridianPocket(walker.position)&&!InSolvathCivic(walker.position)&&!InAeloriaHouseInterior(walker.position)){TickAdversary(rival,dt);TickAdversary(scout,dt);TickAdversary(widow,dt);}
         AnimateAeloriaPlayer(dt,animatedSpeed,body.isGrounded);
@@ -310,6 +312,12 @@ namespace Aeloria {
             float descentLens=60f;
             FrameCrownDescent(ref eye,ref look,ref descentLens);
             storyCamera.fieldOfView=descentLens;
+        }else if(meridianArena==4&&ironFoe!=null&&screen!=Screen.EncounterFate){
+            float range=FlatDistance(walker.position,ironFoe.root.position);
+            float pull=form==1?1:Mathf.InverseLerp(12,2,range);
+            look=walker.position+Vector3.up*(form==1?2.15f:1.48f);
+            eye=look+Quaternion.Euler(Mathf.Clamp(pitch-2,-5,48),yaw,0)*Vector3.back*(form==1?8.3f:5.4f+pull*1.1f);
+            storyCamera.fieldOfView=form==1?63:54;
         }else if(vaelenShot){
             GetVaelenYieldCamera(out eye,out look,out float field);storyCamera.fieldOfView=field;
         }else if(screen==Screen.Intro){
@@ -579,6 +587,7 @@ namespace Aeloria {
     void TickContext(bool e){
         nearbyText="";
         Vector3 p=walker.position;
+        if(meridianArena==4){TryAnvilExit(p,e);return;}
         if(TryExitBossPractice(p,e)||TryWaystoneContext(p,e))return;
         if(meridianArena==2&&TryArcOneSpiderContext(p,e))return;
         if(TryVeridiaContext(p,e)||TryArcOneOverworldContext(p,e))return;

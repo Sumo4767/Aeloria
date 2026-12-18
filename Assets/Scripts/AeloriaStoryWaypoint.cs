@@ -10,7 +10,7 @@ namespace Aeloria {
     }
     bool TryStoryWaypoint(Vector3 here,out StoryWaypoint waypoint){
         waypoint=default;
-        if(!sessionStarted||InBossPractice)return false;
+        if(!sessionStarted||InBossPractice||meridianArena==4)return false;
         if(InArcOneRootwarden(here)){
             waypoint=arcOne.rootwarden?new StoryWaypoint(RootwardenDoor,"Descend to the Underkeep"):
                 new StoryWaypoint(wardBoss?.root?wardBoss.root.position:RootwardenFloor,"Defeat the Rootwarden");return true;

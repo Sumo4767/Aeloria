@@ -4,8 +4,8 @@ namespace Aeloria
 {
  public sealed partial class AeloriaCampaign
  {
-    static readonly Color32 knightVoid=new(18,17,18,255),knightCloth=new(28,25,27,255),
-        knightFold=new(42,38,39,255),knightFoldRim=new(64,59,56,255),
+    static readonly Color32 knightVoid=new(18,17,18,255),knightCloth=new(57,20,32,255),
+        knightFold=new(101,32,44,255),knightFoldRim=new(64,59,56,255),
         knightSteel=new(56,56,54,255),knightPlate=new(74,75,74,255),knightRivet=new(96,96,91,255),
         knightSlate=new(122,121,113,255),knightNick=new(183,179,161,255),knightEdge=new(224,218,194,255),
         knightLeather=new(58,45,41,255),knightDullBrass=new(116,92,68,255),
@@ -30,6 +30,22 @@ namespace Aeloria
     static void VHeadlessTorso(VaelenInkwell p,Transform rig,bool returned)
     {
         Vector3 P(float x,float y,float z)=>rig.TransformPoint(Vp(x,y,z));
+        // A deep vermilion cowl around a bone death mask. Paint in rig space so the
+        // head turns with the duelist, including the yield and companion poses.
+        p.Egg(rig,Vp(0,1.72f,-.04f),Vp(.248f,.29f,.213f),crossIron,true);
+        p.Egg(rig,Vp(0,1.71f,.084f),Vp(.194f,.228f,.142f),knightVoid);
+        p.Egg(rig,Vp(0,1.731f,.179f),Vp(.145f,.147f,.106f),knightNick,true);
+        p.Egg(rig,Vp(0,1.61f,.201f),Vp(.092f,.067f,.069f),knightSlate);
+        for(int s=-1;s<=1;s+=2){
+            p.Egg(rig,Vp(.064f*s,1.733f,.273f),Vp(.047f,.047f,.025f),knightVoid);
+            if(returned)p.Egg(rig,Vp(.066f*s,1.733f,.301f),Vp(.018f,.015f,.009f),crossRaw);
+            p.Cloth(P(s*.02f,2.012f,.064f),P(s*.21f,1.83f,.163f),P(s*.14f,1.91f,.23f),crossRed);
+            p.Cloth(P(s*.18f,1.87f,.17f),P(s*.33f,1.47f,.196f),P(s*.14f,1.55f,.24f),crossOxide);
+            p.Cloth(P(s*.29f,1.51f,.16f),P(s*.095f,1.32f,.24f),P(0,1.51f,.205f),crossRed);
+            p.Line(P(s*.18f,1.865f,.19f),P(s*.14f,1.56f,.249f),crossRaw);
+            for(int i=0;i<3;i++)p.Line(P(s*(.024f+i*.022f),1.636f,.273f),P(s*(.024f+i*.022f),1.591f,.273f),knightEdge);
+        }
+        p.Egg(rig,Vp(0,1.664f,.28f),Vp(.027f,.034f,.016f),knightVoid);
         p.Egg(rig,Vp(0,1.245f,-.012f),Vp(.213f,.309f,.146f),knightCloth,true);
         p.Egg(rig,Vp(0,1.285f,.045f),Vp(.193f,.247f,.103f),knightSteel,true);
         p.Egg(rig,Vp(0,.979f,-.016f),Vp(.173f,.119f,.129f),knightLeather,true);
@@ -48,7 +64,14 @@ namespace Aeloria
             p.Line(P(s*.065f,1.384f,.159f),P(s*.040f,1.36f,.166f),knightNick,.018f);
             p.Line(P(s*.174f,1.305f,.136f),P(s*.102f,1.253f,.155f),knightRivet,.013f);
             p.Line(P(s*.071f,1.257f,.161f),P(s*.037f,1.237f,.169f),knightNick,.016f);
-            // Short articulated plate skirts are torn at the edge, not a long robe.
+            for(int k=0;k<5;k++){
+                float u=k*.047f;
+                var a=P(s*u,1.133f,.211f-Mathf.Abs(u)*.21f);
+                var b=P(s*(.07f+u*1.44f),.17f+.067f*Mathf.Sin(3*k),.19f-u);
+                p.Band(a,P(s*(u+.053f),1.13f,.20f-u*.21f),b+rig.right*s*.084f,b,k%2==0?knightCloth:knightFold);
+                p.Line(a,b,k==2?crossRed:crossIron);
+            }
+            p.Band(P(0,1.27f,.215f),P(s*.30f,1.52f,.109f),P(s*.31f,1.37f,.139f),P(s*.025f,1.19f,.235f),crossOxide);
             p.Band(P(s*.038f,1.004f,.128f),P(s*.171f,1.036f,.099f),
                    P(s*.203f,.764f,.060f),P(s*.079f,.714f,.081f),knightFold);
             p.Cloth(P(s*.066f,.839f,.105f),P(s*.134f,.817f,.096f),P(s*.104f,.690f,.063f),knightCloth);
@@ -57,7 +80,7 @@ namespace Aeloria
         p.Line(P(-.143f,1.065f,.129f),P(.143f,1.035f,.130f),knightDullBrass);
         p.Egg(rig,Vp(.021f,1.055f,.139f),Vp(.040f,.035f,.026f),knightRivet);
         p.Line(P(-.012f,1.069f,.161f),P(.040f,1.064f,.164f),knightNick);
-        // Empty cut collar below a deliberately absent head; nothing is drawn above the neck aperture.
+        // Shadow under the jaw where the cowl meets the collar.
         p.Egg(rig,Vp(0,1.585f,-.009f),Vp(.118f,.044f,.110f),knightPlate);
         p.Egg(rig,Vp(0,1.612f,-.009f),Vp(.078f,.019f,.075f),knightVoid);
         p.Line(P(-.094f,1.598f,.071f),P(-.037f,1.617f,.10f),knightNick,.012f);
@@ -160,32 +183,13 @@ namespace Aeloria
         float s=cross.lossyScale.y;
         void Metal(float ax,float ay,float az,float bx,float by,float bz,float w,float d,float ew,float ed,Color32 tint)
           =>p.Tube(T(ax,ay,az),T(bx,by,bz),cross.right,w*s,d*s,ew*s,ed*s,tint,true);
-        // Asymmetric, unlit rusted iron silhouette, rather than a vertical lamp or glowing ornament.
-        Metal(0,-.879f,0,0,-.313f,0,.04f,.042f,.061f,.051f,crossIron);
-        Metal(0,-.313f,0,-.014f,.396f,0,.061f,.051f,.065f,.058f,crossOxide);
-        Metal(-.014f,.396f,0,.012f,1.087f,.009f,.064f,.057f,.040f,.043f,crossOxide);
-        Metal(.012f,1.087f,.009f,.005f,1.161f,.012f,.064f,.053f,.034f,.036f,crossIron);
-        Metal(-.397f,.669f,-.006f,-.085f,.690f,.003f,.056f,.053f,.069f,.059f,crossOxide);
-        Metal(-.085f,.690f,.003f,.467f,.670f,-.016f,.069f,.059f,.049f,.049f,crossOxide);
-        Metal(-.404f,.623f,-.006f,-.415f,.718f,-.001f,.052f,.055f,.053f,.051f,crossRed);
-        Metal(.479f,.616f,-.016f,.472f,.713f,-.010f,.045f,.052f,.057f,.058f,crossRed);
-        Metal(0,-.876f,0,0,-.815f,0,.035f,.037f,.062f,.051f,crossOxide);
-        p.Egg(cross,Vp(.003f,.687f,0),Vp(.094f,.094f,.078f),crossIron,true);
-        p.Egg(cross,Vp(.003f,.687f,.064f),Vp(.048f,.050f,.019f),crossBlack,true);
-        for(int j=0;j<8;j++){
-            float y=-.72f+j*.216f;
-            float shift=j%3==0?-.027f:.041f;
-            p.Line(T(shift,y,.051f),T(shift*.83f,y+.053f,.062f),j%3==0?crossSilver:crossRed,.012f);
-            p.Line(T(-shift,y+.035f,-.052f),T(-shift*.85f,y+.064f,-.062f),j%2==0?crossRaw:crossRed,.015f);
-        }
-        for(int j=0;j<7;j++){
-            float x=-.335f+j*.113f;
-            p.Line(T(x,.710f,.052f),T(x+.026f,.733f,.056f),j%3==1?crossSilver:crossRaw,.011f);
-            p.Line(T(x,.652f,-.064f),T(x+.037f,.643f,-.052f),j%2==0?crossRed:crossSilver,.016f);
-        }
-        Color32 knot=Color32.Lerp(crossRaw,crossRed,charge);
-        p.Line(T(-.021f,.695f,.086f),T(.002f,.715f,.084f),knot,.015f);
-        p.Line(T(.016f,.684f,.081f),T(.027f,.675f,.078f),crossSilver,.012f);
+        Metal(0,-.30f,0,0,.17f,0,.037f,.04f,.045f,.044f,knightLeather);
+        Metal(-.29f,.14f,0,.29f,.14f,0,.046f,.044f,.046f,.044f,knightDullBrass);
+        Metal(0,.17f,0,0,1.17f,0,.079f,.041f,.04f,.022f,knightSlate);
+        Metal(0,1.17f,0,0,1.31f,0,.04f,.022f,.001f,.001f,knightNick);
+        p.Line(T(.078f,.18f,.043f),T(0,1.31f,.022f),knightEdge,.02f);
+        p.Line(T(0,.22f,.049f),T(0,1.3f,.026f),Color32.Lerp(knightPlate,crossRaw,charge));
+        p.Egg(cross,Vp(0,-.32f,0),Vp(.061f,.06f,.063f),knightNick,true);
     }
 
     static void VOxbloodCrescent(VaelenInkwell p,Transform body,Transform cross,float power)

@@ -244,6 +244,30 @@ namespace Aeloria {
             }
         }else p.Line(A(neck,.66f,1.56f),A(middle,1.38f,-.48f),light);
 
+        // Small occupational props stay anchored to the belt and shoulders on every gait frame.
+        int brass=0xDCA354,glint=0xFFE4A5;
+        var satchel=A(belt,Mathf.Lerp(-3.4f,2.8f,view/4f),1);
+        if(body.cut!=TownCut.Youth){
+            p.Line(A(neck,3,2),A(satchel,0,-1),ink);
+            p.Line(A(neck,4,2),satchel,0x926349);
+            p.Shape(0x694839,ink,A(satchel,-2,-1),A(satchel,2,-1),A(satchel,2,3),A(satchel,-2,3));
+            p.Line(A(satchel,-1,0),A(satchel,1,0),brass);p.Dot(A(satchel,0,1),glint);
+        }
+        if(!back){
+            var pin=A(chestAt,profile?2:-2,3);
+            if(body.cut is TownCut.Work or TownCut.Apron){
+                var grip=A(belt,3,3);
+                p.Line(grip,A(grip,1,-8),ink);p.Line(A(grip,1,0),A(grip,2,-8),0xAE7953);
+                p.Line(A(grip,0,-8),A(grip,4,-8),ink);p.Line(A(grip,0,-9),A(grip,4,-9),0xACBAC1);
+            }else if(body.cut is TownCut.Scholar or TownCut.Mage or TownCut.Habit){
+                p.Line(A(neck,-3,1),pin,brass);p.Line(pin,A(neck,3,1),brass);
+                p.Shape(0x309FA0,brass,A(pin,0,-1),A(pin,2,1),A(pin,0,4),A(pin,-2,1));
+                p.Dot(A(pin,0,1),glint);
+            }else{
+                for(int i=0;i<3;i++)p.Dot(A(middle,1,-5+i*3),brass);
+                p.Line(A(chestAt,-4,1),A(chestAt,3,3),body.accent);
+            }
+        }
         var head=Point(0,9.0f-bob,tilt+1.5f);
         float headW=profile?3.23f:3.98f;
         float child=ch*.57f;
@@ -303,6 +327,15 @@ namespace Aeloria {
             p.Shape(dark,ink,A(head,-headW-1.04f,-2.51f),A(head,-headW+.04f,-5.11f),
                 A(head,.32f,-5.43f),A(head,headW+.41f,-3.88f),A(head,headW+1.03f,-2.47f));
             p.Line(A(head,-headW+.21f,-3.18f),A(head,headW,-3.01f),body.accent);
+        }
+        if(!back){
+            for(int side=front?-1:1;side<=1;side+=2){
+                float ex=side*(profile?2.17f:1.6f);
+                p.Line(A(head,ex-.5f,-1.1f),A(head,ex+.5f,-1.1f),locksShade);
+                p.Dot(A(head,ex,.9f),skinLit);
+            }
+            p.Dot(A(head,-headW+1,1.8f),brass);
+            if(body.senior)p.Line(A(head,-1,3.5f),A(head,1,3.5f),locksLight);
         }
         Arm(nearSide,true);
     }

@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
     // All visual assets here are original, procedural, and local to the campaign.
-    static readonly Color aelBone=new(.92f,.87f,.76f),aelDull=new(.70f,.69f,.65f);
-    static readonly Color aelGold=new(.91f,.65f,.36f),aelBlood=new(.77f,.27f,.33f);
+    static readonly Color aelBone=new(.98f,.90f,.72f),aelDull=new(.70f,.69f,.65f);
+    static readonly Color aelGold=new(.98f,.73f,.34f),aelBlood=new(.90f,.19f,.23f);
     static readonly Color aelBlack=new(.030f,.035f,.057f),aelPlate=new(.048f,.055f,.076f,.97f);
     static readonly Color aelBorder=new(.34f,.32f,.32f,.88f),aelVeil=new(.017f,.020f,.034f,.68f);
     static readonly string[] aelIntroHeads={"The night the Spires cracked","Ashward keeps a spark","The Sundered Choir","The road into Ashward"};
@@ -61,41 +61,16 @@ namespace Aeloria {
     }
     void AelLabel(float x,float y,float w,float h,string value,int size,Color tint,
         bool heavy=false,TextAnchor anchor=TextAnchor.MiddleLeft){
+        if(heavy&&size>=30&&tint==aelBone&&GiltHeading(x,y,w,h,value,size,anchor))return;
         aelText.fontSize=size;aelText.alignment=anchor;aelText.fontStyle=heavy?FontStyle.Bold:FontStyle.Normal;
         aelText.normal.textColor=tint;
         GUI.Label(new Rect(x,y,w,h),value,aelText);
     }
     void AelFrame(float x,float y,float w,float h,Color body){
-        AelFill(x,y,w,h,body);
-        AelFill(x,y,w,1,aelBorder);AelFill(x,y+h-1,w,1,aelBorder);
-        AelFill(x,y,1,h,aelBorder);AelFill(x+w-1,y,1,h,aelBorder);
-        AelFill(x+4,y+4,w-8,1,new Color(.40f,.30f,.28f,.36f));
-        AelFill(x+4,y+h-5,w-8,1,new Color(.34f,.22f,.25f,.48f));
-        AelCorner(x,y,1,1);AelCorner(x+w,y,-1,1);
-        AelCorner(x,y+h,1,-1);AelCorner(x+w,y+h,-1,-1);
+        GiltPanel(x,y,w,h,w>240&&h>90?giltSlate:body,w>240&&h>90);
     }
-    void AelCorner(float x,float y,int sx,int sy){
-        for(int i=0;i<4;i++){
-            float dx=sx>0?x+i*2:x-i*2-2,dy=sy>0?y+i*2:y-i*2-2;
-            AelFill(dx,dy,2,2,i<2?aelGold:aelBorder);
-            if(i<3){
-                AelFill(dx+sx*4,sy>0?y:y-2,2,2,aelGold);
-                AelFill(sx>0?x:x-2,dy+sy*4,2,2,aelGold);
-            }
-        }
-    }
-    bool AelAction(float x,float y,float w,float h,string value,bool primary=false,bool available=true){
-        var rect=new Rect(x,y,w,h);
-        bool hot=available&&rect.Contains(Event.current.mousePosition);
-        var face=!available?new Color(.062f,.066f,.085f):hot?aelBone:
-            primary?new Color(.72f,.50f,.27f):new Color(.115f,.110f,.142f);
-        AelFill(x,y,w,h,face);
-        AelFill(x,y,h<35?2:3,h,available?aelGold:aelBorder);
-        AelFill(x,y+h-1,w,1,aelBorder);
-        AelLabel(x+12,y,w-24,h,value,h<35?13:17,
-            !available?aelDull:hot||primary?aelBlack:aelBone,true);
-        return available&&GUI.Button(rect,GUIContent.none,aelButton);
-    }
+    bool AelAction(float x,float y,float w,float h,string value,bool primary=false,bool available=true)=>
+        GiltAction(x,y,w,h,value,primary,available,h<35?13:17);
     void AelArt(int variant,float x,float y,float w,float h){
         if(Event.current.type!=EventType.Repaint)return;
         if(!aelPanels[variant])aelPanels[variant]=NewAeloriaPrint(variant);
@@ -109,10 +84,11 @@ namespace Aeloria {
             float w=x+442+i*12;
             AelFill(0,0,w,aelH,new Color(.025f,.020f,.035f,(10-i)*.017f));
         }
+        GiltPanel(x-28,y-26,430,507,new Color(.06f,.079f,.067f,.93f),true);
         AelFill(x,y-6,40,2,aelGold);
         AelFill(x+44,y-6,7,2,aelBlood);
         AelLabel(x,y+4,400,25,"T H E   M E R I D I A N   C Y C L E",13,aelGold,true);
-        AeloriaTitleMark(x-12,y+34,6.65f);
+        AeloriaTitleMark(x-6,y+34,5.85f);
         AelLabel(x,y+127,414,30,"ACT I  /  THE ASHWARD BASIN",15,aelBone,true);
         AelLabel(x,y+163,338,53,"The old roads are yours. Something still wakes beneath them.",18,aelDull);
         AelFill(x,y+226,346,1,aelBorder);
@@ -150,10 +126,10 @@ namespace Aeloria {
     }
     // UI is redrawn at the same logical scale as the menus; only the HUD uses these tiny ink cels.
     Texture2D aelHudGlyphAtlas;
-    static readonly Color aelHudIce=new(.52f,.70f,.86f);
-    static readonly Color aelHudMint=new(.57f,.87f,.73f);
+    static readonly Color aelHudIce=new(.27f,.68f,1f);
+    static readonly Color aelHudMint=new(.31f,.91f,.51f);
     static readonly Color aelHudEdge=new(.41f,.34f,.37f,.88f);
-    static readonly Color aelHudSurface=new(.029f,.028f,.048f,.93f);
+    static readonly Color aelHudSurface=new(.079f,.103f,.091f,.96f);
     static readonly string[] aelHudMagicNames={"Root","Ember","Frost","Storm"};
     static readonly string[] aelHudBladeNames={"Sweep","Backhand","Overhead"};
 
@@ -198,27 +174,10 @@ namespace Aeloria {
     }
 
     void AelHudPlate(float x,float y,float w,float h,Color edge){
-        AelFill(x+2,y+3,w,h,new Color(.007f,.008f,.019f,.62f));
-        AelFill(x,y+2,w,h-4,aelHudSurface);
-        AelFill(x+2,y,w-4,2,aelHudSurface);AelFill(x+2,y+h-2,w-4,2,aelHudSurface);
-        AelFill(x+2,y,w-4,1,edge);AelFill(x+2,y+h-1,w-4,1,aelHudEdge);
-        AelFill(x,y+2,1,h-4,aelHudEdge);AelFill(x+w-1,y+2,1,h-4,aelHudEdge);
-        AelFill(x+2,y+1,5,1,edge);AelFill(x+w-7,y+1,5,1,edge);
+        GiltPanel(x,y,w,h,aelHudSurface,false);
+        AelFill(x+12,y+2,w-24,1,edge);
     }
-
-    void AelHudGauge(float x,float y,float w,float h,float value,Color ink,bool notches){
-        AelFill(x,y,w,h,new Color(.103f,.092f,.122f,1));
-        AelFill(x,y+h-1,w,1,new Color(.026f,.019f,.029f,1));
-        float fill=Mathf.Round(w*Mathf.Clamp01(value));
-        if(fill>0){
-            AelFill(x,y,fill,h-1,Color.Lerp(ink,aelBlack,.21f));
-            AelFill(x,y,fill,1,Color.Lerp(ink,aelBone,.25f));
-            if(fill>2)AelFill(x+fill-2,y+1,2,h-2,ink);
-        }
-        if(notches)
-            for(int q=1;q<=3;q++) AelFill(x+Mathf.Round(w*q*.25f),y+1,1,h-2,new Color(.02f,.02f,.03f,.49f));
-    }
-
+    void AelHudGauge(float x,float y,float w,float h,float value,Color ink,bool notches)=>GiltBar(x,y,w,h,value,ink,notches);
     void AelHudReadout(float x,float y,int icon,string label,float value,float capacity,Color color){
         AelHudGlyph(icon,x+11,y+2,14,color);
         AelLabel(x+32,y,60,18,label,11,aelBone,true);
@@ -228,13 +187,13 @@ namespace Aeloria {
 
     void AelHudVitals(float x,float y){
         bool broken=guardBrokenLeft>0;
-        Color guardTint=broken?aelBlood:guardHeld||parryFlash>0?aelHudMint:aelGold;
+        Color guardTint=broken?aelBlood:aelHudMint;
         AelHudPlate(x,y,256,93,broken?aelBlood:aelHudEdge);
         AelHudReadout(x,y+7,0,"VITALITY",hp,MaxHealth,aelBlood);
         AelHudReadout(x,y+27,1,"MANA",energy,100,aelHudIce);
         AelHudReadout(x,y+47,2,broken?"BROKEN":parryFlash>0?"PARRY":"GUARD",guardValue,GuardCapacity,guardTint);
         AelFill(x+11,y+68,232,1,aelHudEdge);
-        AelLabel(x+11,y+70,232,18,echo.HasBoundAlly?"ASHWARD BASIN   /   ALLY BOUND":"ASHWARD BASIN   /   ACT I",10,aelDull,true);
+        AelLabel(x+11,y+70,232,18,meridianArena==4?"THE HOLLOW ANVIL":meridianArena==3?"VERIDIA   /   ACT II":echo.HasBoundAlly?"ASHWARD BASIN   /   ALLY BOUND":"ASHWARD BASIN   /   ACT I",10,aelDull,true);
     }
 
     void AelHudBoss(){
@@ -360,7 +319,7 @@ namespace Aeloria {
     void AelHud(){
         if(Event.current.type!=EventType.Repaint)return;
         AelHudBoss();
-        DrawSolvathMiniMap();DrawMeridianBoss();DrawHostileTargetLock();DrawStoryWaypointHud();
+        if(meridianArena!=4)DrawSolvathMiniMap();DrawMeridianBoss();DrawHostileTargetLock();DrawStoryWaypointHud();
         AelHudVitals(22,aelH-111);
         DrawSwordLoadoutHud();
         if(stage>0)AelHudTethers();

@@ -6,8 +6,8 @@ namespace Aeloria
 {
  public sealed partial class AeloriaCampaign
  {
-    const int VaelenCelWidth=180,VaelenCelHeight=160,VaelenCelGround=133;
-    const float VaelenCelPixels=44;
+    const int VaelenCelWidth=270,VaelenCelHeight=240,VaelenCelGround=200;
+    const float VaelenCelPixels=66;
     readonly ConditionalWeakTable<Adversary,VaelenCel> vaelenInk=new();
     Material vaelenCelMaterial;
 
@@ -35,7 +35,7 @@ namespace Aeloria
             name="Vaelen / dynamic original hand-painted cels",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp,anisoLevel=0};
         var sprite=Sprite.Create(v.texture,new Rect(0,0,VaelenCelWidth,VaelenCelHeight),
           new Vector2(.5f,1-VaelenCelGround/(float)VaelenCelHeight),VaelenCelPixels,0,SpriteMeshType.FullRect);
-        sprite.name="Vaelen / headless oxblood cross-bearer";
+        sprite.name="Vaelen / crimson death mask";
         v.renderer.sprite=sprite;
         solvathResources.Add(v.texture);solvathResources.Add(sprite);
         return v;

@@ -148,3 +148,9 @@ The Conclave boardroom now has council and clerk stations, a raised dais and a c
 0.6.0 adds The Last Furnace after Iven. Speak with Mira at the East Lookout. The south court hosts Rusk, his armoured return and Grand Artificer Thorne. Nia and Iri can help independently. The Iron-Spire outcome changes the sky, the engine and a persistent gameplay effect. The tablet is recorded for future chapters. The larger faction campaigns and the Glass Wastes reveal remain future work.
 
 Unity Play Mode checks covered both route fixtures, old save defaults, all three decisions, reloads, promotion, resistance, combat warnings, phase transition and both errands. The Windows player reached the title. Run Tools/IronSpire/Test.ps1 with -Unity pointing to the 6000.7.0f1 editor for an isolated test copy. Next, playtest encounter timing and difficulty with early and late gear.
+
+## Sumo - 2026-12-18
+
+0.7.0 moves the three Iron-Spire duels into the Hollow Anvil. Rusk and Thorne keep their identities and consequences. Each form has its own attacks and can be replayed at the Spire after the decision. Arc I bosses gained new silhouettes and attacks. Threadwidow practice now works after the grimoire is claimed. Updated the carved Spires, townsfolk, gauges and menu frames.
+
+Unity Play Mode covered both routes, all three endings, saves, rival adaptation, arena entry and exit, and replays. Inspected renders of the six bosses and the Iron-Spire. The Windows x64 build reached the title. Next, play through with normal gear to tune the new attack windows and check HUD readability at different resolutions.

@@ -10,7 +10,7 @@ namespace Aeloria
     }
     static RelicPose Relic(float x,float y,float z,float a,float b,float c)
         =>new(new Vector3(x,y,z),new Vector3(a,b,c));
-    static readonly RelicPose relicRest=Relic(.270f,1.483f,.27f,-.973f,.025f,-.230f),
+    static readonly RelicPose relicRest=Relic(.15f,1.23f,.43f,.07f,-.98f,.18f),
         relicReady=Relic(.355f,1.463f,.152f,-.61f,.59f,-.52f),
         relicRaise=Relic(.413f,1.553f,-.159f,.27f,.667f,-.695f),
         relicStrike=Relic(.18f,1.26f,.44f,-.14f,.12f,1),

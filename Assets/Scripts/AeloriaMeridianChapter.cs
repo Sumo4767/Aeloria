@@ -26,7 +26,7 @@ namespace Aeloria {
     static bool InArcOneRootwarden(Vector3 p)=>MeridianWithin(p,RootwardenFloor,28,30,9,22);
     static bool InArcOneUnderkeep(Vector3 p)=>MeridianWithin(p,UnderkeepFloor,24,26,10,21);
     static bool InVeridiaApproach(Vector3 p)=>MeridianWithin(p,IronDockFloor,94,100,10,95)||InFoundryRing(p)||InVeridiaApex(p);
-    static bool IsMeridianPocket(Vector3 p)=>InArcOneRootwarden(p)||InArcOneUnderkeep(p)||InVeridiaApproach(p);
+    static bool IsMeridianPocket(Vector3 p)=>InAnvil(p)||InArcOneRootwarden(p)||InArcOneUnderkeep(p)||InVeridiaApproach(p);
     static bool NearMeridian(Vector3 p,Vector3 spot,float radius=3.3f)=>Mathf.Abs(p.y-spot.y)<3.4f&&FlatDistance(p,spot)<radius;
     static Vector3 SurfaceMeridian(Vector3 location)=>new(location.x,SolHeight(location.x,location.z)+.08f,location.z);
 
@@ -45,6 +45,7 @@ namespace Aeloria {
         ResetApexLiftRide();ResetApexChronicle();LoadIronMemory();
     }
     Vector3 MeridianRestore(Vector3 p){
+        if(InAnvil(p))return IronOpen?AnvilReturn:SurfaceMeridian(Dock);
         if(InArcOneRootwarden(p))return stage>=2&&rootFate>0?RootwardenDoor:SurfaceMeridian(Dock);
         if(InArcOneUnderkeep(p))return arcOne.rootwarden?UnderkeepDoor:SurfaceMeridian(Dock);
         if(InVeridiaApproach(p)){
@@ -56,6 +57,7 @@ namespace Aeloria {
         return p;
     }
     Vector3 MeridianSavePosition(Vector3 p){
+        if(InAnvil(p))return AnvilReturn;
         if(screen==Screen.ApexLiftRide)return ApexLiftSafeSave(p);
         if(arcOneFlight)return SurfaceMeridian(Dock);
         if(InArcOneRootwarden(p))return RootwardenDoor;
@@ -143,11 +145,12 @@ namespace Aeloria {
     }
 
     void PrepareMeridianLocation(Vector3 p){
-        int area=InArcOneRootwarden(p)?1:InArcOneUnderkeep(p)?2:InVeridiaApproach(p)?3:0;
+        int area=InAnvil(p)?4:InArcOneRootwarden(p)?1:InArcOneUnderkeep(p)?2:InVeridiaApproach(p)?3:0;
         if(area==meridianArena)return;
         if(meridianArena==1)ResetArcOneRootwarden(arcOne.rootwarden);
         if(meridianArena==2)ResetArcOneSpider(arcOne.threadwidow,arcOne.nightweft);
-        if(meridianArena==3)StopIronDuel();
+        if(meridianArena==4)StopIronDuel();
+        if(anvilRoot)anvilRoot.gameObject.SetActive(area==4);
         meridianArena=area;
         if(area==1){
             ResetArcOneRootwarden(arcOne.rootwarden&&bossPractice!=1);
@@ -165,10 +168,11 @@ namespace Aeloria {
         else if(meridianArena==2){
             TickArcOneSpider(dt);
             if(ArcOneSpiderDefeated&&!arcOne.threadwidow)OnArcOneSpiderDefeated();
-        }else if(meridianArena==3){TickFoundryRing(dt);TickIronDuel(dt);}
+        }else if(meridianArena==3)TickFoundryRing(dt);
+        else if(meridianArena==4)TickIronDuel(dt);
     }
     void DrawMeridianBoss(){
-        if(meridianArena==3){DrawIronDuel();return;}
+        if(meridianArena==4){DrawIronDuel();return;}
         if(meridianArena==1){DrawArcOneRootwardenHud();return;}
         if(meridianArena!=2||widow==null||widow.down||!widow.root||!widow.root.gameObject.activeInHierarchy)return;
         float x=(aelW-480)*.5f;
@@ -196,6 +200,7 @@ namespace Aeloria {
     }
     bool TryMeridianFallRecovery(){
         var p=walker.position;
+        if(meridianArena==4&&p.y<AnvilCenter.y-3){EnterMeridian(AnvilGate,0);return true;}
         if(meridianArena==3&&ApexAdmitted&&ApexBounds.Contains(MiniXZ(p))&&p.y<ApexFloor(p.x,p.z)-6f)
         {EnterMeridian(ApexEntry,90);return true;}
         if(meridianArena==3&&p.y<IronDockFloor.y-11f){EnterMeridian(VeridiaArrival,0);return true;}

@@ -530,8 +530,9 @@ namespace Aeloria
             // The larger root starts behind the arena/interaction point; the walk-through arch stays clear.
             float z = monumental ? RootCourt.z : 0f;
             var center = new Vector3(0,0,z);
+            if(monumental)AncientSpire(center+Vector3.forward*10,1.42f,false);
             float rx = monumental ? 10.2f : 4.98f;
-            float top = monumental ? 46f : 9.5f;
+            float top = monumental ? 26f : 9.5f;
             float glyphZ = z + (monumental ? 4.7f : .45f);
             SolRing(spire,center,monumental ? 8.8f : 3.4f,monumental ? 48 : 26,32,26);
             SolRing(spire,center,monumental ? 6.7f : 2.75f,monumental ? 38 : 22,24,25);

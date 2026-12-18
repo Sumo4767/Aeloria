@@ -40,6 +40,7 @@ namespace Aeloria {
             Visit(IronHeart,"Iron-Spire");
             Check(apexTalk==ApexTalk.Challenge,"challenge");
             CloseApexDialogue();BeginIronDuel();
+            Check(meridianArena==4&&InAnvil(walker.position)&&MeridianSavePosition(walker.position)==AnvilReturn,"dimension");
             Check(ironFoe!=null&&TetherTargetable(ironFoe)&&MeridianCombatEnemy(MeridianCombatTargetCount-1)==ironFoe,"target");
             for(int j=0;j<30;j++)TickIronDuel(.05f);
             Check(ironFoe.pending&&ironWarning.enabled,"warning");
@@ -87,6 +88,30 @@ namespace Aeloria {
                 ReturnTitle();StartWorld(true);
                 Check(iron.ending==(IronEnding)outcome&&ironViews[outcome].gameObject.activeInHierarchy&&iron.tablet,"ending save");
                 Check(!TryStoryWaypoint(walker.position,out var end),"no stale pointer");
+                for(int f=0;f<3;f++){
+                    PracticeAnvil(f);
+                    Check(meridianArena==4&&form==f,"replay");
+                    designerGod=true;
+                    for(int k=0;k<560;k++){
+                        TickIronDuel(.045f);
+                        if(k==275&&f==2)HitAdversary(ironFoe,AeloriaEcho.Magic.Ember,600);
+                    }
+                    designerGod=false;
+                    Check(ironPattern>=3,"combo");
+                    FinishBossPractice("");
+                    Check(meridianArena==3&&!InBossPractice&&ironFoe==null,"exit");
+                }
+                if(route==4&&outcome==1){
+                    StartBossPractice("rootwarden");
+                    SetWalker(RootwardenFloor+new Vector3(0,.14f,-7));
+                    TickArcOneRootwarden(.04f);
+                    Check(wardBoss!=null,"Rootwarden practice");
+                    FinishBossPractice("");
+                    StartBossPractice("threadwidow");
+                    StartArcOneSpiderFight();
+                    Check(arcOneSpider!=null&&!arcOneSpider.down,"Threadwidow practice");
+                    FinishBossPractice("");
+                }
                 Debug.Log("IRON ROUTE "+route+" "+IronObjective());
             }
         }

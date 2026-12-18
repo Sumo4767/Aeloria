@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign {
-    Transform ironCast,ironLens,ironValve,ironCrest;
+    Transform ironCast,ironLens,ironValve;
     readonly Transform[] ironViews=new Transform[4];
     void BuildIronCourt(){
         var scholar=new GameObject("East Lookout / Scholar Mira").AddComponent<SpriteRenderer>();
@@ -13,6 +13,7 @@ namespace Aeloria {
         brassCast.Add(scholar);ironCast=scholar.transform;
         var b=new SolvathMesh();
         var foot=UpperLocal(319,44);
+        AncientSpire(IronDockFloor+foot+Vector3.back*3,.98f,true);
         VeridiaCollider("Furnace plinth",foot+Vector3.up, new Vector3(4,2,4));
         b.Tube(ViIron,ViRim,foot,foot+Vector3.up*2.2f,3,2,10);
         b.Tube(ViIron,ViSteel,foot+Vector3.up*2,foot+Vector3.up*21,1.74f,.46f,10);
@@ -51,7 +52,7 @@ namespace Aeloria {
                 var top=foot+Vector3.up*(state==3?4:10);
                 b.Gem(light,light,top+radial*2,new Vector3(.25f,state==3?.3f:1.3f,.25f));
                 if(state==1){
-                    var sun=foot+Vector3.up*21;
+                    var sun=foot+new Vector3(0,21,1.25f);
                     var ray=Quaternion.Euler(0,0,j*45)*Vector3.up;
                     b.Tube(ViHeat,ViAmber,sun+ray*1.5f,sun+ray*3.5f,.21f,.04f,6);
                     b.Gem(ViHeat,ViAmber,sun+ray*1.1f,Vector3.one*.78f);

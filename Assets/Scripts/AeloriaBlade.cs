@@ -124,7 +124,8 @@ namespace Aeloria {
         Vector3 delta=foe.root.position-walker.position;
         if(Mathf.Abs(delta.y)>1.65f)return false;
         delta.y=0;distance=delta.magnitude;
-        float reach=BladeReach();
+        if(foe==ironFoe&&foe.rig.position.y-foe.root.position.y>2.3f)return false;
+        float reach=BladeReach()+(foe==ironFoe&&form==1?1.35f:0);
         if(distance>reach||distance<.04f)return false;
         float angle=Vector3.SignedAngle(bladeFacing*Vector3.forward,delta,Vector3.up);
         float low=BladeAngleLow();

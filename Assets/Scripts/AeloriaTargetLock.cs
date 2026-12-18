@@ -11,6 +11,7 @@ namespace Aeloria {
     static int TargetLockArea(Vector3 p){
         if(InArcOneRootwarden(p))return 1;
         if(InArcOneUnderkeep(p))return 2;
+        if(InAnvil(p))return 7;
         if(InVeridiaApproach(p))return 3;
         if(InAeloriaHouseInterior(p))return 4;
         if(InCharterlightCampusXZ(p.x,p.z))return 5;
@@ -27,6 +28,7 @@ namespace Aeloria {
         int area=TargetLockArea(walker.position);
         if(area==4||area!=TargetLockArea(e.root.position))return false;
         var delta=e.root.position-walker.position;
+        if(area==7)range=64;
         return Mathf.Abs(delta.y)<=7.5f&&delta.sqrMagnitude<=range*range;
     }
     bool TargetLockSight(Adversary e,Vector3 from)=>

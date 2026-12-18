@@ -44,7 +44,7 @@ namespace Aeloria
 
         void ResetArcOneSpider(bool defeated,bool claimed)
         {
-            arcOneSpiderDefeated=defeated||claimed;arcOneSpiderClaimed=claimed;
+            arcOneSpiderDefeated=defeated||(claimed&&bossPractice!=2);arcOneSpiderClaimed=claimed;
             if(arcOneSpider?.root){arcOneSpider.root.gameObject.SetActive(false);Destroy(arcOneSpider.root.gameObject);}
             if(widow==arcOneSpider)widow=null;
             arcOneSpider=null;arcOneSpiderArt=null;arcOneSpiderFighting=false;

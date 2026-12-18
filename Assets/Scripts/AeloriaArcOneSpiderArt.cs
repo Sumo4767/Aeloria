@@ -120,8 +120,8 @@ namespace Aeloria
             var a=new ThreadwidowArt{root=EchoArtPivot(boss,"Threadwidow / eight long joints",Vector3.zero)};
             var ink=EchoArtMaterial("Threadwidow night shell",new Color32(18,18,32,255));
             var cold=EchoArtMaterial("Threadwidow basalt facets",new Color32(55,46,71,255));
-            var red=EchoArtMaterial("Threadwidow candleblood shell",new Color32(133,39,56,255));
-            var glint=EchoArtMaterial("Threadwidow strip of rust light",new Color32(176,57,65,255),true);
+            var red=EchoArtMaterial("Threadwidow candleblood shell",new Color32(26,31,39,255));
+            var glint=EchoArtMaterial("Threadwidow strip of rust light",new Color32(66,83,94,255),true);
             var eye=EchoArtMaterial("Threadwidow eyes in old gold",new Color32(255,157,101,255),true);
             var thread=EchoArtMaterial("Threadwidow thin veil",new Color32(82,67,111,255),true);
             a.breast=EchoArtPivot(a.root,"Bleak hanging abdomen and brow",new Vector3(0,4.67f,0));
@@ -153,12 +153,51 @@ namespace Aeloria
                     fang.localRotation=Quaternion.Euler(11,0,-side*(13+i*5));
                 }
             }
+            WardRelicPiece(a.breast,"Threadwidow / ebony scythes",m=>{
+                Plate(m,new(0,.15f,.7f),new(1.14f,.88f,1.01f),WCoal,WChar);
+                for(int s=-1;s<=1;s+=2){
+                    WardJoined(m,WChar,WEdge,.138f,.005f,new(s*.71f,.43f,.85f),new(s*.97f,1.08f,1.07f),
+                        new(s*.91f,1.67f,1.15f),new(s*.66f,2.15f,1.27f));
+                    for(int j=0;j<2;j++){
+                        float x=.38f+j*.38f;
+                        WardJoined(m,WEdge,WMarrow,.198f,.004f,new(s*x,-.38f,1.51f),new(s*(x+.125f),-.71f,1.88f),
+                            new(s*x,-1.02f,2.02f),new(s*(x-.27f),-1.35f+j*.25f,1.91f));
+                    }
+                    for(int j=0;j<5;j++){
+                        var pos=new Vector3(s*(.19f+.245f*(j%3)),j>=3?.29f:-.003f,1.733f-.048f*(j%3));
+                        Plate(m,pos,Vector3.one*.145f,WCoal,WBasalt);
+                        Plate(m,pos+Vector3.forward*.097f,Vector3.one*(j==0?.126f:.09f),WHem,WAmber);
+                    }
+                }
+            });
+            WardRelicPiece(a.abdomen,"Threadwidow / serrated mantle",m=>{
+                for(int j=0;j<9;j++){
+                    float z=-1.47f+j*.33f;
+                    float r=Mathf.Sqrt(1-z*z/3.3f);
+                    Plate(m,new(0,.14f,z),new(1.51f*r,1.22f*r,.46f),WCoal,j%2==0?WBasalt:WChar);
+                    for(int k=-4;k<=4;k++)m.Tube(WChar,WEdge,new(k*.27f*r,.77f*r,z),new(k*.42f*r,1.51f*r-Mathf.Abs(k)*.12f,z-.49f),.142f,.002f,5);
+                }
+            });
             a.silkMouth=EchoArtPivot(a.breast,"Web spinneret",new Vector3(0,-.52f,1.58f));
             for(int i=0;i<3;i++)a.silk[i]=EchoArtPiece(a.root,"Hanging dragline",Vector3.zero,Vector3.one,thread,true);
             for(int i=0;i<8;i++)
             {
-                a.thighs[i]=EchoArtPiece(a.root,"Scarred iron femur",Vector3.zero,Vector3.one,cold,true);
-                a.stilt[i]=EchoArtPiece(a.root,"Long obsidian shank",Vector3.zero,Vector3.one,ink,true);
+                a.thighs[i]=WardPivot(a.root,"Scarred iron femur",Vector3.zero);
+                WardRelicPiece(a.thighs[i],"Threadwidow / hooked femur",m=>{
+                    Curve(m,WChar,new(0,-.5f,0),new(.24f,.13f,0),new(0,.5f,0),.32f,.68f,.42f,14);
+                    for(int k=0;k<24;k++){
+                        float y=(k-12)/26f;var d=Wheel(k*2.31f);
+                        m.Tube(WCoal,WSlate,d*.34f+Vector3.up*y,d*.91f+Vector3.up*(y+.067f),.047f,.003f,4);
+                    }
+                });
+                a.stilt[i]=WardPivot(a.root,"Long obsidian shank",Vector3.zero);
+                WardRelicPiece(a.stilt[i],"Threadwidow / barbed leg",m=>{
+                    Curve(m,WCoal,new(0,-.515f,0),new(.4f,.24f,.14f),new(0,.51f,0),.16f,.46f,.59f,12);
+                    for(int k=0;k<13;k++){
+                        var r=Wheel(k*2.4f);float y=.47f-k*.068f;
+                        m.Tube(WChar,WEdge,r*.22f+Vector3.up*y,r*(1.05f+.41f*Mathf.Cos(k))+Vector3.up*(y-.083f),.065f,0,4);
+                    }
+                });
                 a.knees[i]=EchoArtPiece(a.root,"Red articulated knee",Vector3.zero,new Vector3(.40f,.42f,.37f),red);
                 a.hooks[i]=EchoArtPiece(a.root,"Broken rust talon",Vector3.zero,Vector3.one,red,true);
                 a.veins[i]=EchoArtPiece(a.root,"Blade-thin vein catches the light",Vector3.zero,Vector3.one,glint,true);
@@ -213,8 +252,8 @@ namespace Aeloria
                 var tip=foot+new Vector3(side*.28f,-.035f,.15f);
                 a.knees[i].localPosition=knee;
                 var distal=ThreadwidowLimbSevered(i)?Vector3.Lerp(hip,knee,.16f):knee;
-                EchoArtLink(a.thighs[i],hip,distal,.37f,.34f,true);
-                EchoArtLink(a.stilt[i],knee,ankle,.305f,.32f,true);
+                EchoArtLink(a.thighs[i],hip,distal,.55f,.51f,true);
+                EchoArtLink(a.stilt[i],knee,ankle,.41f,.45f,true);
                 EchoArtLink(a.hooks[i],ankle,tip,.195f,.222f,true);
                 EchoArtLink(a.veins[i],knee+new Vector3(side*.099f,.021f,.051f),
                     Vector3.Lerp(knee,ankle,.78f)+new Vector3(side*.079f,.013f,.068f),.069f,.064f,true);

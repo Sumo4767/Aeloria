@@ -95,7 +95,7 @@ namespace Aeloria
             if(!WaystoneValid(id)||!WaystoneUnlocked(id))return "Visit this waystone to attune it.";
             if(!sessionStarted||!walker||!body||screen!=Screen.Map||arcOneFlight||InBossPractice)
                 return "Open the chart during regular exploration to travel.";
-            if(InAeloriaHouseInterior(walker.position)||meridianArena==1||meridianArena==2)
+            if(meridianArena==4||InAeloriaHouseInterior(walker.position)||meridianArena==1||meridianArena==2)
                 return "Return outdoors before fast travel.";
             if(!WaystoneGateOpen(WaystoneSites[id]))return "The route to this waystone is still closed.";
             if((WaystoneSites[id].Gate!=0)!=InVeridiaApproach(walker.position))

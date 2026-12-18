@@ -63,6 +63,15 @@ Shader "Aeloria/MeridianSky"
     float a=atan2(d.x,d.z);
     float2 tile=floor(float2(a*136,d.y*110))/100;
     float thread=sin(tile.x*5.5+tile.y*13)*.62+sin(tile.x*12-tile.y*6)*.38;
+    if(_Flavor>3.5){
+      float disk=distance(d,normalize(float3(-.22,.32,1)));
+      float grain=frac(sin(dot(floor(d.xy*640),float2(37.1,11.49)))*3141.39);
+      float3 ash=lerp(float3(.29,.064,.036),float3(.006,.009,.024),smoothstep(-.05,.39,d.y));
+      ash+=float3(.24,.013,.007)*exp(-disk*4.8);
+      ash+=step(.997,grain)*smoothstep(.12,.49,h)*.61;
+      ash=lerp(ash,float3(.96,.041,.016),1-smoothstep(.179,.182,disk));
+      return half4(ash*(.96+.08*grain-.21*smoothstep(.53,.93,thread)),1);
+    }
     if(_Flavor>.5&&_Flavor<1.5){
       float farFire=smoothstep(.50,.97,saturate(-d.z))*(1-smoothstep(.04,.32,abs(d.y)));
       float damp=.32+.68*smoothstep(.1,.79,thread);

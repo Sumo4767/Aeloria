@@ -37,7 +37,7 @@ namespace Aeloria {
     }
     string IronObjective()=>iron.step switch {
         IronStage.Arrival=>"Cross either east bridge. Meet Scholar Mira by the East Lookout telescope.",
-        IronStage.Riveter=>"Challenge Rusk at the Iron-Spire on the south deck. Nia and Iri offer help.",
+        IronStage.Riveter=>"Touch the Iron-Spire on the south deck to challenge Rusk. Nia and Iri offer help.",
         IronStage.Rematch=>RuskTitle+" returns at the south deck. His new plating resists "+ScarName+".",
         IronStage.Artificer=>"Face Grand Artificer Thorne at the Iron-Spire on the south deck.",
         _=>iron.ending switch {
@@ -68,7 +68,7 @@ namespace Aeloria {
             TetherWorldClear(p+Vector3.up,at+Vector3.up);
         if(Near(IronScholar)||Near(IronHeart)){
             bool scholar=Near(IronScholar);
-            nearbyText=InteractHint(scholar?"Talk to Scholar Mira":"Inspect the Iron-Spire controls");
+            nearbyText=InteractHint(scholar?"Talk to Scholar Mira":"Touch the Iron-Spire");
             if(pressed){
                 if(!scholar&&iron.step==IronStage.Arrival)StoryNote("The brass lock beats in time with your chest. Find Mira at the East Lookout.");
                 else OpenApexDialogue(scholar?ApexTalk.Scholar:iron.step==IronStage.Decision?ApexTalk.Heart:ApexTalk.Challenge);
@@ -179,15 +179,20 @@ namespace Aeloria {
                 "The scar from Ashward points to the other Spires. You're a Tether-Walker. You can turn the current, but holding too much will make you see things. Thorne just ordered the next shift into the furnace.":
                 scholar||heart?IronObjective():thorne?
                 "Thorne: I've counted the houses under this deck. Have you? When those cells go cold, every one of them falls. Give me one more shift.":
-                iron.step==IronStage.Rematch?"Rusk: I hammered the dent out of my coat. Then I lined it against "+ScarName+". Let's see what else you know.":
-                "Rusk: I laid these plates with my own hands. No one reaches the Grand Artificer while I draw breath.");
+                iron.step==IronStage.Rematch?"Rusk: I fed the broken plates to the Maw. Its hide turns aside "+ScarName+". Let's see what else you know.":
+                "Rusk: Touch that seal and the Spire will cast us both into its memory. In there I wear the armour of a hundred men.");
             AelFill(x,y+234,774,1,aelBorder);
             AelLabel(x,y+246,774,26,"ECHO HIERARCHY   /   CROWN CONTACTS",14,aelGold,true);
             AelLabel(x,y+273,774,122,IronReport,17,aelBone);
+            if(heart&&iron.ending!=IronEnding.None){
+                for(int i=0;i<3;i++)if(AelAction(x+260*i,y+418,252,44,"Replay / "+AnvilName(i))){
+                    CloseApexDialogue();PracticeAnvil(i);return;
+                }
+            }
             if(scholar&&iron.step==IronStage.Arrival&&Button(418,"Follow the fracture to the south deck",true)){
                 AcceptIronQuest();return;
             }
-            if(!scholar&&!heart&&Button(418,"Enter the furnace court    /    Fight",true)){
+            if(!scholar&&!heart&&Button(418,"Touch the Spire    /    Enter the Hollow Anvil",true)){
                 CloseApexDialogue();BeginIronDuel();return;
             }
         }
