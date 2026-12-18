@@ -71,36 +71,107 @@ namespace Aeloria
                 DrawTetherBall();
                 return;
             }
-            float reach=magic==AeloriaEcho.Magic.Storm?StormReach:10f;
-            var target=hostileTargetLock==null?PickTetherVictim(origin,aim,reach,.79f):
-                locked!=null&&(TetherCenter(locked)-origin).sqrMagnitude<=reach*reach?locked:null;
+            if(magic==AeloriaEcho.Magic.Root||magic==AeloriaEcho.Magic.Frost){
+                LaunchTetherBolt(magic==AeloriaEcho.Magic.Frost?frostBolt:rootBolt,origin,aim,locked);
+                return;
+            }
+
+            var target=hostileTargetLock==null?PickTetherVictim(origin,aim,StormReach,.79f):
+                locked!=null&&(TetherCenter(locked)-origin).sqrMagnitude<=StormReach*StormReach?locked:null;
             if(target==null){
                 var miss=origin+aim*5.1f;
                 if(Physics.Raycast(origin,aim,out var wall,5.1f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                     miss=wall.point+wall.normal*.036f;
-                if(magic==AeloriaEcho.Magic.Storm)StartTetherArc(origin,miss,false,Vector3.zero);
-                else StartTetherBurst(miss,Vector3.up,magic==AeloriaEcho.Magic.Root?TetherIvy:TetherRime,.19f);
+                StartTetherArc(origin,miss,false,Vector3.zero);
                 return;
             }
             Vector3 at=TetherCenter(target);
-            if(magic==AeloriaEcho.Magic.Storm){
-                Adversary second=PickStormFork(target,null),third=PickStormFork(target,second);
-                Vector3 a=second==null?Vector3.zero:TetherCenter(second),b=third==null?Vector3.zero:TetherCenter(third);
-                StartTetherArc(origin,at,second!=null,a,third!=null,b);
-                SpawnCombatBloom(BloomKind.Storm,at,1.72f);
-                if(second!=null)SpawnCombatBloom(BloomKind.Storm,a,1.18f);
-                if(third!=null)SpawnCombatBloom(BloomKind.Storm,b,1.04f);
-                HitAdversary(target,magic,40f);
-                if(second!=null&&screen==Screen.Play)HitAdversary(second,magic,24f);
-                if(third!=null&&screen==Screen.Play)HitAdversary(third,magic,18f);
+            Adversary second=PickStormFork(target,null),third=PickStormFork(target,second);
+            Vector3 a=second==null?Vector3.zero:TetherCenter(second),b=third==null?Vector3.zero:TetherCenter(third);
+            StartTetherArc(origin,at,second!=null,a,third!=null,b);
+            SpawnCombatBloom(BloomKind.Storm,at,1.72f);
+            if(second!=null)SpawnCombatBloom(BloomKind.Storm,a,1.18f);
+            if(third!=null)SpawnCombatBloom(BloomKind.Storm,b,1.04f);
+            HitAdversary(target,magic,40f);
+            if(second!=null&&screen==Screen.Play)HitAdversary(second,magic,24f);
+            if(third!=null&&screen==Screen.Play)HitAdversary(third,magic,18f);
+        }
+
+        sealed class TetherBolt
+        {
+            public readonly bool frost;
+            public Vector3 position,direction;
+            public float remaining,traveled;
+            public LineRenderer shaft,edge,trail;
+            public TetherBolt(bool frost){this.frost=frost;}
+        }
+        readonly TetherBolt rootBolt=new(false),frostBolt=new(true);
+        const float RootBoltRange=14f,FrostBoltRange=17f;
+        static readonly Color RootBoltBright=new(.78f,1f,.48f),FrostBoltBright=new(.83f,1f,1f);
+
+        void LaunchTetherBolt(TetherBolt bolt,Vector3 from,Vector3 aim,Adversary locked)
+        {
+            float reach=bolt.frost?FrostBoltRange:RootBoltRange;
+            var assisted=hostileTargetLock==null?PickTetherVictim(from,aim,reach,.973f):locked;
+            if(assisted!=null){
+                Vector3 toward=TetherCenter(assisted)-from;
+                if(toward.sqrMagnitude>.0025f)aim=toward.normalized;
+            }
+            bolt.position=from;
+            bolt.direction=aim;
+            bolt.traveled=0;
+            bolt.remaining=reach;
+            if(Physics.CheckSphere(from,bolt.frost?.11f:.17f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){
+                FinishTetherBolt(bolt,from,-aim,null);
                 return;
             }
-            bool frost=magic==AeloriaEcho.Magic.Frost;
+            DrawTetherBolt(bolt);
+        }
+
+        void TickTetherBolt(TetherBolt bolt,float dt)
+        {
+            if(bolt.remaining<=0||dt<=0)return;
+            float radius=bolt.frost?.11f:.17f;
+            float speed=bolt.frost?31f:22f;
+            float step=Mathf.Min(bolt.remaining,dt*speed);
+            var from=bolt.position;var aim=bolt.direction;
+            bool wall=Physics.SphereCast(from,radius,aim,out var hit,step,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            Adversary victim=null;
+            float best=step;
+            for(int i=0;i<MeridianCombatTargetCount;i++){
+                var foe=TetherEnemy(i);
+                if(!TetherTargetable(foe))continue;
+                Vector3 center=TetherCenter(foe);
+                float size=foe.hurtAnchor?1.14f:foe.type==Thread?.92f:foe.type==ArcOneRootwardenType?1.01f:.68f;
+                if(!TetherSphereEntry(from,aim,best,center,size+radius,out float entry)||
+                    (wall&&entry+.005f>=hit.distance)||(victim!=null&&entry>=best)||
+                    !TetherWorldClear(from+aim*Mathf.Max(0,entry-.02f),center))continue;
+                best=entry;victim=foe;
+            }
+            if(victim!=null){FinishTetherBolt(bolt,from+aim*best,-aim,victim);return;}
+            if(wall){FinishTetherBolt(bolt,hit.point+hit.normal*.04f,hit.normal,null);return;}
+            bolt.position+=aim*step;
+            bolt.traveled+=step;
+            bolt.remaining-=step;
+            if(bolt.remaining<=.0001f)FinishTetherBolt(bolt,bolt.position,-aim,null);
+            else DrawTetherBolt(bolt);
+        }
+
+        void FinishTetherBolt(TetherBolt bolt,Vector3 point,Vector3 normal,Adversary target)
+        {
+            bolt.remaining=0;
+            SetTetherBoltVisible(bolt,false);
+            bool frost=bolt.frost;
+            Color pigment=frost?TetherRime:TetherIvy;
+            if(!TetherTargetable(target)){
+                StartTetherBurst(point,normal,pigment,.17f);
+                return;
+            }
+            StartTetherBurst(point,normal,pigment,.29f);
             SpawnCombatBloom(frost?BloomKind.Frost:BloomKind.Root,target.root.position+Vector3.up*.20f,1.48f);
-            HitAdversary(target,magic,TetherDirect);
-            StartTetherBurst(target.root.position+Vector3.up*.16f,Vector3.up,frost?TetherRime:TetherIvy,.29f);
-            // Vaelen keeps attack reads, poise and counter-resistances. Lesser foes gain a short
-            // movement-only debuff; an existing strike is never cancelled, and nothing stacks.
+            PlaySchoolCue(frost?3:1,point,.6f);
+            HitAdversary(target,frost?AeloriaEcho.Magic.Frost:AeloriaEcho.Magic.Root,TetherDirect);
+            // Vaelen retains existing poise and counter resistance. Movement effects never stack or cancel strikes.
             if(!TetherTargetable(target)||target.type==Vaelen)return;
             if(frost&&target.tetherChillGap<=0){
                 target.tetherChillLeft=1.72f;target.tetherChillGap=2.80f;
@@ -108,6 +179,70 @@ namespace Aeloria
                 target.tetherRootLeft=.86f;target.tetherRootGap=2.70f;
             }
         }
+
+        static void SetTetherBoltVisible(TetherBolt bolt,bool show)
+        {
+            if(bolt.shaft)bolt.shaft.enabled=show;
+            if(bolt.edge)bolt.edge.enabled=show;
+            if(bolt.trail)bolt.trail.enabled=show;
+        }
+
+        void ClearTetherBolts()
+        {
+            rootBolt.remaining=frostBolt.remaining=0;
+            SetTetherBoltVisible(rootBolt,false);SetTetherBoltVisible(frostBolt,false);
+        }
+
+        void DrawTetherBolt(TetherBolt bolt)
+        {
+            bool frost=bolt.frost;
+            Color pigment=frost?TetherRime:TetherIvy,bright=frost?FrostBoltBright:RootBoltBright;
+            if(!bolt.shaft){
+                string name=frost?"Frost / ":"Root / ";
+                bolt.shaft=MakeTetherLine(name+(frost?"ice spear":"thorn spine"),frost?2:5);
+                bolt.edge=MakeTetherLine(name+(frost?"faceted crystal":"vine fork"),frost?6:5,frost);
+                bolt.trail=MakeTetherLine(name+(frost?"broken rime wake":"curling green wake"),9);
+                TintTetherLine(bolt.shaft,bright);TintTetherLine(bolt.edge,pigment);TintTetherLine(bolt.trail,pigment);
+                bolt.shaft.startWidth=frost?.075f:.095f;bolt.shaft.endWidth=.035f;
+                bolt.edge.startWidth=frost?.046f:.058f;bolt.edge.endWidth=bolt.edge.startWidth;
+                bolt.trail.startWidth=frost?.077f:.125f;bolt.trail.endWidth=.010f;
+            }
+            SetTetherBoltVisible(bolt,true);
+            Vector3 p=bolt.position,d=bolt.direction,eye=storyCamera?storyCamera.transform.position-p:Vector3.up;
+            Vector3 wing=Vector3.Cross(d,eye).normalized;
+            if(wing.sqrMagnitude<.01f)wing=Vector3.Cross(d,Vector3.right).normalized;
+            if(wing.sqrMagnitude<.01f)wing=Vector3.up;
+            Vector3 lift=Vector3.Cross(d,wing);
+            float drift=combatClock*(frost?14f:22f);
+            if(frost){
+                bolt.shaft.SetPosition(0,p+d*.23f);bolt.shaft.SetPosition(1,p-d*.90f);
+                bolt.edge.SetPosition(0,p+d*.27f);
+                bolt.edge.SetPosition(1,p-d*.13f+wing*.24f);
+                bolt.edge.SetPosition(2,p-d*.58f+wing*.12f);
+                bolt.edge.SetPosition(3,p-d*.97f);
+                bolt.edge.SetPosition(4,p-d*.58f-wing*.12f);
+                bolt.edge.SetPosition(5,p-d*.13f-wing*.24f);
+            }else{
+                bolt.shaft.SetPosition(0,p+d*.24f);
+                bolt.shaft.SetPosition(1,p);
+                bolt.shaft.SetPosition(2,p-d*.23f+wing*.09f);
+                bolt.shaft.SetPosition(3,p-d*.46f-wing*.10f);
+                bolt.shaft.SetPosition(4,p-d*.73f+wing*.035f);
+                bolt.edge.SetPosition(0,p-d*.24f+wing*.25f);
+                bolt.edge.SetPosition(1,p-d*.35f+wing*.07f);
+                bolt.edge.SetPosition(2,p-d*.46f-wing*.10f);
+                bolt.edge.SetPosition(3,p-d*.56f-wing*.13f);
+                bolt.edge.SetPosition(4,p-d*.40f-wing*.32f);
+            }
+            float length=Mathf.Min(bolt.traveled,frost?2.15f:2.75f);
+            for(int i=0;i<9;i++){
+                float t=i/8f;
+                Vector3 spread=frost?wing*((i%3-1)*.075f*t):
+                    (wing*Mathf.Cos(drift+t*9f)+lift*Mathf.Sin(drift+t*9f))*(.27f*t);
+                bolt.trail.SetPosition(i,p-d*(length*t)+spread);
+            }
+        }
+
 
         Adversary PickStormFork(Adversary primary,Adversary skip)
         {
@@ -136,6 +271,9 @@ namespace Aeloria
 
         void TickTetherArts(float dt)
         {
+            TickTetherBolt(rootBolt,dt);
+            if(screen==Screen.Play)TickTetherBolt(frostBolt,dt);
+            if(screen!=Screen.Play)return;
             if(tetherFireLeft>0&&dt>0){
                 float step=Mathf.Min(tetherFireLeft,Mathf.Max(0,dt)*EmberVelocity);
                 bool wall=Physics.SphereCast(tetherFirePos,EmberRadius,tetherFireDir,out var hit,step,
@@ -316,6 +454,7 @@ namespace Aeloria
         void HideTetherArt()
         {
             SetTetherBallVisible(false);HideCombatBlooms();
+            SetTetherBoltVisible(rootBolt,false);SetTetherBoltVisible(frostBolt,false);
             if(tetherImpact)tetherImpact.enabled=false;
             if(tetherArcs!=null)foreach(var line in tetherArcs)line.enabled=false;
             if(tetherStatus!=null)foreach(var line in tetherStatus)line.enabled=false;
@@ -324,7 +463,7 @@ namespace Aeloria
 
         void ClearTetherArts()
         {
-            tetherFireLeft=tetherImpactLife=0;HideTetherArt();ClearCombatBlooms();
+            tetherFireLeft=tetherImpactLife=0;ClearTetherBolts();HideTetherArt();ClearCombatBlooms();
             for(int i=0;i<MeridianCombatTargetCount;i++){
                 var e=TetherEnemy(i);if(e==null)continue;
                 e.tetherChillGap=e.tetherChillLeft=e.tetherRootGap=e.tetherRootLeft=0;

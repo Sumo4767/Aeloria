@@ -34,7 +34,7 @@ namespace Aeloria
         bool schoolMagicKnown;
         int schoolKnownMask,schoolSpell;
         float schoolBookPeek;
-        readonly float[] schoolCooldown=new float[SchoolCount];
+        readonly float[] schoolCooldown=new float[TotalRuneCount];
         float schoolWardLeft,schoolWardBarrier,schoolWardPulse,schoolMendLeft,schoolMendPending;
         float schoolDartLeft,schoolBurstLeft,schoolCastLock;
         int schoolBurstTone;
@@ -45,7 +45,7 @@ namespace Aeloria
         bool LearnSchoolSpell(int spell)
         {
             if(screen!=Screen.Play||spell<0||spell>=SchoolCount||SchoolSpellKnown(spell))return false;
-            bool keep=SchoolSpellKnown(schoolSpell);
+            bool keep=RuneAvailable(schoolSpell);
             schoolKnownMask|=1<<spell;
             schoolMagicKnown=true;
             if(!keep)schoolSpell=spell;
@@ -81,7 +81,7 @@ namespace Aeloria
             if(screen!=Screen.Play)return false;
             int lesson=NextSchoolLesson();
             if(lesson<0)return false;
-            bool keep=SchoolSpellKnown(schoolSpell);
+            bool keep=RuneAvailable(schoolSpell);
             foreach(int spell in SchoolLessonSpells[lesson])schoolKnownMask|=1<<spell;
             schoolMagicKnown=true;
             if(!keep)schoolSpell=SchoolLessonSpells[lesson][0];
@@ -93,10 +93,10 @@ namespace Aeloria
 
         int StepSchoolSelection(int chosen,int direction)
         {
-            for(int i=1;i<=SchoolCount;i++)
+            for(int i=1;i<=TotalRuneCount;i++)
             {
-                int next=(chosen+i*direction+SchoolCount)%SchoolCount;
-                if(SchoolSpellKnown(next))return next;
+                int next=(chosen+i*direction+TotalRuneCount)%TotalRuneCount;
+                if(RuneAvailable(next))return next;
             }
             return 0;
         }
@@ -107,54 +107,58 @@ namespace Aeloria
             schoolKnownMask=learned>0?learned&SchoolAll:save?.schoolMagic==true?7:0;
             schoolMagicKnown=schoolKnownMask!=0;
             int choice=save?.schoolSpell??0;
-            schoolSpell=SchoolSpellKnown(choice)?choice:StepSchoolSelection(SchoolCount-1,1);
+            schoolSpell=choice>=0&&choice<TotalRuneCount?choice:0;
             var stored=save?.schoolCooldown;
             schoolBookPeek=0;
-            for(int i=0;i<SchoolCount;i++)
+            for(int i=0;i<TotalRuneCount;i++)
             {
-                float t=SchoolSpellKnown(i)&&stored!=null&&i<stored.Length?stored[i]:0;
-                schoolCooldown[i]=float.IsNaN(t)?0:Mathf.Clamp(t,0,SchoolSpellCooldowns[i]);
+                float t=stored!=null&&i<stored.Length?stored[i]:0;
+                schoolCooldown[i]=float.IsNaN(t)?0:Mathf.Clamp(t,0,RuneCooldown(i));
             }
         }
         void SaveSchoolMagic(StorySave save)
         {
             save.schoolMagic=schoolMagicKnown;save.schoolSpell=schoolSpell;save.schoolKnownSpells=schoolKnownMask;
-            if(schoolMagicKnown)save.schoolCooldown=(float[])schoolCooldown.Clone();
+            save.schoolCooldown=(float[])schoolCooldown.Clone();
         }
 
-        bool SchoolCastDown(Keyboard k)=>schoolMagicKnown&&BoundDown(Binding.SchoolCast,k);
+        bool SchoolCastDown(Keyboard k)=>HasAvailableRunes&&BoundDown(Binding.SchoolCast,k);
         void UpdateSchoolMagicInput(Keyboard k,bool onFoot,bool dashTap,bool castPressed)
         {
             bool next=BoundDown(Binding.SchoolSelect,k),previous=BoundDown(Binding.SchoolPrevious,k);
             if(next!=previous)
             {
-                if(!schoolMagicKnown)StoryNote("Visit Charterlight Academy or find a field grimoire.");
-                else{schoolSpell=StepSchoolSelection(schoolSpell,next?1:-1);schoolBookPeek=3.2f;}
+                if(!HasAvailableRunes)StoryNote("Visit Charterlight Academy or equip a found grimoire.");
+                else{schoolSpell=StepSchoolSelection(AvailableRune(),next?1:-1);schoolBookPeek=3.2f;}
             }
             if(castPressed&&!dashTap&&onFoot)TryCastSchoolMagic();
-            else if(BoundDown(Binding.SchoolCast,k)&&!schoolMagicKnown)
-                StoryNote("Visit Charterlight Academy or find a field grimoire.");
+            else if(BoundDown(Binding.SchoolCast,k)&&!HasAvailableRunes)
+                StoryNote("Visit Charterlight Academy or equip a found grimoire.");
         }
 
         bool TryCastSchoolMagic()
         {
-            if(!SchoolSpellKnown(schoolSpell)||screen!=Screen.Play||HorseMounted||attack>0||dodge>0||schoolCastLock>0||guardHeld||guardParryLeft>0)
+            if(!HasAvailableRunes||screen!=Screen.Play||HorseMounted||attack>0||dodge>0||schoolCastLock>0||guardHeld||guardParryLeft>0)
                 return false;
-            int spell=schoolSpell;
-            if(schoolCooldown[spell]>0){StoryNote(SchoolSpellNames[spell]+" is still recovering.");return false;}
-            if(spell==2&&hp>=99.99f){StoryNote("Your vitality is already full.");return false;}
+            int spell=AvailableRune();
+            if(!RuneAvailable(spell))return false;
+            schoolSpell=spell;
+            if(schoolCooldown[spell]>0){StoryNote(RuneName(spell)+" is still recovering.");return false;}
+            if(spell==2&&hp>=MaxHealth-.01f){StoryNote("Your vitality is already full.");return false;}
             if(spell==5&&guardValue>=GuardCapacity-.01f&&guardBrokenLeft<=0){StoryNote("Your guard is already full.");return false;}
-            float manaCost=GearMana(SchoolSpellCosts[spell]);
-            if(energy<manaCost){StoryNote("Not enough mana for "+SchoolSpellNames[spell]+".");return false;}
+            float manaCost=GearMana(RuneCost(spell));
+            if(energy<manaCost){StoryNote("Not enough mana for "+RuneName(spell)+".");return false;}
             Vector3 landing=walker.position;
             if(spell==4&&!FindSchoolBlink(out landing)){StoryNote("Lantern Step needs a clear, solid path.");return false;}
             if((spell==3||spell==11)&&!TrySchoolGround(spell==3?8.5f:16.5f,out landing))
             {StoryNote("That rune needs visible, level ground.");return false;}
             if(spell==10&&!TrySchoolGround(0,out landing)){StoryNote("Moonwell needs solid ground beneath you.");return false;}
-            energy-=manaCost;schoolCooldown[spell]=SchoolSpellCooldowns[spell];
+            if(spell>=SchoolCount&&!TryBookSpellLanding(spell,out landing)){StoryNote("This spell needs a clear, solid path.");return false;}
+            energy-=manaCost;schoolCooldown[spell]=RuneCooldown(spell);
             schoolCastLock=spell==0?.20f:.25f;
             var center=walker.position;
-            SchoolSignal(spell,center+Vector3.up*.92f);
+            SchoolSignal(spell<SchoolCount?spell:grimoireSpells[spell-SchoolCount].tone,center+Vector3.up*.92f);
+            if(spell>=SchoolCount){CastGrimoireSpell(spell,center,landing);return true;}
             if(spell==0)
             {
                 var from=center+Vector3.up*1.16f;
@@ -242,7 +246,7 @@ namespace Aeloria
         }
         void TickSchoolMagic(float dt)
         {
-            for(int i=0;i<SchoolCount;i++)schoolCooldown[i]=Mathf.Max(0,schoolCooldown[i]-dt);
+            for(int i=0;i<TotalRuneCount;i++)schoolCooldown[i]=Mathf.Max(0,schoolCooldown[i]-dt);
             schoolWardPulse=Mathf.Max(0,schoolWardPulse-dt);
             schoolWardLeft=Mathf.Max(0,schoolWardLeft-dt);
             if(schoolWardLeft<=0)schoolWardBarrier=0;
@@ -254,8 +258,8 @@ namespace Aeloria
                 float seconds=Mathf.Min(dt,schoolMendLeft);
                 float amount=Mathf.Min(schoolMendPending,seconds*SchoolMendAmount/SchoolMendDuration);
                 schoolMendLeft-=seconds;schoolMendPending-=amount;
-                hp=Mathf.Min(100,hp+amount);
-                if(hp>=99.999f)schoolMendLeft=schoolMendPending=0;
+                hp=Mathf.Min(MaxHealth,hp+amount);
+                if(hp>=MaxHealth-.001f)schoolMendLeft=schoolMendPending=0;
             }
             TickSchoolDart(dt);
             if(screen==Screen.Play)TickSchoolAdvanced(dt);

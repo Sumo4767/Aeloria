@@ -340,6 +340,8 @@ namespace Aeloria
         }
         v.focus.localRotation=Quaternion.Euler(11f-21f*lash,65f*coil-39f*lash,11f);
         PoseWalkerCloth(v,combatClock,.72f*v.surge+.70f*skidding,lash-coil*.37f);
+        PoseDashMotion3D(v);
+        PoseSwordChoreography3D();
     }
 
     void DisposeAeloriaPlayerArt3D()

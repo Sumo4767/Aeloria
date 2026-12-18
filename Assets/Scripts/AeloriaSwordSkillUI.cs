@@ -116,7 +116,7 @@ namespace Aeloria {
             float px=l+i*277;
             int id=SwordSkillsInSlot(i);
             AelFrame(px,y+512,267,64,swordTreeCard);
-            AelLabel(px+10,y+515,239,23,"ALT + "+(i+1),
+            AelLabel(px+10,y+515,239,23,"SLOT "+(i+1)+"   /   "+BoundName(SwordSkillBinding(i)),
                 12,i==swordTreeSlot?aelGold:aelDull,true);
             string name=id>=0?AeloriaSwordSkills.All[id].Name:"Empty";
             if(AelAction(px+7,y+538,253,29,name,i==swordTreeSlot))SelectSwordTreeSlot(i);
@@ -161,16 +161,18 @@ namespace Aeloria {
         const float x=22,w=256,h=73;
         float y=aelH-192;
         AelHudPlate(x,y,w,h,aelHudEdge);
-        AelLabel(x+10,y+2,w-20,16,"SWORD SKILLS    /    ALT + 1–4",10,aelDull,true);
+        AelLabel(x+10,y+2,w-20,16,"SWORD SKILLS",10,aelDull,true);
         for(int i=0;i<SwordLoadoutSlots;i++){
             float sx=x+10+(i%2)*120,sy=y+20+(i/2)*24;
             int id=SwordSkillsInSlot(i);
-            if(id<0){AelLabel(sx,sy,110,17,(i+1)+"  —",10,aelDull);continue;}
+            string key=BoundName(SwordSkillBinding(i));
+            float keyWidth=Mathf.Clamp(7f*key.Length+4,16,61);
+            if(id<0){AelLabel(sx,sy,110,17,key+"  -",10,aelDull);continue;}
             var skill=AeloriaSwordSkills.All[id];
             float left=SwordSkillCooldownLeft(id);
             Color color=left>.01f?aelDull:swordTreeEquipped;
-            AelLabel(sx,sy,15,17,(i+1).ToString(),11,color,true);
-            AelLabel(sx+14,sy,105,17,skill.Name,10,color,left<=.01f);
+            AelLabel(sx,sy,keyWidth,17,key,11,color,true);
+            AelLabel(sx+keyWidth,sy,117-keyWidth,17,skill.Name,10,color,left<=.01f);
             AelHudGauge(sx,sy+18,110,3,1-left/Mathf.Max(.01f,skill.Cooldown),color,false);
         }
     }

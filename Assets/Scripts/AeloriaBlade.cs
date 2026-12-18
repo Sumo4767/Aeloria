@@ -196,7 +196,7 @@ namespace Aeloria {
         bool skillInk=bladeTrailArmed&&bladeSwordSkill!=null&&bladeAge>=.08f&&bladeAge<BladeTrailEnd+.12f;
         if(!trail&&!skillInk&&bladeSparksLeft<=0){bladeRenderer.enabled=false;return;}
         bladeVert.Clear();bladeTint.Clear();bladeIndices.Clear();
-        if(trail)DrawBladeSweep();
+        if(trail&&bladeSwordSkill==null)DrawBladeSweep();
         if(skillInk)DrawSwordSkillFlare();
         if(bladeSparksLeft>0){DrawBladeCinders();DrawSwordSkillImpact();}
         bladeRenderer.enabled=bladeVert.Count>0;

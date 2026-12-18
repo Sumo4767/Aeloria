@@ -7,7 +7,8 @@ namespace Aeloria {
     enum GearSlot { Weapon, Armor, Grimoire }
     [Serializable] sealed class GearChronicle {
         public int owned=3,receipts,weapon,armor=1,book=-1;
-        public int points=1,might,ward,focus;
+        public int points=1,might,ward,focus,vitality,endurance,agility;
+        public float training; public int drillMarks;
     }
     readonly struct GearItem {
         public readonly GearSlot slot;
@@ -22,7 +23,8 @@ namespace Aeloria {
     // Index is the permanent save ID. Never reorder entries; append new equipment.
     const int RoadBlade=0,TravelerKit=1,CopperSword=2,RookStaff=3,SablePlate=4,MereCoat=5,
         LampBook=6,MereBook=7,WayfarerBook=8,StillBook=9,BriarBook=10,BellSword=11,ArchiveStaff=12,BriarMail=13,NightweftBook=14;
-    const int GearFirstVaelen=5,GearReturnVaelen=6,GearStatMax=5;
+    const int GearFirstVaelen=5,GearReturnVaelen=6,GearStatMax=100,GearStatCount=6;
+    const float GearTrainingTarget=175f;
     static readonly GearItem[] gearItems={
         new(GearSlot.Weapon,"Roadworn blade","Starting kit","The short blade you brought to Ashward."),
         new(GearSlot.Armor,"Traveler's harness","Starting kit","Your familiar dark steel and faded red scarf."),
@@ -30,18 +32,17 @@ namespace Aeloria {
         new(GearSlot.Weapon,"Rookwood staff","Mirel in Lantern Walk","A lighter striking weapon with a clear mana channel.",2,-4,mana:.13f),
         new(GearSlot.Armor,"Sable guard plate","Bram at Embermarket","Reinforced shoulders and a dark gold hem.",1,armor:.10f),
         new(GearSlot.Armor,"Mereweave coat","Alder Mere chest","Waxed blue cloth over layered river leather.",2,armor:.08f,mana:.02f),
-        new(GearSlot.Grimoire,"Lamplighter's Pocket Grimoire","Ashward south verge","A little field book with a brass-stitched lamp.",1,mana:.055f),
-        new(GearSlot.Grimoire,"Book of the Drowned Moon","Alder Mere chest","Its moonlit diagrams leave more mana for the next cast.",2,mana:.09f),
-        new(GearSlot.Grimoire,"Wayfarer's Fold","Ashen Archive chest","Worn folds mark the quicker routes through a spell.",3,mana:.075f),
-        new(GearSlot.Grimoire,"Canticle of Still Air","Threefold Shrine chest","Measured verses for steady, economical casting.",4,mana:.06f),
-        new(GearSlot.Grimoire,"Briar Cantos","Watcher Stones chest","A thornbound folio of intertwined tethers.",5,mana:.07f),
+        new(GearSlot.Grimoire,"Lamplighter's Pocket Grimoire","Ashward south verge","A little field book with a brass-stitched lamp.",1),
+        new(GearSlot.Grimoire,"Book of the Drowned Moon","Alder Mere chest","Moonlit pages chart the pull of the drowned stars.",2),
+        new(GearSlot.Grimoire,"Wayfarer's Fold","Ashen Archive chest","Worn folds chart the hidden paths between the spires.",3),
+        new(GearSlot.Grimoire,"Canticle of Still Air","Threefold Shrine chest","Measured verses hold the sky still for a breath.",4),
+        new(GearSlot.Grimoire,"Briar Cantos","Watcher Stones chest","A thornbound folio of intertwined tethers.",5),
         new(GearSlot.Weapon,"Bellmetal sword","Threefold Shrine chest","A pale, heavy blade with an old bell-metal fuller.",3,6),
         new(GearSlot.Weapon,"Ashen Archive staff","Ashen Archive chest","A forked ash staff with a bright, efficient focus.",4,-5,mana:.18f),
                 new(GearSlot.Armor,"Briar mail","Watcher Stones chest","Layered green iron with an overlapping shoulder guard.",3,armor:.14f),
-        new(GearSlot.Grimoire,"Nightweft Grimoire","The Underkeep / Floor One","Ash-silk diagrams record where a spell can fold into its own shadow.",4,mana:.14f)
+        new(GearSlot.Grimoire,"Nightweft Grimoire","The Underkeep / Floor One","Ash-silk diagrams record where a spell can fold into its own shadow.",4)
     };
-    static readonly string[] gearStatNames={"Might","Guard","Focus"};
-    static readonly string[] gearStatEffects={"+1.5 melee damage per rank","2.5% less incoming harm per rank","4% less mana used per rank"};
+    static readonly string[] gearStatNames={"Might","Guard","Focus","Vitality","Endurance","Agility"};
     GearChronicle gear=new();
     Screen gearReturn=Screen.Play;
     GearSlot gearFilter;
@@ -53,12 +54,36 @@ namespace Aeloria {
     bool GearSlotMatches(int id,GearSlot slot)=>OwnGear(id)&&gearItems[id].slot==slot;
     int EquippedGear(GearSlot slot)=>slot==GearSlot.Weapon?gear.weapon:slot==GearSlot.Armor?gear.armor:gear.book;
     static int SafeRank(int amount)=>Mathf.Clamp(amount,0,GearStatMax);
-    float GearMelee(float baseDamage)=>Mathf.Max(1,baseDamage+gearItems[gear.weapon].melee+gear.might*1.5f);
-    float GearHarm(float baseDamage)=>baseDamage*Mathf.Max(.59f,1-gearItems[gear.armor].armor-gear.ward*.025f);
-    float GearMana(float baseCost){
-        float reduction=gearItems[gear.weapon].mana+gearItems[gear.armor].mana+gear.focus*.04f+(gear.book<0?0:gearItems[gear.book].mana);
-        return reduction==0?baseCost:Mathf.Max(1,Mathf.Ceil(baseCost*Mathf.Max(.53f,1-reduction)-.0001f));
+    // Ranks 1–5 retain their original bonuses. Later ranks still help, with diminishing returns.
+    static float GearAdvancedRank(int rank){
+        float t=Mathf.Clamp01((rank-5)/95f);
+        return t*(1.55f-.55f*t);
     }
+    int GearTotalRanks=>gear.might+gear.ward+gear.focus+gear.vitality+gear.endurance+gear.agility;
+    float GearMightBonus=>Mathf.Min(gear.might,5)*1.5f+GearAdvancedRank(gear.might)*37.5f;
+    float GearGuardBonus=>Mathf.Min(gear.ward,5)*.025f+GearAdvancedRank(gear.ward)*.18f;
+    float GearFocusBonus=>1-(1-Mathf.Min(gear.focus,5)*.04f)*(1-.31f*GearAdvancedRank(gear.focus));
+    float MaxHealth=>100f+gear.vitality;
+    float GuardCapacity=>BaseGuardCapacity+gear.endurance*.6f;
+    float GearGuardRegen=>29f+gear.endurance*.075f;
+    float GearFootSpeed=>1f+gear.agility*.0018f;
+    float GearMelee(float baseDamage)=>Mathf.Max(1,baseDamage+gearItems[gear.weapon].melee+GearMightBonus);
+    float GearHarm(float baseDamage)=>baseDamage*Mathf.Max(.53f,1-gearItems[gear.armor].armor-GearGuardBonus);
+    float GearMana(float baseCost){
+        float gearReduction=gearItems[gear.weapon].mana+gearItems[gear.armor].mana;
+        float baseMultiplier=Mathf.Max(.53f,1-gearReduction-Mathf.Min(gear.focus,5)*.04f);
+        float multiplier=baseMultiplier*(1-.31f*GearAdvancedRank(gear.focus));
+        return multiplier==1?baseCost:Mathf.Max(1,Mathf.Ceil(baseCost*multiplier-.0001f));
+    }
+    string GearStatEffect(int stat)=>stat switch{
+        0=>"+ "+GearMightBonus.ToString("0.0")+" melee damage",
+        1=>(GearGuardBonus*100f).ToString("0.0")+"% less incoming damage",
+        2=>(GearFocusBonus*100f).ToString("0.0")+"% mana savings before gear",
+        3=>Mathf.RoundToInt(MaxHealth)+" maximum health",
+        4=>Mathf.RoundToInt(GuardCapacity)+" guard; faster recovery",
+        5=>"+ "+((GearFootSpeed-1f)*100f).ToString("0.0")+"% walk and sprint speed",
+        _=>""
+    };
     int GearWeaponStyle=>gearItems[gear.weapon].style;
     int GearArmorStyle=>gearItems[gear.armor].style;
     int GearBookStyle=>gear.book<0?0:gearItems[gear.book].style;
@@ -67,7 +92,9 @@ namespace Aeloria {
         gear=saved??new GearChronicle();
         gear.owned=(gear.owned&((1<<gearItems.Length)-1))|3;gear.receipts&=127;
         gear.might=SafeRank(gear.might);gear.ward=SafeRank(gear.ward);gear.focus=SafeRank(gear.focus);
-        gear.points=Mathf.Clamp(gear.points,0,GearStatMax*3-gear.might-gear.ward-gear.focus);
+        gear.vitality=SafeRank(gear.vitality);gear.endurance=SafeRank(gear.endurance);gear.agility=SafeRank(gear.agility);
+        gear.points=Mathf.Clamp(gear.points,0,GearStatMax*GearStatCount-GearTotalRanks);
+        gear.training=float.IsFinite(gear.training)?Mathf.Clamp(gear.training,0,GearTrainingTarget-.001f):0;gear.drillMarks&=7;
         if(!GearSlotMatches(gear.weapon,GearSlot.Weapon))gear.weapon=RoadBlade;
         if(!GearSlotMatches(gear.armor,GearSlot.Armor))gear.armor=TravelerKit;
         if(!GearSlotMatches(gear.book,GearSlot.Grimoire))gear.book=-1;
@@ -82,10 +109,31 @@ namespace Aeloria {
         int bit=1<<receipt;
         if((gear.receipts&bit)!=0)return false;
         gear.receipts|=bit;
-        if(gear.points+gear.might+gear.ward+gear.focus<GearStatMax*3)gear.points++;
+        GrantGearPoints(1);
         return true;
     }
     void EarnGearMilestone(int receipt)=>GrantGearReceipt(receipt);
+    int GrantGearPoints(int quantity){
+        int granted=Mathf.Clamp(quantity,0,GearStatMax*GearStatCount-GearTotalRanks-gear.points);
+        gear.points+=granted;return granted;
+    }
+    bool RecordGearDrill(int focus){
+        if(!sessionStarted||screen!=Screen.Play||InBossPractice||focus<0||focus>=3)return false;
+        gear.drillMarks|=1<<focus;
+        if(gear.drillMarks!=7)return false;
+        gear.drillMarks=0;
+        return GrantGearPoints(1)>0;
+    }
+    int GearDrillCount=>((gear.drillMarks&1)!=0?1:0)+((gear.drillMarks&2)!=0?1:0)+((gear.drillMarks&4)!=0?1:0);
+    void RecordGearCombat(float effectiveDamage){
+        if(!sessionStarted||screen!=Screen.Play||InBossPractice||!float.IsFinite(effectiveDamage)||effectiveDamage<=0)return;
+        gear.training+=Mathf.Min(1000f,effectiveDamage);
+        if(gear.training<GearTrainingTarget)return;
+        int earned=Mathf.FloorToInt(gear.training/GearTrainingTarget);
+        gear.training-=earned*GearTrainingTarget;
+        int granted=GrantGearPoints(earned);
+        if(granted>0)StoryNote("Experience earned: +"+granted+" stat point"+(granted==1?"":"s")+".");
+    }
     static int GearChestReceipt(int spell)=>spell switch { 8=>0,10=>1,4=>2,7=>3,9=>4,_=>-1 };
     bool GearChestUnclaimed(int spell){
         int id=GearChestReceipt(spell);return id>=0&&(gear.receipts&(1<<id))==0;
@@ -112,11 +160,20 @@ namespace Aeloria {
         if(gear.book<0)return;
         gear.book=-1;gearNotice="Stowed the grimoire. Learned spells remain available.";RefreshGearPixelArt();
     }
-    int GearRank(int stat)=>stat==0?gear.might:stat==1?gear.ward:gear.focus;
+    int GearRank(int stat)=>stat switch{
+        0=>gear.might,1=>gear.ward,2=>gear.focus,3=>gear.vitality,4=>gear.endurance,5=>gear.agility,_=>0
+    };
     bool SpendAeloriaStat(int stat){
-        if(stat<0||stat>=3||gear.points<=0||GearRank(stat)>=GearStatMax)return false;
+        if(stat<0||stat>=GearStatCount||gear.points<=0||GearRank(stat)>=GearStatMax||InBossPractice)return false;
         gear.points--;
-        if(stat==0)gear.might++;else if(stat==1)gear.ward++;else gear.focus++;
+        switch(stat){
+            case 0:gear.might++;break;
+            case 1:gear.ward++;break;
+            case 2:gear.focus++;break;
+            case 3:gear.vitality++;hp=Mathf.Min(MaxHealth,hp+1f);break;
+            case 4:gear.endurance++;guardValue=Mathf.Min(GuardCapacity,guardValue+.6f);break;
+            case 5:gear.agility++;break;
+        }
         gearNotice=gearStatNames[stat]+" increased to "+GearRank(stat)+".";
         return true;
     }
@@ -157,7 +214,7 @@ namespace Aeloria {
         int step=(keys?.downArrowKey.wasPressedThisFrame==true?1:0)-(keys?.upArrowKey.wasPressedThisFrame==true?1:0);
         bool accept=keys?.enterKey.wasPressedThisFrame==true||keys?.numpadEnterKey.wasPressedThisFrame==true;
         if(gearShowStats){
-            gearStatCursor=Mathf.Clamp(gearStatCursor+step,0,2);
+            gearStatCursor=Mathf.Clamp(gearStatCursor+step,0,GearStatCount-1);
             if(accept)SpendAeloriaStat(gearStatCursor);
         }else{
             int cycle=(keys?.rightArrowKey.wasPressedThisFrame==true?1:0)-(keys?.leftArrowKey.wasPressedThisFrame==true?1:0);
@@ -186,7 +243,7 @@ namespace Aeloria {
             var armor=v.armor==0?"Standard protection":Mathf.RoundToInt(v.armor*100)+"% damage reduction";
             return v.mana>0?armor+"  /  "+Mathf.RoundToInt(v.mana*100)+"% mana reduction":armor;
         }
-        return Mathf.RoundToInt(v.mana*100)+"% mana reduction";
+        return "";
     }
 
     void DrawAeloriaInventory(){
@@ -243,7 +300,7 @@ namespace Aeloria {
             var item=gearItems[gearSelected];
             AelLabel(x+414,y+54,257,55,item.name,20,aelBone,true);
             AelLabel(x+415,y+111,255,51,item.flavor,15,aelDull);
-            AelLabel(x+415,y+168,255,43,GearEffect(item),15,aelGold,true);
+            AelLabel(x+415,y+168,255,43,item.slot==GearSlot.Grimoire?EquippedGrimoireSpellList(gearSelected):GearEffect(item),15,aelGold,true);
             AelLabel(x+415,y+214,255,36,item.source,14,aelDull);
             bool selected=EquippedGear(item.slot)==gearSelected;
             if(AelAction(x+414,y+259,260,40,selected?"Equipped":"Equip  [Enter]",!selected,!selected))EquipAeloriaGear(gearSelected);
@@ -251,15 +308,17 @@ namespace Aeloria {
         if(gearFilter==GearSlot.Grimoire&&gear.book>=0&&AelAction(x+414,y+307,260,35,"Stow grimoire"))ClearAeloriaBook();
     }
     void DrawGearStats(float x,float y){
-        AelLabel(x,y,675,42,"Spend points to grow your character",21,aelBone,true);
-        AelLabel(x,y+45,675,33,"Earn more from grimoire caches and Vaelen milestones.",15,aelDull);
-        for(int i=0;i<3;i++){
-            float row=y+94+i*78;int rank=GearRank(i);
-            AelFrame(x,row,675,64,i==gearStatCursor?new Color(.13f,.106f,.14f):new Color(.076f,.070f,.103f));
-            AelLabel(x+16,row+4,380,27,gearStatNames[i]+"   "+rank+" / "+GearStatMax,18,aelBone,true);
-            AelLabel(x+16,row+31,380,25,gearStatEffects[i],14,aelDull);
-            if(AelAction(x+478,row+12,181,37,rank==GearStatMax?"Max rank":"Spend 1 point",
-                i==gearStatCursor,gear.points>0&&rank<GearStatMax)){gearStatCursor=i;SpendAeloriaStat(i);}
+        AelLabel(x,y,675,36,"Spend points to grow your character",21,aelBone,true);
+        AelLabel(x,y+37,675,29,"Earn points from combat, caches, milestones, and Charterlight drills.",14,aelDull);
+        AelLabel(x,y+65,675,24,"Combat training: "+Mathf.FloorToInt(gear.training)+" / "+(int)GearTrainingTarget,13,aelGold);
+        for(int i=0;i<GearStatCount;i++){
+            float col=x+i%2*344,row=y+95+i/2*91;int rank=GearRank(i);
+            AelFrame(col,row,331,79,i==gearStatCursor?new Color(.13f,.106f,.14f):new Color(.076f,.070f,.103f));
+            AelLabel(col+11,row+5,183,26,gearStatNames[i],18,aelBone,true);
+            AelLabel(col+209,row+5,111,26,rank+" / "+GearStatMax,15,aelGold,true,TextAnchor.MiddleRight);
+            AelLabel(col+11,row+38,199,27,GearStatEffect(i),13,aelDull);
+            if(AelAction(col+219,row+37,101,29,rank==GearStatMax?"Max rank":"+1 point",
+                i==gearStatCursor,gear.points>0&&rank<GearStatMax&&!InBossPractice)){gearStatCursor=i;SpendAeloriaStat(i);}
         }
     }
  }

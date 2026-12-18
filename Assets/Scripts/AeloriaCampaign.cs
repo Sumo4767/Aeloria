@@ -6,9 +6,9 @@ using UnityEngine.SceneManagement;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
-    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk,SwordSkills,Tutorial,EncounterFate }
+    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk,SwordSkills,Tutorial,EncounterFate,VaelenExecution }
     [Serializable] sealed class StorySave {
-        public int stage,rootFate,solvathMapVersion,solvathRest;
+        public int stage,rootFate,solvathMapVersion,solvathRest,waystones;
         public Vector3 position;
         public float hp=100,energy=100,yaw;
         public bool threadDown,schoolMagic;
@@ -93,7 +93,7 @@ namespace Aeloria {
         Debug.Log("Aeloria "+Application.version+" / title ready");
     }
     void OnDestroy(){
-        DesignerListen(null);RestoreDisplayPacing();DisposeControlTutorial();
+        DesignerListen(null);ClearEnemyExecution();RestoreDisplayPacing();DisposeControlTutorial();
         RestoreMeridianSky();ResetCivicLight();DisposeSchoolMagic();DisposeAeloriaHorse();DisposeSolvathValleyAudio();ResetUpperSolvathLight();DisposeDefenseFeedback();DisposeAeloriaSound();DisposeBladeFeedback();DisposeAshwardAtlas();DisposeInkPresentation();DisposeAeloriaUI();DisposeAeloriaPlayerArt();DisposeAeloriaBossArt();DisposeAeloriaWorld();DisposeBossCombatArt();
         if(twilightSky){if(RenderSettings.skybox==twilightSky)RenderSettings.skybox=null;Destroy(twilightSky);}
         foreach(var mat in aeloriaMaterials.Values)if(mat)Destroy(mat);
@@ -121,10 +121,11 @@ namespace Aeloria {
         AeloriaMenuSound(true);confirmFresh=false;ResetDesignerSession();ResetAdversaries();ResetVaelenPresentation();
         stage=Mathf.Clamp(state?.stage??0,0,2);rootFate=Mathf.Clamp(state?.rootFate??0,0,2);
         echo=state?.echo??new AeloriaEcho();threadDown=state?.threadDown??false;
-        hp=Mathf.Clamp(state?.hp??100,1,100);energy=Mathf.Clamp(state?.energy??100,0,100);
+        energy=Mathf.Clamp(state?.energy??100,0,100);
         yaw=state?.yaw??0;pitch=13;chosenMagic=0;attack=dodge=blink=0;ResetDefense(true);
         solvathRest=state?.solvathRest==1?1:0;
         LoadMeridianChronicle(state?.meridian);
+        LoadWaystones(state?.waystones??0);
         ResetCivicChronicle(state?.civic);
         LoadSolvathFrontier(state?.frontier);
         ResetAeloriaHouseRoom();
@@ -133,6 +134,7 @@ namespace Aeloria {
         RestoreAeloriaHorse(state?.horse);
         LoadSchoolMagic(state);
         LoadAeloriaGear(state?.gear);
+        hp=Mathf.Clamp(state?.hp??MaxHealth,1,MaxHealth);guardValue=GuardCapacity;
         LoadSwordSkills(state?.swordSkills);
         LoadEncounterFates(state?.encounterFates);
         RefreshAeloriaGrimoireChests();
@@ -171,12 +173,13 @@ namespace Aeloria {
     void SaveWorld(){
         if(InBossPractice){StoryNote("Practice does not save.");return;}if(!sessionStarted||screen==Screen.Title||screen==Screen.Intro||screen==Screen.Tutorial||!body)return;
         var state=new StorySave{stage=stage,rootFate=rootFate,position=MeridianSavePosition(AeloriaHouseSavePosition(walker.position)),yaw=yaw,hp=Mathf.Max(1,hp),
-            energy=energy,threadDown=threadDown,echo=echo,solvathMapVersion=SolvathTravelVersion,solvathRest=solvathRest,horse=CaptureAeloriaHorse(),civic=civic,frontier=frontier,gear=gear,meridian=arcOne,swordSkills=swordSkills,encounterFates=encounterFates};
+            energy=energy,threadDown=threadDown,echo=echo,solvathMapVersion=SolvathTravelVersion,solvathRest=solvathRest,horse=CaptureAeloriaHorse(),civic=civic,frontier=frontier,gear=gear,meridian=arcOne,swordSkills=swordSkills,encounterFates=encounterFates,waystones=waystones};
         SaveSchoolMagic(state);
         PlayerPrefs.SetString(StoryKey(selectedSlot),JsonUtility.ToJson(state));PlayerPrefs.Save();
         StoryNote("World "+(selectedSlot+1)+" saved.");
     }
     void SetWalker(Vector3 position){
+        ClearTetherBolts();
         if(!SolvathCanRestore(position))position=Home;
         ResetAeloriaSwimming();
         if(!IsMeridianPocket(position)&&!arcOneFlight)RestoreMeridianSky();
@@ -190,6 +193,7 @@ namespace Aeloria {
     void Update(){
         TickAeloriaWorld(Time.unscaledTime);
         var k=Keyboard.current;var m=Mouse.current;SampleBoundInput(k);
+        if(TickEnemyExecution())return;
         if(TickControlTutorial(k,m))return;
         if(TickMeridianFlight(k))return;
         if(TickEncounterFates(k))return;
@@ -211,6 +215,10 @@ namespace Aeloria {
             return;
         }
         if(screen==Screen.ArcOneEnding){TickArcOneEndCinematic(k);return;}
+        if(screen==Screen.VaelenExecution){
+            TickVaelenExecution(escapePressed||k?.enterKey.wasPressedThisFrame==true||BoundDown(Binding.Interact,k));
+            return;
+        }
         if(screen==Screen.VaelenYield){
             TickVaelenYield(escapePressed||k?.enterKey.wasPressedThisFrame==true||BoundDown(Binding.Interact,k));
             return;
@@ -269,7 +277,7 @@ namespace Aeloria {
     }
     void PickTether(int i){chosenMagic=i;if(stage>0)StoryNote(SelectedTether+" tether selected.");}
     void LateUpdate(){
-        ResizeInkPresentation();UpdateBossCombatArt(Time.unscaledDeltaTime);UpdateStoryCamera(false);UpdatePrologueWalker();TickAeloriaHorsePresentation();FaceBrassCast();
+        ResizeInkPresentation();UpdateBossCombatArt(Time.unscaledDeltaTime);UpdateStoryCamera(false);ApplyEnemyExecutionFraming();UpdatePrologueWalker();TickAeloriaHorsePresentation();FaceBrassCast();
         TickAeloriaSound(Time.unscaledDeltaTime,screen==Screen.Title||(screen==Screen.Settings&&settingsReturn==Screen.Title),screen==Screen.Intro,screen==Screen.Play,
             !HorseMounted&&!aeloriaSwimming&&soundTravelSpeed>.15f&&dodge<=0&&body.isGrounded,
             soundTravelSpeed>=4.65f);
@@ -287,6 +295,7 @@ namespace Aeloria {
         if(screen==Screen.Tutorial){UpdateControlTutorialCamera(snap);return;}
         SyncMeridianSky();
         Vector3 look,eye;
+        bool vaelenShot=HasVaelenCinematic;
         if(screen==Screen.Title||(screen==Screen.Settings&&settingsReturn==Screen.Title)){
             float drift=Mathf.Sin(Time.unscaledTime*.105f);
             eye=new Vector3(-9.6f+drift*1.9f,7.7f+drift*.44f,-34.6f);
@@ -297,8 +306,8 @@ namespace Aeloria {
             float descentLens=60f;
             FrameCrownDescent(ref eye,ref look,ref descentLens);
             storyCamera.fieldOfView=descentLens;
-        }else if(screen==Screen.VaelenYield&&rival!=null&&rival.root){
-            GetVaelenYieldCamera(out eye,out look);storyCamera.fieldOfView=42;
+        }else if(vaelenShot){
+            GetVaelenYieldCamera(out eye,out look,out float field);storyCamera.fieldOfView=field;
         }else if(screen==Screen.Intro){
             int beat=IntroCard;
             if(beat!=introLensBeat){introLensBeat=beat;snap=true;}
@@ -315,8 +324,8 @@ namespace Aeloria {
         RemoveBossShake(t);
         float k=snap?1:1-Mathf.Exp(-Time.unscaledDeltaTime*18);
         t.position=Vector3.Lerp(t.position,eye,k);
-        var aim=look+(screen==Screen.Title||screen==Screen.Intro||screen==Screen.VaelenYield?Vector3.zero:Vector3.up*.52f);
-        aim+=TargetLockCameraLead(k);
+        var aim=look+(screen==Screen.Title||screen==Screen.Intro||vaelenShot?Vector3.zero:Vector3.up*.52f);
+        if(!vaelenShot)aim+=TargetLockCameraLead(k);
         t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(aim-t.position),k);
         if(screen==Screen.Play&&bladeJolt>0)
             t.rotation*=Quaternion.Euler(-.32f*(bladeJolt/.115f)*Mathf.Sin((.115f-bladeJolt)*43f),0,0);
@@ -344,7 +353,7 @@ namespace Aeloria {
             dodge=Mathf.Max(0,dodge-dt);
             if(dodge<=0)moveVelocity=Vector3.ClampMagnitude(velocity,2.8f);
         }else{
-            float pace=guardHeld||guardParryLeft>0?2.07f:attack>0?2.48f:BoundHeld(Binding.Sprint,k)?5.45f:4.0f;
+            float pace=guardHeld||guardParryLeft>0?2.07f:attack>0?2.48f:(BoundHeld(Binding.Sprint,k)?5.45f:4.0f)*GearFootSpeed;
             var desired=walk*pace;
             float accel=walk.sqrMagnitude<.01f?38f:planted?29f:17f;
             if(moveVelocity.sqrMagnitude>.15f&&Vector3.Dot(moveVelocity,desired)<-.05f)accel=45f;
@@ -409,12 +418,15 @@ namespace Aeloria {
         }
     }
     void HitAdversary(Adversary e,AeloriaEcho.Magic magic,float strength){
-        if(meridianArena==1&&TryHitArcOneRootwarden(e,magic,strength))return;
-        if(meridianArena==2&&TryHitArcOneSpider(e,magic,strength))return;
+        float healthBefore=e?.health??0;
+        if((meridianArena==1&&TryHitArcOneRootwarden(e,magic,strength))||
+           (meridianArena==2&&TryHitArcOneSpider(e,magic,strength))){
+            RecordGearCombat(healthBefore-(e?.health??0));return;
+        }
         if(e==null||e.down||e.ally)return;
         float factor=e.type==Vaelen&&e.returning?echo.DamageMultiplier(magic):1f;
         float guardFactor=VaelenGuardFactor(e,magic);
-        e.health=Mathf.Max(0,e.health-strength*factor*guardFactor);e.hit=.22f;
+        e.health=Mathf.Max(0,e.health-strength*factor*guardFactor);e.hit=.22f;DelayWaystoneTravel();RecordGearCombat(healthBefore-e.health);
         if(guardFactor<1)StoryNote("Vaelen caught your blade. Change your angle or use a Tether.");
         if(e.type==Vaelen){
             vaelenHp=e.health;
@@ -538,7 +550,7 @@ namespace Aeloria {
         bool blocked=false;
         float damage=GearHarm(ApplySchoolWard(canGuard?ResolveGuardStrike(source,amount,out blocked):amount));
         if(damage<=0)return;
-        InterruptSchoolMend();hp=Mathf.Max(0,hp-damage);
+        InterruptSchoolMend();hp=Mathf.Max(0,hp-damage);DelayWaystoneTravel();
         if(!blocked){
             blink=.44f;
             if(source!=null&&source.root&&(source==wardBoss||source==arcOneSpider||source==rival)){
@@ -548,7 +560,7 @@ namespace Aeloria {
         }
         if(hp>0)return;if(InBossPractice){FinishBossPractice("Practice ended. Your chronicle is unchanged.");return;}
         bool promoted=source!=null&&source.type==Scout&&echo.RecordPlayerDeath();
-        hp=100;energy=100;attack=dodge=0;CancelBladeFeedback();ResetDefense(true);ResetAeloriaHorseAfterFall();ClearSchoolEffects();ClearTetherArts();SetWalker(SolvathRespawnPosition());
+        hp=MaxHealth;energy=100;attack=dodge=0;CancelBladeFeedback();ResetDefense(true);ResetAeloriaHorseAfterFall();ClearSchoolEffects();ClearTetherArts();SetWalker(SolvathRespawnPosition());
         ResetAdversaries();RefreshAdversaries();
         StoryNote(promoted?"The Choir promotes your killer. Now: "+echo.ScoutName+".":solvathRest==1?"The Tether pulled you back to Lantern Refuge.":"The Tether pulled you back to Ashward.");
     }
@@ -561,7 +573,7 @@ namespace Aeloria {
     void TickContext(bool e){
         nearbyText="";
         Vector3 p=walker.position;
-        if(TryExitBossPractice(p,e))return;
+        if(TryExitBossPractice(p,e)||TryWaystoneContext(p,e))return;
         if(meridianArena==2&&TryArcOneSpiderContext(p,e))return;
         if(TryVeridiaContext(p,e)||TryArcOneOverworldContext(p,e))return;
         if(TryVesperglassContext(p,e)||TryAshwatchShelfContext(p,e)||TryMeridianOutpostContext(p,e)||TryAeloriaHouseContext(p,e)||TryCharterlightContext(p,e)||TrySchoolMagicContext(p,e)||TryGrimoireChestContext(p,e)||TrySolvathFrontierSettlementContext(p,e)||TryCivicContext(p,e)||TryContextAeloriaHorse(p,e)||TickSolvathJourneyContext(p,e))return;
@@ -604,6 +616,7 @@ namespace Aeloria {
         int result=choice==AeloriaEcho.Choice.Bind?FateBound:choice==AeloriaEcho.Choice.Tether?FateTethered:FateExecuted;
         encounterFates.encounters[FateVaelen]=result;
         ApplyEncounterFateReward(FateVaelen,result);
+        if(choice==AeloriaEcho.Choice.Execute){BeginVaelenExecution();return;}
         if(rival!=null){
             if(choice==AeloriaEcho.Choice.Bind){rival.down=false;rival.ally=true;rival.health=rival.max;rival.rig.localRotation=Quaternion.identity;}
             else if(choice==AeloriaEcho.Choice.Tether)SpawnTetheredVaelen();

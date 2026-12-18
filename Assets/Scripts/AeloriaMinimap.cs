@@ -233,11 +233,23 @@ namespace Aeloria
             MiniChartAddRoute(VesperglassShrineRoute,2.1f,false);
             MiniChartAddLandmark("Vesperglass Shrine",VesperglassShrine,3);
             MiniChartAddLandmark("Vesperglass Outlook",VesperglassOverlook,2);
+            var brass=MiniXZ(IronDockFloor);
+            Roads(new Vector2[]{new(0,-58),new(0,-1),new(30,1),new(38,42),new(65,42),new(86,64),new(92,105)},5.2f,2,brass);
+            Roads(new Vector2[]{new(0,-1),new(-17,4),new(-37,21),new(-30,46)},3.6f,0,brass);
+            MiniChartAddLandmark("Impound Pier",brass+new Vector2(0,-44),2);
+            MiniChartAddLandmark("Inspection Fork",brass+new Vector2(0,1),1);
+            MiniChartAddLandmark("Foundry Ring",brass+new Vector2(92,105),2);
             RegisterSolvathMiniMapExtensions();
         }
 
         void MiniSample(float x,float z,out float y,out byte kind)
         {
+            float dockX=x-IronDockFloor.x,dockZ=z-IronDockFloor.z;
+            if(FoundryRingBounds.Contains(new Vector2(x,z))||(dockX>=38&&dockX<=65&&Mathf.Abs(dockZ-42)<=3))
+            {y=FoundryRingFloor(x,z)-IronDockFloor.y;kind=4;return;}
+            if(dockX>=-49&&dockX<=49&&dockZ>=-59&&dockZ<=54&&
+               (dockZ>=-11||Mathf.Abs(dockX)<8.6f||Mathf.Abs(dockX)>=17.75f))
+            {y=0;kind=5;return;}
             if(x>96&&InAshwatchShelfXZ(x,z)){y=AshwatchShelfFloor(x,z);kind=2;return;}
             if(InVesperglassReachXZ(x,z)){y=VesperglassFloor(x,z);kind=2;return;}
             var extra=MiniExtension(new Vector2(x,z));
@@ -321,7 +333,11 @@ namespace Aeloria
             if(miniBuild==null||miniBuild.key.z!=zone||
                (miniBuild.key!=desired&&!MiniContains(miniBuild.bounds,view)))
                 miniBuild=new MiniBuild{key=desired,bounds=MiniTileBounds(desired)};
-            var job=miniBuild;var budget=Stopwatch.StartNew();
+            if(StepMiniBuild(miniBuild))CommitMiniChart(miniBuild,view);
+        }
+        bool StepMiniBuild(MiniBuild job)
+        {
+            var budget=Stopwatch.StartNew();
             if(job.phase==0)
             {
                 for(int i=0;i<6&&job.row<MiniSamples&&(i==0||budget.ElapsedTicks*1000.0/Stopwatch.Frequency<1.85);i++,job.row++)
@@ -336,31 +352,31 @@ namespace Aeloria
                     }
                 }
                 if(job.row==MiniSamples){job.phase=1;job.row=0;}
-                return;
+                return false;
             }
             if(job.phase==1)
             {
                 for(int i=0;i<33&&job.row<MiniSize&&(i==0||budget.ElapsedTicks*1000.0/Stopwatch.Frequency<2.05);i++,job.row++)
                     PaintMiniRow(job,job.row);
                 if(job.row==MiniSize){job.phase=2;job.next=0;}
-                return;
+                return false;
             }
             if(job.phase==2)
             {
                 for(int i=0;i<85&&job.next<miniRoads.Count&&(i==0||budget.ElapsedTicks*1000.0/Stopwatch.Frequency<2.0);i++,job.next++)
                     PaintMiniRoad(job,miniRoads[job.next]);
                 if(job.next==miniRoads.Count){job.phase=3;job.next=0;}
-                return;
+                return false;
             }
             if(job.phase==3)
             {
-                if(zone!=MiniFrontier)
+                if(job.key.z!=MiniFrontier)
                     for(int i=0;i<95&&job.next<miniFootprints.Count&&(i==0||budget.ElapsedTicks*1000.0/Stopwatch.Frequency<2.0);i++,job.next++)
                         PaintMiniFootprint(job,miniFootprints[job.next]);
-                if(zone==MiniFrontier||job.next==miniFootprints.Count)job.phase=4;
-                if(job.phase!=4)return;
+                if(job.key.z==MiniFrontier||job.next==miniFootprints.Count)job.phase=4;
+                if(job.phase!=4)return false;
             }
-            CommitMiniChart(job,view);
+            return true;
         }
 
         static void PaintMiniRow(MiniBuild job,int row)
@@ -445,11 +461,16 @@ namespace Aeloria
                     Mathf.Abs(dx)<.5f?MiniTone(miniBuilding[b.variant],1.16f):miniBuilding[b.variant];
             }
         }
-        void CommitMiniChart(MiniBuild job,Rect view)
+        static Texture2D MakeMiniTexture(MiniBuild job,string label)
         {
             var tex=new Texture2D(MiniSize,MiniSize,TextureFormat.RGBA32,false)
-            {name="Solvath chart cache "+job.key,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.DontSave};
+            {name=label,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.DontSave};
             tex.SetPixels32(job.pixels);tex.Apply(false,true);
+            return tex;
+        }
+        void CommitMiniChart(MiniBuild job,Rect view)
+        {
+            var tex=MakeMiniTexture(job,"Solvath chart cache "+job.key);
             if(miniPages.Count>=MiniCapacity)
             {
                 MiniPage old=null;
@@ -605,6 +626,7 @@ namespace Aeloria
             miniArrow=null;miniVisible=null;miniBuild=null;
             miniRoads.Clear();miniFootprints.Clear();miniLandmarks.Clear();miniExtraRegions.Clear();
             miniLabels.Clear();miniStamp=-1;miniInitialized=false;
+            DisposeAtlasTerrain();
         }
     }
 }

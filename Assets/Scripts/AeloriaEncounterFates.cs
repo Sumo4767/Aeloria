@@ -58,7 +58,7 @@ namespace Aeloria {
         }
     }
 
-    int AeloriaCharacterLevel=>1+gear.might+gear.ward+gear.focus+(stage>=2?2:0)+(echo.IsResolved?1:0)
+    int AeloriaCharacterLevel=>1+GearTotalRanks+(stage>=2?2:0)+(echo.IsResolved?1:0)
         +(arcOne.rootwarden?2:0)+(arcOne.threadwidow?2:0);
     int BindStrength=>AeloriaCharacterLevel;
     static int CalculateBindChance(int id,int strength){
@@ -112,7 +112,7 @@ namespace Aeloria {
 
     void ApplyEncounterFateReward(int id,int result){
         if(result==FateExecuted){
-            hp=Mathf.Min(100,hp+22);
+            hp=Mathf.Min(MaxHealth,hp+22);
             guardValue=Mathf.Min(GuardCapacity,guardValue+30);
         }else if(result==FateBound&&id!=FateVaelen){
             encounterFates.spirit=id;boundFateReadyAt=Time.time+2;
@@ -120,11 +120,23 @@ namespace Aeloria {
     }
     void ResolveEncounterFate(int result){
         int id=fateSelection;
-        if(screen!=Screen.EncounterFate||!ValidFateId(id)||!EncounterAwaitingFate(id))return;
+        if(enemyExecution!=null||screen!=Screen.EncounterFate||!ValidFateId(id)||!EncounterAwaitingFate(id))return;
+        if(result==FateExecuted){
+            var enemy=EnemyForExecution(id);
+            BeginEnemyExecutionShot(enemy?.root,enemy?.rig,FateName(id),()=>{
+                if(!EncounterAwaitingFate(id))return;
+                encounterFates.encounters[id]=FateExecuted;
+                ApplyEncounterFateReward(id,FateExecuted);
+            },()=>CompleteEncounterFate(id,FateExecuted));
+            return;
+        }
         if(result==FateBound){if(!TryEncounterBind(id))return;}
-        else if(result==FateExecuted||result==FateTethered)encounterFates.encounters[id]=result;
+        else if(result==FateTethered)encounterFates.encounters[id]=result;
         else return;
         ApplyEncounterFateReward(id,result);
+        CompleteEncounterFate(id,result);
+    }
+    void CompleteEncounterFate(int id,int result){
         fateSelection=-1;SetStoryScreen(Screen.Play);
         SaveWorld();
         StoryNote(FateName(id)+(result==FateTethered?" is tethered. Your mana now recovers faster.":
@@ -134,6 +146,7 @@ namespace Aeloria {
 
     string BindStrengthLine=>"Bind strength "+BindStrength+"  /  Spend stat points and advance the story to raise your level and odds.";
     void AelEncounterFate(){
+        if(enemyExecution!=null){DrawEnemyExecution();return;}
         if(!ValidFateId(fateSelection))return;
         bool broken=FateStatus(fateSelection)==FateBindBroken;
         AelDialog(824,473,out float x,out float y);

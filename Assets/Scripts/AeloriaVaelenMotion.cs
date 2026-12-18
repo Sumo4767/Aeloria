@@ -112,6 +112,12 @@ namespace Aeloria
                 var kneel=new VaelenPose(new Vector3(27,-7,-11),new Vector3(23,21,-27),new Vector3(-19,26,17),
                     new Vector3(15,-12,11),.373f,.045f,.18f,-.078f);
                 pose=VaelenBlend(idle,kneel,VaelenEase(m.yielded));
+                float collapse=VaelenCollapse(e);
+                if(collapse>0){
+                    var fallen=new VaelenPose(new Vector3(18,-12,-77),new Vector3(18,34,-30),new Vector3(-33,22,41),
+                        new Vector3(8,-20,19),.61f,.056f,.11f,-.24f);
+                    pose=VaelenBlend(pose,fallen,collapse);
+                }
             }
             else if(hit>0)
             {

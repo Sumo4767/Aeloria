@@ -58,11 +58,12 @@ namespace Aeloria {
         // Keep camera and movement inside the visible ring of civic structures.
         CutOldWardWalls(b);
         SolRender("Solvath Civic Ward / gate square, markets, homes and academy",b);
-        CivicSign("COACH TO ASHWARD",CivicAt(-1,-27,2.7f),180,63);
-        CivicSign("EMBERMARKET",CivicAt(-24,-1,3.3f),90,62);
-        CivicSign("LARKHOMES",CivicAt(20,-16,2.7f),180,62);
+        CivicSign("COACH TO ASHWARD",CivicAt(-3.9f,-25.8f,1.89f),180,63,0);
+        CivicSign("EMBERMARKET",CivicAt(-24,-1,2.38f),90,62,0);
+        CivicSign("LARKHOMES",CivicAt(20,-15,2.24f),180,62,0);
         CivicSign("CHARTERLIGHT TOWN REGISTRY",CivicAt(25,29.12f,4.75f),0,44);
-        CivicSign("COACH TO SOLVATH",new Vector3(CivicCoach.x,SolHeight(CivicCoach.x,CivicCoach.z)+1.9f,CivicCoach.z),0,40);
+        float coachGround=SolHeight(CivicCoach.x-2.25f,CivicCoach.z);
+        CivicSign("COACH TO SOLVATH",new Vector3(CivicCoach.x-2.25f,coachGround+1.9f,CivicCoach.z),0,40,coachGround);
         var sky=Resources.Load<Shader>("AeloriaCivicSky");
         if(sky&&sky.isSupported){civicSky=new Material(sky){name="Solvath lower ward daylight"};solvathResources.Add(civicSky);}
         BuildSolvathKingdom();
@@ -206,11 +207,9 @@ namespace Aeloria {
         }
         SolAddSprite(new Vector3(CivicCoach.x,SolHeight(CivicCoach.x,CivicCoach.z),CivicCoach.z),.89f,2.26f,5);
     }
-    void CivicSign(string text,Vector3 at,float yaw,int font){
-        var go=SolObject(text);go.transform.position=at;go.transform.rotation=Quaternion.Euler(0,yaw,0);
-        var tag=go.AddComponent<TextMesh>();
-        tag.text=text;tag.fontSize=font;tag.characterSize=.095f;tag.anchor=TextAnchor.MiddleCenter;
-        tag.alignment=TextAlignment.Center;tag.color=new Color(.98f,.85f,.59f);tag.fontStyle=FontStyle.Bold;
+    void CivicSign(string text,Vector3 at,float yaw,int font,float ground=float.NaN)
+    {
+        BuildAreaSign(text,at,yaw,Mathf.Lerp(.034f,.064f,Mathf.InverseLerp(36,65,font)),false,ground);
     }
     void TickSolvathCivicLight(){
         bool inside=storyCamera&&walker&&screen!=Screen.Title&&screen!=Screen.Intro&&InSolvathCivic(walker.position);

@@ -36,6 +36,7 @@ namespace Aeloria {
                 case Screen.ArcOneEnding:DrawArcOneEnding();break;
                 case Screen.Play:AelHud();AelVaelenSpeech(false);DrawMeridianWakeAfterCrash();break;
                 case Screen.VaelenYield:AelVaelenYield();break;
+                case Screen.VaelenExecution:AelVaelenExecution();break;
                 case Screen.EncounterFate:AelEncounterFate();break;
                 case Screen.Pause:AelPause();break;
                 case Screen.Settings:AelSettings();break;
@@ -227,7 +228,7 @@ namespace Aeloria {
         bool broken=guardBrokenLeft>0;
         Color guardTint=broken?aelBlood:guardHeld||parryFlash>0?aelHudMint:aelGold;
         AelHudPlate(x,y,256,93,broken?aelBlood:aelHudEdge);
-        AelHudReadout(x,y+7,0,"VITALITY",hp,100,aelBlood);
+        AelHudReadout(x,y+7,0,"VITALITY",hp,MaxHealth,aelBlood);
         AelHudReadout(x,y+27,1,"MANA",energy,100,aelHudIce);
         AelHudReadout(x,y+47,2,broken?"BROKEN":parryFlash>0?"PARRY":"GUARD",guardValue,GuardCapacity,guardTint);
         AelFill(x+11,y+68,232,1,aelHudEdge);
@@ -380,29 +381,31 @@ namespace Aeloria {
             AelLabel(x+25,y+461,565,31,notice,14,aelGold);
     }
     void AelChoices(){
-        AelDialog(808,632,out float x,out float y);
-        AelLabel(x+28,y+19,750,24,"THE SUNDERED CHOIR   /   A TETHER AT THE BREAKING POINT",13,aelGold,true);
-        AelLabel(x+28,y+52,750,52,echo.DisplayName,36,aelBone,true);
+        float x=aelW-654f,y=(aelH-632f)*.5f;
+        AelFill(0,0,aelW,34,aelBlack);AelFill(0,aelH-34,aelW,34,aelBlack);
+        AelFrame(x,y,626,632,aelPlate);
+        AelLabel(x+28,y+19,570,24,"THE SUNDERED CHOIR   /   A TETHER AT THE BREAKING POINT",13,aelGold,true);
+        AelLabel(x+28,y+52,570,52,echo.DisplayName,36,aelBone,true);
         bool broken=FateStatus(FateVaelen)==FateBindBroken;
         string line=vaelenQuestion<0?"Ask Vaelen what brought him here, or decide his fate now.":DialogueQuote(VaelenQuestions[vaelenQuestion].Answer);
-        AelLabel(x+28,y+115,750,84,line,19,aelBone);
+        AelLabel(x+28,y+115,570,84,line,19,aelBone);
         for(int i=0;i<VaelenQuestions.Length;i++)
-            if(AelAction(x+28+379*i,y+204,370,40,VaelenQuestions[i].Question,vaelenQuestion==i)){
+            if(AelAction(x+28+289*i,y+204,281,40,VaelenQuestions[i].Question,vaelenQuestion==i)){
                 vaelenQuestion=vaelenQuestion==i?-1:i;return;
             }
-        AelLabel(x+29,y+254,750,34,broken?"Vaelen resisted the Bind. Tether or Execute to finish.":BindStrengthLine,15,broken?aelBlood:aelGold,true);
-        if(AelDecisionLine(x+28,y+300,752,"Execute","End this fight and restore some health and guard.")){
+        AelLabel(x+29,y+254,570,34,broken?"Vaelen resisted the Bind. Tether or Execute to finish.":BindStrengthLine,15,broken?aelBlood:aelGold,true);
+        if(AelDecisionLine(x+28,y+300,570,"Execute","End this fight and restore some health and guard.")){
             ResolveChoice(AeloriaEcho.Choice.Execute);return;
         }
-        if(AelDecisionLine(x+28,y+393,752,"Tether","Restrain him at the Root-Spire and strengthen your mana recovery. He will not join you.")){
+        if(AelDecisionLine(x+28,y+393,570,"Tether","Restrain him at the Root-Spire and strengthen your mana recovery. He will not join you.")){
             ResolveChoice(AeloriaEcho.Choice.Tether);return;
         }
         if(!broken){
-            if(AelDecisionLine(x+28,y+486,752,"Bind "+BindChance(FateVaelen)+"%","One attempt. If the pact holds, Vaelen fights at your side."))
+            if(AelDecisionLine(x+28,y+486,570,"Bind "+BindChance(FateVaelen)+"%","One attempt. If the pact holds, Vaelen fights at your side."))
                 ResolveChoice(AeloriaEcho.Choice.Bind);
         }else{
-            AelFrame(x+28,y+486,752,72,aelPlate);
-            AelLabel(x+45,y+495,710,54,"The pact cannot be attempted again in this chronicle.",16,aelDull);
+            AelFrame(x+28,y+486,570,72,aelPlate);
+            AelLabel(x+45,y+495,526,54,"The pact cannot be attempted again in this chronicle.",16,aelDull);
         }
     }
     bool AelDecisionLine(float x,float y,float w,string action,string implication){

@@ -138,10 +138,10 @@ namespace Aeloria {
                         "give marks <1-99>  /  wallet capped at 99";
                 case "pos":
                     return FormattableString.Invariant($"X {walker.position.x:0.00}  Y {walker.position.y:0.00}  Z {walker.position.z:0.00}  |  Chronicle {selectedSlot+1}");
-                case "heal":hp=100;return "Health refilled.";
+                case "heal":hp=MaxHealth;return "Health refilled.";
                 case "mana":energy=100;return "Mana refilled.";
                 case "refill":
-                    hp=energy=100;guardValue=GuardCapacity;guardBrokenLeft=guardRegenDelay=0;
+                    hp=MaxHealth;energy=100;guardValue=GuardCapacity;guardBrokenLeft=guardRegenDelay=0;
                     return "Health, mana and guard refilled.";
                 case "god":return designerGod?"Combat damage immunity: ON (this session).":"Combat damage immunity: OFF.";
                 case "places":

@@ -100,18 +100,19 @@ namespace Aeloria
     }
 
     // Build the blade around the actual closed glove. The attack changes angle, not blade length.
-    static void PixelKnightBlade(WalkerPixels p,int x,int y,int kind,int frame,int direction,int pattern=0,float walkToRun=-1f)
+    static void PixelKnightBlade(WalkerPixels p,int x,int y,int kind,int frame,int direction,int pattern=0,float walkToRun=-1f,float overrideDegrees=float.NaN,float lengthScale=1f)
     {
         float degrees=kind==2?(pattern==1?pxBackAngle[frame]:pattern==2?pxChopAngle[frame]:pxSlashAngle[frame]):kind==3?-12+22*frame:kind==4?pxDashBlade[frame]:
             kind==6?-108+Mathf.Sin((frame-1)*Mathf.PI/6f)*7:
             kind==7?(frame==0?-22:frame==1?-38:-36):
             kind==8?(frame==0?-38:frame==1?27:-24):direction>=3?-22:26;
         if(walkToRun>=0f)degrees=Mathf.Lerp(direction>=3?-22f:26f,-108f+Mathf.Sin((frame-1)*Mathf.PI/6f)*7f,walkToRun);
+        if(!float.IsNaN(overrideDegrees))degrees=overrideDegrees;
         float a=degrees*Mathf.Deg2Rad;
         float vx=Mathf.Sin(a),vy=-Mathf.Cos(a),nx=-vy,ny=vx;
         float foreshorten=direction==0||direction==4?.83f:direction==2?1f:.94f;
         bool flat=kind==2&&frame>=5&&frame<=7;
-        float len=(flat?31.5f:30f)*foreshorten+(p.WeaponStyle==3?3.4f:p.WeaponStyle==1?1.7f:0);
+        float len=(flat?31.5f:30f)*foreshorten*lengthScale+(p.WeaponStyle==3?3.4f:p.WeaponStyle==1?1.7f:0);
         int X(float f,float w){return Mathf.RoundToInt(x+vx*f+nx*w);}
         int Y(float f,float w){return Mathf.RoundToInt(y+vy*f+ny*w);}
         if(p.WeaponStyle==2||p.WeaponStyle==4){
@@ -473,7 +474,7 @@ namespace Aeloria
             bool ease=k>=pxRunBlendStart;
             DrawPixelDrive(p,d,k-(ease?pxRunBlendStart:pxRunStart),false,ease);return;
         }
-        if(k>=pxDodgeStart&&k<pxHurt){DrawPixelDrive(p,d,k-pxDodgeStart,true,false);return;}
+        if(k>=pxDodgeStart&&k<pxHurt){DrawDashMotion(p,d,k-pxDodgeStart);return;}
         int type,frame,pattern=0;
         if(k>=pxBackhandStart){
             pattern=k>=pxChopStart?2:1;
@@ -639,7 +640,7 @@ namespace Aeloria
             walkerPixelRunBlend=Mathf.MoveTowards(walkerPixelRunBlend,walkerPixelSprinting?1f:0f,dt*5f);
             // Phase is driven by ground distance; walk, transition and run share their contact marks.
             walkerStrideLive=!HorseMounted;
-            float cyclesPerMetre=walkerStrideLive?PixelStrideCyclesPerMetre:Mathf.Lerp(.354f,.46f,walkerPixelRunBlend);
+            float cyclesPerMetre=walkerStrideLive?PixelStrideCyclesPerMetre(Mathf.SmoothStep(0,1,walkerPixelRunBlend)):Mathf.Lerp(.354f,.46f,walkerPixelRunBlend);
             walkerPixelStep=Mathf.Repeat(walkerPixelStep+dt*speed*cyclesPerMetre,1f);
             int phase=Mathf.Min(11,Mathf.FloorToInt(walkerPixelStep*12));
             if(walkerPixelRunBlend>=.72f)walkerPixelFrame=pxRunStart+phase;
@@ -670,7 +671,9 @@ namespace Aeloria
         var holder=walkerPixelRenderer.transform;
         holder.rotation=cameraTransform.rotation;
         bool flipped=direction<0&&side>0&&side<4;
-        if(walkerStrideLive&&!HorseMounted){
+        if(PresentSwordChoreography(side)){
+            walkerPixelRenderer.flipX=false;holder.localScale=new Vector3(flipped?-1:1,1,1);
+        }else if(walkerStrideLive&&!HorseMounted){
             PresentPlayableStride(side,Mathf.Abs(direction));
             // This custom shader ignores SpriteRenderer.flipX; mirror the rendered mesh.
             walkerPixelRenderer.flipX=false;holder.localScale=new Vector3(flipped?-1:1,1,1);
@@ -683,7 +686,7 @@ namespace Aeloria
     void DisposeAeloriaPlayerArt()
     {
         UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering-=FacePixelWalkerForRender;
-        DisposeAeloriaPlayerArt3D();DisposePlayableStride();
+        DisposeAeloriaPlayerArt3D();DisposePlayableStride();DisposeSwordChoreography();
         if(walkerPixelFrames!=null)foreach(var sprite in walkerPixelFrames)if(sprite)Destroy(sprite);
         if(walkerPixelAtlas)Destroy(walkerPixelAtlas);
         if(walkerPixelMaterial)Destroy(walkerPixelMaterial);

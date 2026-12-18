@@ -8,15 +8,15 @@ namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     // Names are also preference IDs. Appending actions does not change existing preferences.
     enum Binding { Forward, Backward, Left, Right, Sprint, Dash, Guard, Blade,
-        Interact, Cast, Ember, Root, SelectEmber, Frost, Storm, Save, Mount, SchoolSelect, SchoolCast, SchoolPrevious, Inventory, Map, TargetLock }
+        Interact, Cast, Ember, Root, SelectEmber, Frost, Storm, Save, Mount, SchoolSelect, SchoolCast, SchoolPrevious, Inventory, Map, TargetLock, SwordSkill1, SwordSkill2, SwordSkill3, SwordSkill4 }
     const int MouseLeft=-1, MouseRight=-2, MouseMiddle=-3;
     const string SettingsPrefix="Aeloria.Settings.";
     static readonly int[] defaultBindings={(int)Key.W,(int)Key.S,(int)Key.A,(int)Key.D,
         (int)Key.LeftShift,(int)Key.Space,(int)Key.F,MouseLeft,(int)Key.E,(int)Key.Q,(int)Key.R,
-        (int)Key.Digit1,(int)Key.Digit2,(int)Key.Digit3,(int)Key.Digit4,(int)Key.F5,(int)Key.H,(int)Key.T,(int)Key.G,(int)Key.Y,(int)Key.I,(int)Key.M,MouseMiddle};
+        (int)Key.Digit1,(int)Key.Digit2,(int)Key.Digit3,(int)Key.Digit4,(int)Key.F5,(int)Key.H,(int)Key.T,(int)Key.G,(int)Key.Y,(int)Key.I,(int)Key.M,MouseMiddle,(int)Key.Digit5,(int)Key.Digit6,(int)Key.Digit7,(int)Key.Digit8};
     static readonly string[] bindingNames={"Move forward","Move backward","Move left","Move right",
         "Sprint","Dash","Parry / block","Sword attack","Interact","Cast selected Tether","Cast Ember",
-        "Select Root","Select Ember","Select Frost","Select Storm","Quick save","Mount / dismount","Next Solvath rune","Cast Solvath rune","Previous Solvath rune","Inventory","Local chart","Lock hostile target"};
+        "Select Root","Select Ember","Select Frost","Select Storm","Quick save","Mount / dismount","Next Solvath rune","Cast Solvath rune","Previous Solvath rune","Inventory","Local chart","Lock hostile target","Sword skill slot 1","Sword skill slot 2","Sword skill slot 3","Sword skill slot 4"};
     readonly int[] bindings=(int[])defaultBindings.Clone();
     readonly bool[] inputHeld=new bool[defaultBindings.Length],inputPressed=new bool[defaultBindings.Length];
     readonly HashSet<Key> captureHeld=new HashSet<Key>();
@@ -52,12 +52,22 @@ namespace Aeloria {
             Array.Copy(defaultBindings,bindings,priorCount);used.Clear();
             for(int i=0;i<priorCount;i++)used.Add(bindings[i]);
         }
-        for(int i=priorCount;i<bindings.Length;i++){
+        // Complete the old keymap, including fallback controls, before allocating sword keys.
+        int swordStart=(int)Binding.SwordSkill1;
+        LoadBindingRange(priorCount,swordStart,used);
+        LoadBindingRange(swordStart,bindings.Length,used);
+        SetAeloriaSoundLevels(PlayerPrefs.GetFloat(SettingsPrefix+"Music",1),PlayerPrefs.GetFloat(SettingsPrefix+"Effects",1));
+        lookSensitivity=Mathf.Clamp(PlayerPrefs.GetFloat(SettingsPrefix+"Look",1),.25f,2.5f);
+        invertLook=PlayerPrefs.GetInt(SettingsPrefix+"Invert",0)!=0;
+        LoadDisplaySettings();
+    }
+    void LoadBindingRange(int start,int end,HashSet<int> used){
+        for(int i=start;i<end;i++){
             bindings[i]=(int)Key.None;
             int saved=PlayerPrefs.GetInt(BindingPref(i),(int)Key.None);
             if(CanBind(i,saved)&&used.Add(saved))bindings[i]=saved;
         }
-        for(int i=priorCount;i<bindings.Length;i++){
+        for(int i=start;i<end;i++){
             if(bindings[i]!=(int)Key.None)continue;
             if(used.Add(defaultBindings[i])){bindings[i]=defaultBindings[i];continue;}
             var alternatives=i==(int)Binding.SchoolSelect?
@@ -65,16 +75,14 @@ namespace Aeloria {
                 i==(int)Binding.SchoolCast?new[]{Key.C,Key.J,Key.U,Key.Digit7,Key.Digit8}:
                 i==(int)Binding.SchoolPrevious?new[]{Key.U,Key.B,Key.J,Key.Digit8,Key.Digit9}:
                 i==(int)Binding.Map?new[]{Key.N,Key.L,Key.P,Key.V,Key.B}:
-                i==(int)Binding.TargetLock?new[]{Key.V,Key.B,Key.P,Key.U,Key.J}:new[]{Key.O,Key.P,Key.U,Key.J,Key.Backslash};
+                i==(int)Binding.TargetLock?new[]{Key.V,Key.B,Key.P,Key.U,Key.J}:
+                i>=(int)Binding.SwordSkill1?new[]{Key.Digit9,Key.Digit0,Key.Z,Key.X,Key.C,Key.V,Key.B,Key.N,Key.L,Key.P,Key.U,Key.J}:
+                new[]{Key.O,Key.P,Key.U,Key.J,Key.Backslash};
             foreach(var key in alternatives)if(used.Add((int)key)){bindings[i]=(int)key;break;}
             if(bindings[i]!=(int)Key.None)continue;
             foreach(Key key in Enum.GetValues(typeof(Key)))
                 if(CanBind(i,(int)key)&&used.Add((int)key)){bindings[i]=(int)key;break;}
         }
-        SetAeloriaSoundLevels(PlayerPrefs.GetFloat(SettingsPrefix+"Music",1),PlayerPrefs.GetFloat(SettingsPrefix+"Effects",1));
-        lookSensitivity=Mathf.Clamp(PlayerPrefs.GetFloat(SettingsPrefix+"Look",1),.25f,2.5f);
-        invertLook=PlayerPrefs.GetInt(SettingsPrefix+"Invert",0)!=0;
-        LoadDisplaySettings();
     }
     void SaveSettings(){
         for(int i=0;i<bindings.Length;i++)PlayerPrefs.SetInt(BindingPref(i),bindings[i]);
@@ -86,7 +94,6 @@ namespace Aeloria {
     }
     ButtonControl BoundButton(Binding action,Keyboard keys){
         int value=bindings[(int)action];
-        if(SwordSkillChordConsumes(keys,value))return null;
         if(value>=0)return keys!=null?keys[(Key)value]:null;
         var mouse=Mouse.current;
         return mouse==null?null:value==MouseLeft?mouse.leftButton:value==MouseRight?mouse.rightButton:mouse.middleButton;
@@ -176,10 +183,10 @@ namespace Aeloria {
         AelFill(l,y+155,812,1,aelBorder);
         if(settingsTab==SettingsTab.Controls){
             for(int i=0;i<bindings.Length;i++){
-                const int leftRows=12;
-                float bx=i<leftRows?l:r,by=y+168+(i<leftRows?i:i-leftRows)*25;
-                AelLabel(bx,by,229,24,bindingNames[i],15,aelBone);
-                if(AelAction(bx+231,by,166,24,captureBinding==i?"Press a key...":BoundName((Binding)i),captureBinding==i))
+                const int leftRows=14;
+                float bx=i<leftRows?l:r,by=y+168+(i<leftRows?i:i-leftRows)*22;
+                AelLabel(bx,by,229,21,bindingNames[i],15,aelBone);
+                if(AelAction(bx+231,by,166,21,captureBinding==i?"Press a key...":BoundName((Binding)i),captureBinding==i))
                     BeginRebind(i);
             }
             string tip=captureBinding>=0?"Rebinding "+bindingNames[captureBinding]+". Press Esc to cancel.":

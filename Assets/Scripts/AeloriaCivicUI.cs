@@ -67,7 +67,7 @@ namespace Aeloria {
             if(AelAction(x+491,y+286,226,48,"Read timetable")){civicBoard=true;civicReply="";}
         }
         else if(job==CivicJob.Smith){
-            if(AelAction(x+27,y+286,444,49,"Fit a padded travel wrap  /  2 marks",false,civic.marks>=2&&hp<100))CivicPurchase(2,32);
+            if(AelAction(x+27,y+286,444,49,"Fit a padded travel wrap  /  2 marks",false,civic.marks>=2&&hp<MaxHealth))CivicPurchase(2,32);
             if(AelAction(x+27,y+348,444,49,"Ask how the forge keeps time"))civicReply="“Three strikes means a delivery. Two means hot coals. One means my apprentice is bored.”";
         }
         else if(job==CivicJob.Mage){
@@ -76,7 +76,7 @@ namespace Aeloria {
             }
         }
         else if(job==CivicJob.Food){
-            if(AelAction(x+27,y+286,427,49,"Buy a hot bun  /  1 mark",false,civic.marks>=1&&hp<100))CivicPurchase(1,22);
+            if(AelAction(x+27,y+286,427,49,"Buy a hot bun  /  1 mark",false,civic.marks>=1&&hp<MaxHealth))CivicPurchase(1,22);
             if(AelAction(x+27,y+348,427,49,"Ask what came out of the oven"))civicReply="“Poppyseed rolls. That one is uneven because I put the most filling in it.”";
         }
         else if(job==CivicJob.Parent&&p.favorBit!=0){

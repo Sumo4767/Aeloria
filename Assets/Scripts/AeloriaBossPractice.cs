@@ -29,7 +29,7 @@ namespace Aeloria {
         // has no transition to make. Rearm only the encounter object, not the saved flag.
         if(choice==1)ResetArcOneRootwarden(false);
         else ResetArcOneSpider(false,true);
-        hp=energy=100;designerGod=false;
+        hp=MaxHealth;energy=100;designerGod=false;
         ResetDefense(true);Array.Clear(schoolCooldown,0,schoolCooldown.Length);
         StoryNote("Practice only. No rewards or saving. Press the interact key at the entrance to leave.");
         return "";

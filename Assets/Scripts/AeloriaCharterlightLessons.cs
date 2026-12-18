@@ -199,8 +199,8 @@ namespace Aeloria
             var duel=new Vector3(544,32.13f,1193.3f);
             if(CharterNear(p,duel,3.05f))
             {
-                nearbyText=InteractHint("Review safe practice / try Cinder Dart on the warded targets");
-                if(interact)StoryNote(SchoolSpellKnown(0)?"Aim at a colored focus and use the School Cast control. Foci flare on contact and never strike back.":
+                nearbyText=InteractHint("Read the Charterlight focus drill rules");
+                if(interact)StoryNote(SchoolSpellKnown(0)?"Use Cinder Dart to hit all three different foci. Each completed set grants one stat point; repeat to earn more.":
                     "Pass Foundations, then use the first rune tablet in Star Court to learn Cinder Dart.");
                 return true;
             }
@@ -270,7 +270,7 @@ namespace Aeloria
                     charterTargetPulse[i]=.60f;
                     schoolDartLeft=0;
                     SchoolImpact(0,center,false);
-                    StoryNote("Practice focus "+(i+1)+" rings true.");
+                    StoryNote(RecordGearDrill(i)?"Charterlight drill complete: +1 stat point.":"Practice focus "+(i+1)+" rings true. Drill "+GearDrillCount+" / 3.");
                     break;
                 }
             }

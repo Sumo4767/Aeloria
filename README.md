@@ -2,7 +2,7 @@
 
 A playable dark-fantasy game prototype set above a cloud sea. Explore Solvath as a Tether-Walker, follow Vaelen to the Root-Spire, and decide what its seal becomes.
 
-**Current Unity development preview (0.4.1):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down until the Conclave brings it down. In the Ash-Trenches, work with Marrow or take the Directorate route to open the Foundry Ring, its workshops and service walkway. The upper Apex and the rest of the Iron-Spire chapter remain future work. A bridge off Ashwatch adds Vesperglass Reach, with a shrine and clifftop paths. **M** opens the larger map and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
+**Current Unity development preview (0.4.3):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down until the Conclave brings it down. In the Ash-Trenches, work with Marrow or take the Directorate route to open the Foundry Ring, its workshops and service walkway. The upper Apex and the rest of the Iron-Spire chapter remain future work. A bridge off Ashwatch adds Vesperglass Reach, with a shrine and clifftop paths. **M** opens the atlas and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
 
 ## Play on Windows
 
@@ -41,18 +41,19 @@ Open **Settings** from the title or pause menu (or press **F10** there) to rebin
 | Y | Cycle to the previous known Solvath rune |
 | G | Cast the selected Solvath rune |
 | I | Inventory, equipment preview, and stats (also in the Pause menu) |
-| M | Open the local chart; M or Esc closes it and resumes exploration |
+| 5, 6, 7, 8 | Use one of four equipped sword skills (rebind under Controls) |
+| M | Open the atlas; M or Esc closes it and resumes exploration |
 | F5 | Save the current chronicle |
 | Esc | Pause; skip the opening when it is playing |
 | M on the title screen | Open or close the soundtrack selector; Page Up and Page Down change collections |
 
-The local chart shows a wider view than the minimap, with roads, water, buildings, and named landmarks. It pauses movement, combat, and the city clock. Indoors, the chart marks the building entrance. Rebind **Local chart** in Settings; an older keymap already using M gets a free alternative shown on the minimap.
+The atlas shows roads, water, buildings, and named landmarks. Scroll over the map to zoom around the pointer, or use + and -. Drag or use the arrow keys to pan. Find me returns to your position; Region view shows the overview. Attune waystones in person with Interact, then select a discovered stone in the atlas and press Travel to waystone. Travel stays within the current region and is unavailable during combat. Waystones are saved per chronicle. The atlas pauses movement, combat, and the city clock. Indoors, the chart marks the building entrance. Rebind **Local chart** in Settings; an older keymap already using M gets a free alternative shown on the minimap. Towns and trails use physical location signs; the gold story objective and atlas labels still work.
 
 Click during recovery or soon after a swing to chain **sweep, backhand, and overhead chop**. The first two can catch multiple enemies; the overhead has more reach and a narrower arc.
 
-**Tethers:** Ember throws a fireball that bursts on impact. Root briefly holds lesser enemies in place, Frost slows them, and Storm can jump to a second visible enemy. Obstacles can cut off casts. These are separate from the learned runes on **G**.
+**Tethers:** Ember throws a fireball that bursts on impact. Root launches a seed that briefly holds lesser enemies in place on impact. Frost launches a shard that slows on impact. Storm can jump to a second visible enemy. Obstacles can cut off casts. These are separate from the learned runes on **G**.
 
-**Equipment:** Find gear and spellbooks in outdoor chests or talk to the smith and mage in Solvath. Select a weapon, armor, or grimoire in **I** to equip it and see it on your character. Vendors trade for guild marks. Earn stat points from first-time chest discoveries and Vaelen milestones, then spend them in **Stats** on **Might** (melee damage), **Guard** (damage reduction), or **Focus** (mana cost). Equipment, discoveries, and stats are saved per chronicle.
+**Equipment:** Find gear and spellbooks in outdoor chests or talk to the smith and mage in Solvath. Select a weapon, armor, or grimoire in **I** to equip it and see it on your character. Vendors trade for guild marks. Earn stat points from discoveries, Vaelen milestones, and damage dealt in real combat, then spend them in **Stats** on Might (melee damage), Guard (damage reduction), Focus (mana cost), Vitality (maximum health), Endurance (guard capacity and recovery), or Agility (walking and sprinting). Each stat can reach 100; existing ranks carry over. Equipment, discoveries, and stats are saved per chronicle.
 
 ## Local designer commands
 
@@ -86,16 +87,16 @@ In the kingdom, the original square leads into winding neighborhoods and uphill 
 
 ## Charterlight Academy
 
-Follow Crown Lantern Road uphill from the city and turn onto the marked Charterlight Way beyond the north postern. Enroll for free at Charter Hall. Check the class schedule, attend lessons in their teaching rooms, and visit the Star Court tablets to learn Cinder Dart, Bark Ward, Mend Thread, Frost Seal, Iron Veil, Storm Link, and Sunfall. Practice on the warded targets in the Dueling Gallery. The old town registry now provides directions rather than lessons.
+Follow Crown Lantern Road uphill from the city and turn onto the marked Charterlight Way beyond the north postern. Enroll for free at Charter Hall. Check the class schedule, attend lessons in their teaching rooms, and visit the Star Court tablets to learn Cinder Dart, Bark Ward, Mend Thread, Frost Seal, Iron Veil, Storm Link, and Sunfall. Practice on the warded targets in the Dueling Gallery. Hit all three different training wards for one stat point; the drill repeats. The old town registry now provides directions rather than lessons.
 
-Five more runes are discovered in outdoor chests: Lantern Step, Hush Sigil, Echo Lantern, Briar Fan, and Moonwell. Interact once to open a chest, then again to read the book. You do not need to enroll, finish a lesson, or awaken the core to read one. The spells share mana with existing Tethers. T, Y, and G are rebindable; if an old keymap already uses Y, Settings shows a free alternative.
+Five more runes are discovered in outdoor chests: Lantern Step, Hush Sigil, Echo Lantern, Briar Fan, and Moonwell. Interact once to open a chest, then again to read the book. You do not need to enroll, finish a lesson, or awaken the core to read one. Each equipped grimoire also grants two of its own spells, not a mana discount. Stowing or changing the book removes its equipped spells from the cycle without changing permanently learned spells. All spells share mana with existing Tethers. T, Y, and G are rebindable; if an old keymap already uses Y, Settings shows a free alternative.
 
 ## Build notes
 
 The v0.3.0 Windows preview adds the walkable Academy campus, furnished buildings and city routines, interactive Tethers, equipment progression, and two new Vaelen attacks: Gravehook and Pale Vespers. The title screen shows the build version. This preview keeps the same three local chronicle slots and settings.
 
 - Directional pixel animation over 3D scenery, with a skippable opening.
-- Vaelen starts hostile and returns adapted. His headless armor and shoulder-carried oxblood cross are original assets. His text-only surrender leads to Execute, Tether, or Bind. Threadwidow is reserved for a later region.
+- Vaelen starts hostile and returns adapted. His headless armor and shoulder-carried oxblood cross are original assets. His text-only surrender leads to Execute, Tether, or Bind. The Threadwidow guards the first floor of the Underkeep.
 - Three independent local chronicle slots, original sound effects, and a three-page title picker with eighteen original tracks. The third page, Afterlight Recordings, adds six pieces for piano, harp, cello, and layered chamber textures.
 
-Early prototype: keyboard and mouse are the supported controls. Veridia, Khar-Vex, and the Drift are not playable in this build.
+Early prototype: keyboard and mouse are the supported controls. Veridia is playable through the Ash-Trenches and Foundry Ring. The upper Apex, the rest of the Iron-Spire chapter, Khar-Vex, and the Drift are planned.

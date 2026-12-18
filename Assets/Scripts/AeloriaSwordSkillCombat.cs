@@ -88,7 +88,7 @@ namespace Aeloria {
         if(skill==null||foe.health>=healthBefore)return;
         float power=skill.EffectPower;
         if(skill.Effect==SkillEffect.Mend){
-            if(!bladeSkillMended){hp=Mathf.Min(100,hp+Mathf.Clamp(power,0,28));bladeSkillMended=true;}
+            if(!bladeSkillMended){hp=Mathf.Min(MaxHealth,hp+Mathf.Clamp(power,0,28));bladeSkillMended=true;}
             return;
         }
         if(foe.down)return;
@@ -163,7 +163,7 @@ namespace Aeloria {
                 SkillInkAlpha(bladeSwordPath,opacity*(.47f+.45f*charge)));
         }
         if(release<=0||release>=1)return;
-        float limit=Mathf.Min(.98f,release+.24f),start=Mathf.Max(0,limit-.47f);
+        float limit=Mathf.InverseLerp(.19f,.88f,bladeAge),start=Mathf.Max(0,limit-.47f);
         float radius=Mathf.Min(5.1f,BladeReach()*.81f);
         int layers=tier>=.72f?3:tier>=.41f?2:1;
         for(int layer=0;layer<layers;layer++){
@@ -182,16 +182,7 @@ namespace Aeloria {
         }
     }
 
-    Vector3 SwordArtStroke(float t,float radius,float rise){
-        if(bladePattern==2){
-            return BladeTrailPoint(t,radius*.85f,rise);
-        }
-        float radians=Mathf.Lerp(BladeAngleHigh(),BladeAngleLow(),t)*Mathf.Deg2Rad;
-        if(bladePattern==1)radians=-radians;
-        var local=new Vector3(Mathf.Sin(radians)*radius,
-            1.03f+rise+.47f*Mathf.Sin(Mathf.PI*t)+.35f*(.5f-t)*(bladePattern==1?-1:1),Mathf.Cos(radians)*radius);
-        return walker.position+bladeFacing*local;
-    }
+    Vector3 SwordArtStroke(float t,float radius,float rise)=>SwordChoreographyTip(t,radius,rise);
 
     void DrawSwordSkillImpact(){
         if(bladeSkillImpact==null||bladeSparksLeft<=0)return;

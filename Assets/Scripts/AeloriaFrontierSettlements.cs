@@ -17,7 +17,6 @@ namespace Aeloria {
     }
     readonly List<FrontierNode> frontierNodes=new();
     readonly List<FrontierGlow> frontierGlows=new();
-    readonly List<Transform> frontierNameBoards=new();
     readonly Dictionary<int,Sprite> frontierCels=new();
     static readonly string[] frontierTowns={"Thorncross","Reedhaven","Cairnwatch","Icefall Reach","Marlwater","Emberwake"};
     FrontierChronicle frontier=new();
@@ -53,7 +52,7 @@ namespace Aeloria {
     }
     void BuildSolvathFrontierSettlements(Vector3[] anchors,Func<float,float,float> ground){
         if(anchors==null||anchors.Length<3||ground==null)return;
-        frontierFloor=ground;frontierNodes.Clear();frontierGlows.Clear();frontierCels.Clear();frontierNameBoards.Clear();
+        frontierFloor=ground;frontierNodes.Clear();frontierGlows.Clear();frontierCels.Clear();
         for(int i=0;i<Mathf.Min(anchors.Length,frontierTowns.Length);i++){
             var center=FrontierPoint(anchors[i],0,0);
             var buildings=new SolvathMesh();
@@ -64,11 +63,8 @@ namespace Aeloria {
             if(i==2)FrontierCabin(buildings,FrontierPoint(center,-10,-12),5,6,7.2f,54,55,64,0);
             VaryFrontierSquare(buildings,center,style);
             SolRender("Frontier settlement / "+frontierTowns[i],buildings);
-            var marker=FrontierPoint(center,1,-6);
-            var nameBoard=SolObject(frontierTowns[i]);
-            nameBoard.transform.position=marker+Vector3.up*1.57f;
-            var label=nameBoard.AddComponent<TextMesh>();label.text=frontierTowns[i];label.fontSize=52;label.characterSize=.083f;
-            frontierNameBoards.Add(nameBoard.transform);label.anchor=TextAnchor.MiddleCenter;label.color=new Color(.91f,.81f,.59f);
+            var marker=FrontierPoint(center,3.55f,-6);
+            BuildAreaSign(frontierTowns[i],marker+Vector3.up*1.69f,0,.053f,false,marker.y);
         }
         BuildWhitebarkFrontier(anchors[0]);BuildStillwaterFrontier(anchors[1]);BuildCairnwardFrontier(anchors[2]);
         for(int i=3;i<Mathf.Min(anchors.Length,frontierTowns.Length);i++)BuildFarFrontier(anchors[i],i);
@@ -259,10 +255,6 @@ namespace Aeloria {
     void TickSolvathFrontierSettlements(float time){
         if(!walker||!storyCamera)return;
         Vector3 eye=storyCamera.transform.position;
-        foreach(var sign in frontierNameBoards)if(sign){
-            var away=sign.position-eye;away.y=0;
-            if(away.sqrMagnitude<76*76&&away.sqrMagnitude>.01f)sign.rotation=Quaternion.LookRotation(away);
-        }
         for(int i=0;i<frontierNodes.Count;i++){
             var n=frontierNodes[i];if(!n.person)continue;
             bool nearby=(walker.position-n.center).sqrMagnitude<140*140;
@@ -301,7 +293,7 @@ namespace Aeloria {
         return true;
     }
     string FrontierPrompt(FrontierNode n)=>n.act switch {
-        FrontierAct.Meal=>hp<99&&civic.marks>0?"Buy stew from "+n.name+" (1 guild mark)":"Talk to "+n.name,
+        FrontierAct.Meal=>hp<MaxHealth&&civic.marks>0?"Buy stew from "+n.name+" (1 guild mark)":"Talk to "+n.name,
         FrontierAct.Bell=>"Ring the "+n.name,
         FrontierAct.Supply=>"Recover the "+n.name.ToLowerInvariant(),
         FrontierAct.Monument=>"Read the "+n.name,
@@ -321,8 +313,8 @@ namespace Aeloria {
     void UseSolvathFrontierNode(FrontierNode n){
         switch(n.act){
             case FrontierAct.Meal:
-                if(hp<99&&civic.marks>0){
-                    civic.marks--;hp=Mathf.Min(100,hp+23);
+                if(hp<MaxHealth&&civic.marks>0){
+                    civic.marks--;hp=Mathf.Min(MaxHealth,hp+23);
                     StoryNote("Warm stew restores health. One guild mark spent.");
                 }else StoryNote(n.line);
                 break;
@@ -353,7 +345,7 @@ namespace Aeloria {
             case FrontierAct.Beacon:
                 if((frontier.discoveries&28)!=28){StoryNote("Three witness stones surround the beacon. Read their names before lighting it.");break;}
                 if((frontier.rewards&4)==0){
-                    hp=100;energy=100;
+                    hp=MaxHealth;energy=100;
                     FrontierAward(4,3,"The Fourth Beacon shines. Cairnwatch offers hospitality and three guild marks.");
                 }else StoryNote("The Fourth Beacon still shines. Levan has written the witnesses' names inside the lamp.");
                 break;

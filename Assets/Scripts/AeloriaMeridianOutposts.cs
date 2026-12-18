@@ -95,21 +95,21 @@ namespace Aeloria
             if(id == 0)
             {
                 Route(2.0f,new(-45,4),new(-28,-4),new(-15,-11),new(0,-16));
-                CivicSign("BRIAR TOLL",P(-33,-1,1.45f),85,39);
+                CivicSign("BRIAR TOLL",P(-33,-1,1.45f),85,39,P(-33,-1).y);
             }
             else if(id == 2)
             {
                 Route(2.0f,new(-6,-27),new(-4,-24),new(-1,-20),new(0,-16));
-                CivicSign("SABLE LEDGER",P(-5,-24,1.42f),0,39);
+                CivicSign("SABLE LEDGER",P(-5,-24,1.42f),0,39,P(-5,-24).y);
             }
             Route(1.65f, new(id==1?-21:-15,id==1?4.0f:2.6f), new(-15,2.6f),
                 new(-9,2.6f), new(-5.5f,2.8f), new(-2,0));
             if (id == 2) Route(1.65f, new(2,13), new(2,8), new(3.3f,6.4f), stageOneActions[id]);
             SolRender("Outpost / " + outpostNames[id] + " footpaths", routes);
-            CivicSign(outpostNames[id].ToUpperInvariant(), P(1.1f,-12,1.85f), 0, 44);
+            CivicSign(outpostNames[id].ToUpperInvariant(), P(2.5f,-12,1.85f), 0, 44, P(2.5f,-12).y);
             CivicSign(id == 0 ? "OLD TRAPPER TRACK" : id == 1 ? "LOW STONE WAY" : "ABBEY SERVICE CUT",
-                P(-13,2.65f,1.35f), 90, 38);
-            if (id == 2) CivicSign("SERVANT'S ENTRY", P(2.7f,12,1.55f), 180, 37);
+                P(-13,3.9f,1.35f), 90, 38, P(-13,3.9f).y);
+            if (id == 2) CivicSign("SERVANT'S ENTRY", P(3.5f,12,1.55f), 180, 37, P(3.5f,12).y);
 
             void Wall(float x0, float z0, float x1, float z1)
             {

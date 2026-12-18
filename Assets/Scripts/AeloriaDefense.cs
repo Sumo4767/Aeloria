@@ -2,9 +2,9 @@ using UnityEngine;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign {
-    const float DashDuration=.38f, DashCooldown=.52f, GuardWindow=.16f, GuardCapacity=100f;
+    const float DashDuration=.38f, DashCooldown=.52f, GuardWindow=.16f, BaseGuardCapacity=100f;
     bool guardHeld,guardNeedsRelease;
-    float guardParryLeft,guardValue=GuardCapacity,guardBrokenLeft,guardRegenDelay,parryFlash,dashCooldownLeft;
+    float guardParryLeft,guardValue=BaseGuardCapacity,guardBrokenLeft,guardRegenDelay,parryFlash,dashCooldownLeft;
     Vector3 moveVelocity;
     int landedParries,landedBlocks,brokenGuards;
     float guardInkTime,echoDashClock;
@@ -25,7 +25,7 @@ namespace Aeloria {
         guardRegenDelay=Mathf.Max(0,guardRegenDelay-dt);
         blink=Mathf.Max(0,blink-dt);dashCooldownLeft=Mathf.Max(0,dashCooldownLeft-dt);
         if(!guardHeld&&guardBrokenLeft<=0&&guardRegenDelay<=0)
-            guardValue=Mathf.Min(GuardCapacity,guardValue+dt*29f);
+            guardValue=Mathf.Min(GuardCapacity,guardValue+dt*GearGuardRegen);
     }
     void SetGuardInput(bool pressed,bool holding){
         if(!holding&&!pressed)guardNeedsRelease=false;

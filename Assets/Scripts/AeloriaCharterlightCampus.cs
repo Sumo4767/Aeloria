@@ -211,9 +211,9 @@ namespace Aeloria
                 SolLanternOnFooting(g,p);
             }
             CharterRender("Crown Postern, Academy Gate, and bronze way markers",g);
-            CivicSign("CHARTERLIGHT WAY",new Vector3(517,CharterlightCampusFloor(517,905)+2.3f,905),0,53);
+            CivicSign("CHARTERLIGHT WAY",new Vector3(517,CharterlightCampusFloor(517,905)+2.3f,905),0,53,CharterlightCampusFloor(517,905));
             CivicSign("CHARTERLIGHT ACADEMY",new Vector3(592,43.35f,1051.36f),0,67);
-            CivicSign("CROWN COURT",new Vector3(534,CharterlightCampusFloor(534,969)+2f,969),180,45);
+            CivicSign("CROWN COURT",new Vector3(534,CharterlightCampusFloor(534,969)+2f,969),180,45,CharterlightCampusFloor(534,969));
         }
 
         static void CharterBar(SolvathMesh b,int paint,Vector3 a,Vector3 c,float thickness,float depth)
@@ -307,8 +307,8 @@ namespace Aeloria
             }
             CharterRender("Cedar ridges framing Charterlight",ridge);
             CharterRender("Moon and Star courts / cloister, basin and rune tablets",b);
-            CivicSign("MOON COURT",F(604,1072,2.15f),0,46);
-            CivicSign("STAR COURT / RUNE PRACTICE",F(592,1211,2.15f),0,48);
+            CivicSign("MOON COURT",F(604,1072,2.15f),0,46,CharterlightCampusFloor(604,1072));
+            CivicSign("STAR COURT / RUNE PRACTICE",F(587,1211,2.15f),0,48,CharterlightCampusFloor(587,1211));
         }
 
         void BuildCharterlightHall(int index,CharterlightFootprint room)

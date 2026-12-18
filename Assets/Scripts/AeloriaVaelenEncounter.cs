@@ -13,11 +13,21 @@ namespace Aeloria {
     float vaelenTalkUntil,vaelenYieldAt,vaelenSettledUntil;
     bool vaelenWarnedFirst,vaelenWarnedReturn;
     Vector3 vaelenCineSide;
+    Adversary vaelenExecutionFoe;
+    float vaelenExecutionAt;
+    const float VaelenExecutionDuration=2.75f,VaelenExecutionContact=1.03f;
+    Vector3 vaelenWalkerRest,vaelenExecutionStep,vaelenExecutionPlant,vaelenExecutionFacing;
+    Quaternion vaelenWalkerTurn;
+    bool vaelenWalkerStaged,vaelenExecutionHit;
+    bool HasVaelenCinematic => (screen==Screen.VaelenYield||screen==Screen.Choices||screen==Screen.VaelenExecution)
+        &&rival?.root!=null&&rival.root.gameObject.activeSelf;
     LineRenderer vaelenAnchorRing;
 
     void ResetVaelenPresentation(){
         vaelenWarnedFirst=vaelenWarnedReturn=false;vaelenQuestion=-1;
         vaelenYieldBeat=-1;vaelenTalking=-1;vaelenTalkUntil=0;vaelenSettledUntil=0;
+        RestoreVaelenExecutionWalker();
+        vaelenExecutionFoe=null;vaelenCineSide=Vector3.zero;
         ClearVaelenSpecial(rival);
         vaelenCastLife=0;
         if(vaelenCastArc)vaelenCastArc.gameObject.SetActive(false);
@@ -34,7 +44,9 @@ namespace Aeloria {
         if(toward.sqrMagnitude<.1f)toward=Vector3.back;
         ClearVaelenSpecial(v);
         toward.Normalize();v.root.rotation=Quaternion.LookRotation(toward);
-        vaelenCineSide=toward;vaelenYieldAt=Time.unscaledTime;vaelenYieldBeat=-1;
+        Physics.SyncTransforms();
+        vaelenCineSide=ChooseVaelenCameraSide(v.root.position,toward);
+        vaelenYieldAt=Time.unscaledTime;vaelenYieldBeat=-1;
         SetStoryScreen(Screen.VaelenYield);
         TickVaelenYield(false);UpdateStoryCamera(true);
     }
@@ -51,19 +63,131 @@ namespace Aeloria {
     void FinishVaelenYield(){
         vaelenTalking=-1;vaelenQuestion=-1;SetStoryScreen(Screen.Choices);
     }
-    void GetVaelenYieldCamera(out Vector3 eye,out Vector3 look){
-        var root=rival.root.position;
-        var right=Vector3.Cross(Vector3.up,vaelenCineSide);
-        float age=Time.unscaledTime-vaelenYieldAt;
-        float cut=vaelenReadingSeconds[2]+.9f;
-        float t=age<cut?Mathf.Clamp01(age/cut):Mathf.Clamp01((age-cut)/(vaelenReadingSeconds[3]+.65f));
-        if(age<cut){
-            eye=root+vaelenCineSide*Mathf.Lerp(5.06f,4.13f,t)+right*Mathf.Lerp(-2.8f,-1.74f,t)+Vector3.up*2.67f;
-            look=root+Vector3.up*2.07f;
-        }else{
-            eye=root+vaelenCineSide*Mathf.Lerp(3.83f,3.3f,t)+right*Mathf.Lerp(1.36f,1.04f,t)+Vector3.up*2.35f;
-            look=root+Vector3.up*2.23f;
+    void BeginVaelenExecution(){
+        if(rival?.root==null||!rival.root.gameObject.activeSelf){FinishVaelenExecution();return;}
+        vaelenExecutionFoe=rival;
+        vaelenExecutionAt=Time.unscaledTime;vaelenExecutionHit=false;
+        vaelenTalking=-1;
+        StageVaelenExecutionWalker();
+        SetStoryScreen(Screen.VaelenExecution);
+        TickVaelenExecution(false);
+        UpdateStoryCamera(true);
+    }
+    void TickVaelenExecution(bool skip){
+        if(skip||rival?.root==null||Time.unscaledTime-vaelenExecutionAt>=VaelenExecutionDuration)
+        {FinishVaelenExecution();return;}
+        float age=Time.unscaledTime-vaelenExecutionAt;
+        if(vaelenWalkerStaged){
+            float step=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.03f,.35f,age));
+            walkerArt.position=Vector3.Lerp(vaelenExecutionStep,vaelenExecutionPlant,step);
+            walkerArt.rotation=Quaternion.LookRotation(vaelenExecutionFacing);
+            if(age<.35f)AnimateAeloriaPlayer(Time.unscaledDeltaTime,1.85f,true);
+            else PoseExecutionWalker(vaelenExecutionFacing,age,VaelenExecutionContact);
         }
+        if(age>=VaelenExecutionContact&&!vaelenExecutionHit){
+            vaelenExecutionHit=true;
+            if(vaelenWalkerStaged)PlayExecutionContact(rival.root.position+Vector3.up*.91f,vaelenExecutionFacing);
+        }
+        PoseVaelen(rival,0,0,false,false,0);
+    }
+    // Staging only moves the rendered body. The controller and the save position never leave the real encounter.
+    void StageVaelenExecutionWalker(){
+        if(!walkerArt||!rival.root)return;
+        Vector3 root=rival.root.position;
+        var dir=Vector3.Cross(vaelenCineSide,Vector3.up).normalized;
+        if(dir.sqrMagnitude<.1f)return;
+        var stage=root+dir*1.23f+vaelenCineSide*.16f;
+        var start=root+dir*1.96f+vaelenCineSide*.16f;
+        if(!GroundVaelenExecutionStep(root,stage,out vaelenExecutionPlant)||
+           !GroundVaelenExecutionStep(root,start,out vaelenExecutionStep))return;
+        vaelenExecutionFacing=root-vaelenExecutionPlant;vaelenExecutionFacing.y=0;
+        if(vaelenExecutionFacing.sqrMagnitude<.1f)return;
+        vaelenWalkerRest=walkerArt.localPosition;vaelenWalkerTurn=walkerArt.localRotation;
+        vaelenWalkerStaged=true;
+    }
+    static bool GroundVaelenExecutionStep(Vector3 root,Vector3 near,out Vector3 result){
+        result=default;
+        if(!Physics.Raycast(near+Vector3.up*1.25f,Vector3.down,out var floor,2.4f,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)||floor.normal.y<.71f||
+            Mathf.Abs(floor.point.y-root.y)>.64f)return false;
+        result=floor.point+Vector3.up*.08f;
+        return !Physics.CheckCapsule(result+Vector3.up*.41f,result+Vector3.up*1.41f,.27f,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+    }
+    void RestoreVaelenExecutionWalker(){
+        if(vaelenWalkerStaged&&walkerArt){walkerArt.localPosition=vaelenWalkerRest;walkerArt.localRotation=vaelenWalkerTurn;AnimateAeloriaPlayer(0,0,true);}
+        vaelenWalkerStaged=false;
+    }
+    void FinishVaelenExecution(){
+        RestoreVaelenExecutionWalker();
+        if(rival?.root!=null)rival.root.gameObject.SetActive(false);
+        vaelenExecutionFoe=null;
+        SetStoryScreen(Screen.Play);SaveWorld();
+        StoryNote("Vaelen's Ashward echo goes silent. No pact remains.");
+    }
+    float VaelenCollapse(Adversary e)=>e==vaelenExecutionFoe
+        ?Mathf.SmoothStep(0,1,Mathf.InverseLerp(VaelenExecutionContact,VaelenExecutionContact+.71f,Time.unscaledTime-vaelenExecutionAt)):0;
+
+    Vector3 ChooseVaelenCameraSide(Vector3 root,Vector3 toward){
+        // Start off the walker's silhouette and orbit the kneeling figure rather than standing behind the walker.
+        var best=toward;float bestScore=float.NegativeInfinity;
+        foreach(float angle in new[]{-32f,38f,-66f,69f,-105f,113f,155f}){
+            var dir=Quaternion.Euler(0,angle,0)*toward;
+            var target=root+Vector3.up*1.06f;
+            var eye=ClearVaelenCameraEye(root,target,dir,4.5f,1.49f);
+            var fromWalker=walker.position-eye;fromWalker.y=0;
+            var sight=root-eye;sight.y=0;
+            float along=Vector3.Dot(fromWalker,sight.normalized);
+            float offset=(fromWalker-sight.normalized*along).magnitude;
+            float penalty=along>0&&along<sight.magnitude&&offset<.65f?2.5f:0;
+            float score=sight.magnitude-penalty-Mathf.Abs(angle)*.004f;
+            if(score>bestScore){best=dir;bestScore=score;}
+        }
+        return best;
+    }
+    static Vector3 ClearVaelenCameraEye(Vector3 root,Vector3 target,Vector3 direction,float distance,float height){
+        var desired=root+direction*distance+Vector3.up*height;
+        if(Physics.Raycast(desired+Vector3.up*2f,Vector3.down,out var floor,2.6f,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&floor.normal.y>.6f)
+            desired.y=Mathf.Max(desired.y,floor.point.y+.8f);
+        var ray=desired-target;float length=ray.magnitude;
+        if(Physics.SphereCast(target,.19f,ray/length,out var hit,length,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            desired=target+ray/length*Mathf.Max(.40f,hit.distance-.16f);
+        return desired;
+    }
+    void GetVaelenYieldCamera(out Vector3 eye,out Vector3 look,out float field){
+        var root=rival.root.position;
+        if(vaelenCineSide.sqrMagnitude<.1f)vaelenCineSide=ChooseVaelenCameraSide(root,rival.root.forward);
+        bool executing=screen==Screen.VaelenExecution,choosing=screen==Screen.Choices;
+        float duration=executing?VaelenExecutionDuration:vaelenReadingSeconds[2]+vaelenReadingSeconds[3]+1.56f;
+        float age=Time.unscaledTime-(executing?vaelenExecutionAt:vaelenYieldAt);
+        float t=choosing?1:Mathf.SmoothStep(0,1,Mathf.Clamp01(age/duration));
+        var direction=Quaternion.Euler(0,Mathf.Lerp(-4f,4f,t),0)*vaelenCineSide;
+        float drop=VaelenCollapse(rival);
+        float settle=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.48f,Time.unscaledTime-vaelenYieldAt));
+        var focus=root+Vector3.up*(Mathf.Lerp(1.30f,1.02f,settle)-drop*.42f);
+        float distance=choosing?3.95f:executing?Mathf.Lerp(4.32f,3.93f,t):Mathf.Lerp(4.58f,3.95f,t);
+        eye=ClearVaelenCameraEye(root,focus,direction,distance,Mathf.Lerp(1.53f,1.37f,t)-drop*.25f);
+        field=49f;
+        float depth=Vector3.Distance(eye,focus);
+        // Widen if there is a trunk or ruin wall behind the camera.
+        field=Mathf.Max(field,Mathf.Clamp(2f*Mathf.Atan(1.32f/Mathf.Max(.30f,depth))*Mathf.Rad2Deg,49f,100f));
+        look=focus;
+        if(executing&&vaelenWalkerStaged)
+            look+=Vector3.Cross(vaelenCineSide,Vector3.up)*.62f+Vector3.up*.11f;
+        if(choosing){
+            var cameraRight=Vector3.Cross(Vector3.up,(focus-eye).normalized);
+            float halfWidth=depth*Mathf.Tan(field*.5f*Mathf.Deg2Rad)*Mathf.Clamp(storyCamera.aspect,1.3f,2.6f);
+            look+=cameraRight*(halfWidth*.40f);
+        }
+    }
+    void AelVaelenExecution(){
+        AelFill(0,0,aelW,34,aelBlack);
+        AelFill(0,aelH-120,aelW,120,aelBlack);
+        AelLabel((aelW-640)*.5f,aelH-112,640,48,"Vaelen's Ashward echo goes silent.",19,aelBone,false,TextAnchor.MiddleCenter);
+        AelLabel(24,aelH-54,275,30,"ROOT-SPIRE  /  VAELEN'S END",11,aelGold);
+        if(AelAction(aelW-179,aelH-52,151,31,"Skip scene [Esc]"))FinishVaelenExecution();
     }
     void AelVaelenSpeech(bool cinematic){
         if(vaelenTalking<0||Time.unscaledTime>=vaelenTalkUntil)return;

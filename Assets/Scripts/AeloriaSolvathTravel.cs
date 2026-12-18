@@ -78,7 +78,7 @@ namespace Aeloria
                 {
                     // An explicit rest updates only the active chronicle. Loading derives the same safe
                     // camp position; it does not restore or move characters from anyone else's slot.
-                    solvathRest=1;hp=energy=100;guardValue=GuardCapacity;guardBrokenLeft=0;guardRegenDelay=0;
+                    solvathRest=1;hp=MaxHealth;energy=100;guardValue=GuardCapacity;guardBrokenLeft=0;guardRegenDelay=0;
                     SaveWorld();
                     StoryNote("Lantern Refuge restores you. This chronicle now returns here if you fall.");
                 }

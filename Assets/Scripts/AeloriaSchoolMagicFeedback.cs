@@ -80,7 +80,7 @@ namespace Aeloria
             if(SchoolLineActive(schoolDeskRune,screen==Screen.Play&&FlatDistance(p,SolvathLessonDesk)<14.5f))
             {
                 Vector3 center=SolvathLessonDesk+Vector3.up*.42f;
-                var c=schoolMagicKnown?new Color(.59f,.82f,.64f):new Color(.93f,.78f,.43f);
+                var c=HasAvailableRunes?new Color(.59f,.82f,.64f):new Color(.93f,.78f,.43f);
                 SetSchoolLine(schoolDeskRune,c,.040f,.71f);
                 for(int i=0;i<12;i++)
                 {
@@ -198,20 +198,20 @@ namespace Aeloria
 
         void AelHudSchoolMagic()
         {
-            if(!schoolMagicKnown||!SchoolSpellKnown(schoolSpell))return;
-            int selected=schoolSpell;
-            var tint=SchoolSpellPigments[selected];
+            if(!HasAvailableRunes)return;
+            int selected=AvailableRune();
+            var tint=RuneInk(selected);
             float y=aelH-(stage>0?190:90),x=aelW-263,w=241;
             AelHudPlate(x,y,w,70,tint);
-            AelLabel(x+10,y+2,113,18,"SOLVATH RUNES",10,aelBone,true);
+            AelLabel(x+10,y+2,113,18,selected>=SchoolCount?"GRIMOIRE SPELL":"SOLVATH RUNES",10,aelBone,true);
             AelLabel(x+107,y+2,124,18,"["+BoundName(Binding.SchoolPrevious)+"] ‹  ["+BoundName(Binding.SchoolSelect)+"] ›  ["+BoundName(Binding.SchoolCast)+"] Cast",10,aelDull,true,TextAnchor.MiddleRight);
-            AelLabel(x+10,y+17,151,21,SchoolSpellNames[selected],14,tint,true);
-            float manaCost=GearMana(SchoolSpellCosts[selected]);
+            AelLabel(x+10,y+17,151,21,RuneName(selected),14,tint,true);
+            float manaCost=GearMana(RuneCost(selected));
             string state=schoolCooldown[selected]>.01f?schoolCooldown[selected].ToString("0.0")+" s":
                 manaCost.ToString("0")+" mana";
             AelLabel(x+158,y+18,72,18,state,11,energy>=manaCost?aelBone:aelBlood,true,TextAnchor.MiddleRight);
-            AelLabel(x+10,y+36,219,15,SchoolSpellPurpose[selected],10,aelDull);
-            for(int i=0;i<SchoolCount;i++)
+            AelLabel(x+10,y+36,219,15,RunePurpose(selected),10,aelDull);
+            for(int i=0;i<SchoolCount&&selected<SchoolCount;i++)
             {
                 float dx=x+10+i*18.5f;
                 bool known=SchoolSpellKnown(i);
@@ -219,8 +219,26 @@ namespace Aeloria
                 AelHudGauge(dx,y+55,15,7,ready,i==selected?SchoolSpellPigments[i]:aelDull,false);
                 if(i==selected)AelFill(dx+2,y+64,11,2,tint);
             }
+            int wornIndex=gear!=null?BookSpellIndex(gear.book):-1;
+            if(wornIndex>=0&&selected>=SchoolCount)
+                for(int i=0;i<2;i++){
+                    int spell=SchoolCount+wornIndex+i;
+                    float ready=1-schoolCooldown[spell]/RuneCooldown(spell);
+                    AelHudGauge(x+10+i*27,y+55,23,7,ready,spell==selected?RuneInk(spell):aelDull,false);
+                    if(spell==selected)AelFill(x+12+i*27,y+64,18,2,tint);
+                }
             if(schoolBookPeek<=0)return;
             float top=y-136;
+            if(wornIndex>=0){
+                top-=58;
+                AelHudPlate(x,top,w,53,tint);
+                AelLabel(x+10,top+2,216,16,"EQUIPPED GRIMOIRE SPELLS",9,aelGold,true);
+                for(int i=0;i<2;i++){
+                    int spell=SchoolCount+wornIndex+i;
+                    AelLabel(x+10,top+18+i*15,215,15,RuneName(spell),11,spell==selected?tint:aelBone,spell==selected);
+                }
+                top+=58;
+            }
             AelHudPlate(x,top,w,129,tint);
             AelLabel(x+10,top+3,215,16,"RUNE BOOK  ·  ACADEMY & FIELD GRIMOIRES",9,aelBone,true);
             for(int i=0;i<SchoolCount;i++)

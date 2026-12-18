@@ -332,7 +332,7 @@ namespace Aeloria {
         if((civic.lessons&bit)==0){
             civic.lessons|=bit;civic.marks=Mathf.Min(99,civic.marks+2);
             if(civicQuiz==0)energy=100;
-            else if(civicQuiz==1)hp=Mathf.Min(100,hp+18);
+            else if(civicQuiz==1)hp=Mathf.Min(MaxHealth,hp+18);
             civicReply="Lesson recorded. Charterlight awards two guild marks.";
         }else civicReply="Correct. You've already earned the mark for this class.";
         civicQuiz=-1;
@@ -343,9 +343,9 @@ namespace Aeloria {
         civicReply="You helped with the load. One guild mark, and a promise to return the favor.";
     }
     void CivicPurchase(int cost,int amount){
-        if(civic.marks<cost||hp>=100)return;
-        int gain=Mathf.Min(amount,Mathf.CeilToInt(100-hp));
-        civic.marks-=cost;hp=Mathf.Min(100,hp+amount);
+        if(civic.marks<cost||hp>=MaxHealth)return;
+        int gain=Mathf.Min(amount,Mathf.CeilToInt(MaxHealth-hp));
+        civic.marks-=cost;hp=Mathf.Min(MaxHealth,hp+amount);
         civicReply="You take a breather and recover "+gain+" health.";
     }
  }

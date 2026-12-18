@@ -105,7 +105,7 @@ namespace Aeloria {
         for(int i=1;i<14;i++){
             var p=Vector3.Lerp(a,c,i/14f);b.Box(i%4==0?ViCopper:ViSteel,p,new Vector3(2.60f,.04f,.092f),q);
         }
-        VeridiaSign("ORE TRAM · RAMP TO YARD",new Vector3(x+side*1.62f,-.64f,-11.6f),0,.064f);
+        VeridiaSign("ORE TRAM · RAMP TO YARD",new Vector3(x+side*1.62f,-1.52f,-17.7f),0,.064f,-5.34f);
     }
     void VeridiaFence(SolvathMesh b,float x,float z0,float z1){
         float d=z1-z0,z=(z0+z1)*.5f;
@@ -235,7 +235,7 @@ namespace Aeloria {
             for(int n=0;n<4;n++)b.Box(ViIron,p+Quaternion.Euler(0,n*90,0)*new Vector3(.46f,1.28f,0),
                 new Vector3(.12f,1.86f,.13f),Quaternion.identity);
         }
-        VeridiaSign("TETHER FEED · SOUL STOKING",new Vector3(15.6f,3.04f,27.6f),0,.067f);
+        VeridiaSign("TETHER FEED · SOUL STOKING",new Vector3(15.6f,2.04f,27.6f),0,.067f,0);
         VeridiaRender("Foundry lane: furnace mouths, inspection vault, three tether-feed reservoirs",b);
     }
     void BuildVeridiaScrappers(){
@@ -399,12 +399,11 @@ namespace Aeloria {
         t.localPosition=at;t.localRotation=rotation??Quaternion.identity;
         t.gameObject.AddComponent<BoxCollider>().size=size;
     }
-    void VeridiaSign(string label,Vector3 at,float yaw,float size){
-        var t=new GameObject("Painted iron lettering / "+label).transform;t.SetParent(veridiaIronDockRoot,false);
-        t.localPosition=at;t.localRotation=Quaternion.Euler(0,yaw,0);
-        var text=t.gameObject.AddComponent<TextMesh>();text.text=label;text.characterSize=size;text.fontSize=43;
-        text.anchor=TextAnchor.MiddleCenter;text.alignment=TextAlignment.Center;
-        text.color=new Color(.98f,.77f,.50f);text.fontStyle=FontStyle.Bold;
+    void VeridiaSign(string label,Vector3 at,float yaw,float size,float ground=float.NaN)
+    {
+        // Keep the plaque face clear of the existing portal's iron crossbeam.
+        var outward=Quaternion.Euler(0,yaw,0)*Vector3.back*.19f;
+        BuildAreaSign(label,at+outward,yaw,Mathf.Clamp(size*.72f,.036f,.074f),true,ground,veridiaIronDockRoot);
     }
     void VeridiaRender(string label,SolvathMesh batch){
         if(batch.vertices.Count==0)return;

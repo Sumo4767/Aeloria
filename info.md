@@ -116,3 +116,10 @@ Added 27 optional story conversation topics: Vaelen before his decision, Lark an
 ## Sumo - 2026-12-17
 
 The Crown of Brass has an armored hull with four visible mana drives. The first descent cranes out to frame the active near engine before Conclave magic splits the skiff; hull sections and the mast break away, the pilot reaches the pier, and wreck pieces remain. Return flights are unaffected.
+
+
+## Sumo - 2026-12-18
+
+0.4.3 adds a movable, zoomable atlas and 17 per-chronicle waystones across Solvath and Veridia. Attune each in person and select an unlocked destination on the atlas; the skiff still handles travel between continents. Fixed timber and iron signs replace floating area names. Root and Frost launch bolts that can miss or hit walls. Execute has a timed strike and recovery, with a low Vaelen camera from the surrender through the choice and finish. Sword slots use 5-8 by default and can each be rebound. All 80 arts have distinct animated poses and weapon paths.
+
+The six stats cap at 100, preserving existing ranks. Combat and the three-target Charterlight drill yield stat points. Each of the six equipped grimoires gives two spells with no passive mana discount; learned runes are kept. Side-running and dash pose sets were revised. Isolated Unity tests verified existing chronicles, travel and collision, execution timing and camera, key migration, all 80 sword motions, all 12 grimoire spell casts, stat training/caps, and run/dash pose geometry. The Windows package is associated with the v0.4.3 release tag.

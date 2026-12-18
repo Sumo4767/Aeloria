@@ -6,7 +6,7 @@ namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     const int SwordLoadoutSize=4, SwordStartingPoints=4, ContactsPerSwordPoint=7;
     const int SwordSkillCount=AeloriaSwordSkills.PathCount*AeloriaSwordSkills.SkillsPerPath;
-    static readonly Key[] swordSkillHotkeys={Key.Digit1,Key.Digit2,Key.Digit3,Key.Digit4};
+    static Binding SwordSkillBinding(int slot)=>(Binding)((int)Binding.SwordSkill1+slot);
 
     [Serializable] sealed class SwordSkillChronicle {
         public bool[] learned=new bool[SwordSkillCount];
@@ -78,12 +78,10 @@ namespace Aeloria {
         if(SwordPointsEarned>before)StoryNote("+1 Sword Mastery point. Open Sword Skills from the pause menu.");
     }
 
-    static bool SwordSkillModifier(Keyboard keys)=>keys!=null&&(keys.leftAltKey.isPressed||keys.rightAltKey.isPressed);
-    bool SwordSkillChordConsumes(Keyboard keys,int value)=>screen==Screen.Play&&value>=(int)Key.Digit1&&value<=(int)Key.Digit4&&SwordSkillModifier(keys);
     bool HandleSwordSkillInput(Keyboard keys,bool available){
-        if(!SwordSkillModifier(keys))return false;
+        if(screen!=Screen.Play||keys==null)return false;
         for(int slot=0;slot<SwordLoadoutSize;slot++){
-            if(!keys[swordSkillHotkeys[slot]].wasPressedThisFrame)continue;
+            if(!BoundDown(SwordSkillBinding(slot),keys))continue;
             int id=SwordSkillsInSlot(slot);
             if(available&&SwordSkillUnlocked(id)){
                 if(gear.weapon==RookStaff||gear.weapon==ArchiveStaff)StoryNote("Equip a sword to use sword skills.");
