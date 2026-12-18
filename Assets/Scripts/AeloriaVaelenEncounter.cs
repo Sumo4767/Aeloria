@@ -233,6 +233,13 @@ namespace Aeloria {
         e.recover=Mathf.Max(0,e.recover-dt);
         e.poseRelease=Mathf.Max(0,e.poseRelease-dt);
         var special=VaelenSpecials(e);
+        if(special.shiftLeft>0){
+            special.shiftLeft=Mathf.Max(0,special.shiftLeft-dt);
+            PoseVaelen(e,0,1-special.shiftLeft/VaelenShiftDuration,false,true,0);
+            return;
+        }
+        special.guillotineGap=Mathf.Max(0,special.guillotineGap-dt);
+        special.tollGap=Mathf.Max(0,special.tollGap-dt);
         special.thrustGap=Mathf.Max(0,special.thrustGap-dt);
         special.emberGap=Mathf.Max(0,special.emberGap-dt);
         special.hookGap=Mathf.Max(0,special.hookGap-dt);
@@ -262,7 +269,9 @@ namespace Aeloria {
                     HurtWalker(e,e.returning?21:16);
             }else if(e.manaWind)TickVaelenManaMark(e);
         }else if(distance<24&&e.recover<=0&&e.guardLeft<=0&&clear){
-            if(distance<3.2f&&attack>0&&e.guardGap<=0&&!e.manaWind){
+            if(BeginVaelenPhaseAttack(e,special,distance,delta)){
+                // Both phase II marks lock their world-space footprints before contact.
+            }else if(distance<3.2f&&attack>0&&e.guardGap<=0&&!e.manaWind){
                 e.guardLeft=.57f;e.guardGap=e.returning?3.8f:4.6f;e.recover=.78f;
             }else if(distance>=3.1f&&distance<10.5f&&e.manaGap<=0){
                 special.pose=VaelenSpecial.None;
@@ -278,7 +287,7 @@ namespace Aeloria {
             }
         }
         if(!e.pending&&e.guardLeft<=0&&e.recover<.31f&&distance>1.86f&&distance<24f&&distance>.1f){
-            float speed=(e.returning?3.75f:2.96f)*(e.hit>0?.55f:1f);
+            float speed=(e.returning?3.75f:2.96f)*(special.secondPhase?1.12f:1f)*(e.hit>0?.55f:1f);
             Vector3 direction=delta/distance;
             if(!Physics.SphereCast(e.root.position+Vector3.up*.82f,.33f,direction,out _,speed*dt+.15f,
                                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){
@@ -314,6 +323,9 @@ namespace Aeloria {
     }
     void TickVaelenEffects(float dt){
         TickVaelenEmberEffects(dt);TickVaelenNewEffects(dt);
+        if(rival!=null&&(!rival.pending||rival.down||rival.ally)&&vaelenSpecials.TryGetValue(rival,out var phase)&&
+            (phase.pose==VaelenSpecial.Guillotine||phase.pose==VaelenSpecial.AshenToll))
+            HideVaelenPhaseMarks(phase);
         if(vaelenCastLife<=0||!vaelenCastArc)return;
         vaelenCastLife=Mathf.Max(0,vaelenCastLife-dt);
         SetRing(vaelenCastArc,new Color(.73f,.62f,1,vaelenCastLife/.19f));

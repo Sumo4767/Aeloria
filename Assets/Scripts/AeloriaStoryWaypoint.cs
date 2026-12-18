@@ -24,6 +24,7 @@ namespace Aeloria {
         if(InVeridiaApproach(here)){
             if(!arcOne.veridiaUnlocked)return false;
             if(arcOne.brassRoute>=4){
+                if(TryApexWaypoint(here,out waypoint))return true;
                 if((arcOne.brassEvidence&2)!=0)return false;
                 waypoint=InFoundryRing(here)?new StoryWaypoint(IronDockFloor+ringBypassAt,"Inspect the relief bypass"):
                     new StoryWaypoint(FoundryRingEntry,"Enter the Foundry Ring");return true;

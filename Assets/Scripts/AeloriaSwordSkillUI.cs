@@ -93,35 +93,36 @@ namespace Aeloria {
     static Vector2 SwordTreePosition(float x,float y,int node)=>new(
         x+SwordTreeLane(node)*SwordTreeStepX,y+SwordTreeTier(node)*SwordTreeStepY);
     void DrawSwordSkillTree(){
-        AelDialog(1148,650,out float x,out float y);
+        GothicDialog(1148,650,out float x,out float y);
         float l=x+25;
         AelLabel(l,y+14,670,22,"AELORIA   /   SWORD MASTERY   /   CHRONICLE "+(selectedSlot+1),13,aelGold,true);
         AelLabel(l,y+35,665,56,"Sword skills",38,aelBone,true);
         AelLabel(x+690,y+38,273,45,SwordSkillPoints+" sword skill point"+(SwordSkillPoints==1?"":"s"),
             18,aelGold,true,TextAnchor.MiddleRight);
-        if(AelAction(x+984,y+43,139,36,"Back  [Esc]")){CloseSwordSkillTree();return;}
+        if(GothicAction(x+984,y+43,139,36,"Back  [Esc]")){CloseSwordSkillTree();return;}
         for(int p=0;p<SwordTreePaths;p++){
-            if(AelAction(l+p*277,y+103,267,36,AeloriaSwordSkills.Paths[p]+"  ["+(p+1)+"]",swordTreePath==p))
+            if(GothicAction(l+p*277,y+103,267,36,AeloriaSwordSkills.Paths[p]+"  ["+(p+1)+"]",swordTreePath==p))
                 SelectSwordTreePath(p);
+            if(GothicPaint)GothicDiamond(l+p*277+252,y+121,5,gothicPaths[p],swordTreePath==p);
         }
-        AelFill(l,y+150,1098,1,aelBorder);
+        GothicDivider(l,y+150,1098,gothicPaths[swordTreePath]);
         DrawSwordTreeNodes(l+3,y+163);
         DrawSwordTreeDetails(x+761,y+163);
 
-        AelFill(l,y+469,1098,1,aelBorder);
+        GothicDivider(l,y+469,1098,gothicSteel);
         AelLabel(l,y+478,590,28,"Equipped sword skills   /   Four slots across all paths",17,aelBone,true);
-        if(AelAction(x+972,y+477,151,27,"Clear slot  [Del]",false,SwordSkillsInSlot(swordTreeSlot)>=0))
+        if(GothicAction(x+972,y+477,151,27,"Clear slot  [Del]",false,SwordSkillsInSlot(swordTreeSlot)>=0))
             ClearSwordTreeSlot();
         for(int i=0;i<SwordLoadoutSlots;i++){
             float px=l+i*277;
             int id=SwordSkillsInSlot(i);
-            AelFrame(px,y+512,267,64,swordTreeCard);
+            GothicCard(px,y+512,267,64,i==swordTreeSlot);
             AelLabel(px+10,y+515,239,23,"SLOT "+(i+1)+"   /   "+BoundName(SwordSkillBinding(i)),
                 12,i==swordTreeSlot?aelGold:aelDull,true);
             string name=id>=0?AeloriaSwordSkills.All[id].Name:"Empty";
-            if(AelAction(px+7,y+538,253,29,name,i==swordTreeSlot))SelectSwordTreeSlot(i);
+            if(GothicAction(px+7,y+538,253,29,name,i==swordTreeSlot))SelectSwordTreeSlot(i);
         }
-        AelFill(l,y+590,1098,1,aelBorder);
+        GothicDivider(l,y+590,1098,gothicSteel);
         AelLabel(l,y+594,1098,26,"Arrows  Browse skills     1–4  Switch path     Tab  Select slot     Enter  Learn / equip     Delete  Clear slot",
             14,aelDull);
         if(!string.IsNullOrEmpty(swordTreeNote))
@@ -136,7 +137,7 @@ namespace Aeloria {
             Vector2 p=SwordTreePosition(x,y,parent-first), c=SwordTreePosition(x,y,local);
             float px=p.x+SwordTreeNodeW*.5f,cx=c.x+SwordTreeNodeW*.5f;
             float mid=(p.y+SwordTreeNodeH+c.y)*.5f;
-            Color line=child==SwordTreeSkill?aelGold:SwordSkillUnlocked(child)?swordTreeLearned:swordTreeLine;
+            Color line=child==SwordTreeSkill?gothicPaths[swordTreePath]:SwordSkillUnlocked(child)?swordTreeLearned:swordTreeLine;
             AelFill(px,p.y+SwordTreeNodeH,1,mid-p.y-SwordTreeNodeH,line);
             AelFill(Mathf.Min(px,cx),mid,Mathf.Max(1,Mathf.Abs(cx-px)),1,line);
             AelFill(cx,mid,1,c.y-mid,line);
@@ -146,10 +147,10 @@ namespace Aeloria {
             Vector2 pos=SwordTreePosition(x,y,local);
             var skill=AeloriaSwordSkills.All[id];
             bool selected=local==swordTreeNode;
-            if(AelAction(pos.x,pos.y,SwordTreeNodeW,SwordTreeNodeH,skill.Name,selected))SelectSwordTreeNode(local);
+            if(GothicAction(pos.x,pos.y,SwordTreeNodeW,SwordTreeNodeH,skill.Name,selected))SelectSwordTreeNode(local);
             Color dot=SwordTreeEquippedSlot(id)>=0?swordTreeEquipped:SwordSkillUnlocked(id)?swordTreeLearned:
                 SwordSkillCanUnlock(id)?aelGold:aelBorder;
-            AelFill(pos.x+SwordTreeNodeW-12,pos.y+11,6,6,dot);
+            if(GothicPaint)GothicDiamond(pos.x+SwordTreeNodeW-11,pos.y+14,4.5f,dot,SwordSkillUnlocked(id));
         }
         AelLabel(x+2,y+270,205,25,"Gray  Locked   /   Gold  Ready",12,aelDull);
         AelLabel(x+488,y+270,220,25,"Green  Learned   /   Blue  Equipped",12,aelDull);
@@ -179,7 +180,7 @@ namespace Aeloria {
 
     void DrawSwordTreeDetails(float x,float y){
         const float width=362;
-        AelFrame(x,y,width,288,swordTreeCard);
+        GothicCard(x,y,width,288); GothicSeal(x+width-39,y+40,22,GothicFade(gothicPaths[swordTreePath],.60f),swordTreePath);
         int id=SwordTreeSkill;
         var skill=AeloriaSwordSkills.All[id];
         int equipped=SwordTreeEquippedSlot(id);
@@ -188,13 +189,13 @@ namespace Aeloria {
             12,equipped>=0?swordTreeEquipped:learned?swordTreeLearned:ready?aelGold:aelDull,true);
         AelLabel(x+13,y+39,width-26,41,skill.Name,25,aelBone,true);
         AelLabel(x+13,y+81,width-26,79,skill.Description,15,aelBone);
-        AelFill(x+13,y+162,width-26,1,aelBorder);
+        GothicDivider(x+13,y+162,width-26,gothicPaths[swordTreePath]);
         AelLabel(x+13,y+166,width-26,25,skill.StaminaCost.ToString("0.#")+" stamina   /   "+skill.Cooldown.ToString("0.#")+" s cooldown",
             14,aelGold,true);
         string prereq=skill.Prerequisite>=0?"Requires: "+AeloriaSwordSkills.All[skill.Prerequisite].Name:"Entry skill / no prerequisite";
         AelLabel(x+13,y+194,width-26,36,prereq,14,aelDull);
         bool same=learned&&SwordSkillsInSlot(swordTreeSlot)==id;
-        bool click=AelAction(x+12,y+239,width-24,35,learned?(same?"Already in this slot":"Equip to slot "+(swordTreeSlot+1)):
+        bool click=GothicAction(x+12,y+239,width-24,35,learned?(same?"Already in this slot":"Equip to slot "+(swordTreeSlot+1)):
             ready?"Learn skill":"Cannot learn yet",true,(learned&&!same)||ready);
         if(click)ConfirmSwordTreeSkill();
     }

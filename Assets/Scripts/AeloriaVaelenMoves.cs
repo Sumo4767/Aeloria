@@ -5,7 +5,7 @@ namespace Aeloria
 {
  public sealed partial class AeloriaCampaign
  {
-    internal enum VaelenSpecial { None, StaffThrust, EmberSteps, Gravehook, PaleVespers }
+    internal enum VaelenSpecial { None, StaffThrust, EmberSteps, Gravehook, PaleVespers, Guillotine, AshenToll }
     const int VaelenMaxEmbers=7;
     readonly ConditionalWeakTable<Adversary,VaelenSpecialState> vaelenSpecials=new();
 
@@ -15,6 +15,10 @@ namespace Aeloria
         public Vector3 origin,axis;
         public float thrustGap=1.05f,emberGap=3.25f,reach,waveAge=-1f,waveSpan;
         public bool waveHit;
+        public bool secondPhase,phaseChime;
+        public float shiftLeft,guillotineGap,tollGap;
+        public Vector3 phaseTarget;
+        public readonly LineRenderer[] phaseMarks=new LineRenderer[4];
         public float hookGap=2.15f,chorusGap=3.2f,hookAge=-1f,chorusAge=-1f;
         public bool chorusHit,chorusChime;
         public Vector3 chorusTarget;
@@ -215,6 +219,7 @@ namespace Aeloria
     void VaelenSpecialWarningTick(Adversary e,VaelenSpecialState s)
     {
         float t=Mathf.Clamp01(1f-e.warm/Mathf.Max(.1f,e.windMax));
+        if(PaintVaelenPhaseWarning(e,s,t))return;
         if(s.pose==VaelenSpecial.Gravehook||s.pose==VaelenSpecial.PaleVespers){
             PaintVaelenNewWarning(e,s,t);return;
         }
@@ -236,7 +241,7 @@ namespace Aeloria
     bool CompleteVaelenSpecial(Adversary e,bool clear)
     {
         if(!vaelenSpecials.TryGetValue(e,out var s)||s.pose==VaelenSpecial.None)return false;
-        if(CompleteVaelenNewAttack(e,s,clear))return true;
+        if(CompleteVaelenPhaseAttack(e,s,clear)||CompleteVaelenNewAttack(e,s,clear))return true;
         e.pending=false;
         e.poseRelease=e.poseReleaseMax=s.pose==VaelenSpecial.StaffThrust?.54f:.67f;
         e.recover=s.pose==VaelenSpecial.StaffThrust?(e.returning?.95f:1.15f):1.39f;
@@ -263,7 +268,7 @@ namespace Aeloria
     void ClearVaelenSpecial(Adversary e)
     {
         if(e==null||!vaelenSpecials.TryGetValue(e,out var s))return;
-        HideVaelenSpecialMarks(s);HideVaelenManaMark(s);ClearVaelenNewEffects(s);s.waveAge=-1;s.pose=VaelenSpecial.None;
+        HideVaelenSpecialMarks(s);HideVaelenManaMark(s);HideVaelenPhaseMarks(s);ClearVaelenNewEffects(s);s.waveAge=-1;s.pose=VaelenSpecial.None;
     }
 
     void TickVaelenEmberEffects(float dt)

@@ -2,7 +2,7 @@
 
 A playable dark-fantasy game prototype set above a cloud sea. Explore Solvath as a Tether-Walker, follow Vaelen to the Root-Spire, and decide what its seal becomes.
 
-**Current Unity development preview (0.4.4):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down until the Conclave brings it down. In the Ash-Trenches, work with Marrow or take the Directorate route to open the Foundry Ring, its workshops and service walkway. The upper Apex and the rest of the Iron-Spire chapter remain future work. A bridge off Ashwatch adds Vesperglass Reach, with a shrine and clifftop paths. **M** opens the atlas and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
+**Current Unity development preview (0.5.0):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down until the Conclave brings it down. In the Ash-Trenches, work with Marrow or take the Directorate route to open the Foundry Ring, its workshops and service walkway. After opening the relief bypass, reread the Night Bunks roster and take the Maintenance Vista lift to the Gilded Apex. Both approaches reach the glass observatory, boardroom, and docks. The later Iron-Spire finale remains future work. A bridge off Ashwatch adds Vesperglass Reach, with a shrine and clifftop paths. **M** opens the atlas and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
 
 ## Play on Windows
 
@@ -99,4 +99,4 @@ The v0.3.0 Windows preview adds the walkable Academy campus, furnished buildings
 - Vaelen starts hostile and returns adapted. His headless armor and shoulder-carried oxblood cross are original assets. His text-only surrender leads to Execute, Tether, or Bind. The Threadwidow guards the first floor of the Underkeep.
 - Three independent local chronicle slots, original sound effects, and a three-page title picker with eighteen original tracks. The third page, Afterlight Recordings, adds six pieces for piano, harp, cello, and layered chamber textures.
 
-Early prototype: keyboard and mouse are the supported controls. Veridia is playable through the Ash-Trenches and Foundry Ring. The upper Apex, the rest of the Iron-Spire chapter, Khar-Vex, and the Drift are planned.
+Early prototype: keyboard and mouse are the supported controls. Veridia is playable through the Ash-Trenches, Foundry Ring, and the Gilded Apex evidence chapter. The Iron-Spire finale, Khar-Vex, and the Drift are planned.

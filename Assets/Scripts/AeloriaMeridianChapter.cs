@@ -6,7 +6,7 @@ namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     [Serializable] sealed class MeridianChronicle {
         public bool rootwarden,threadwidow,nightweft,endingSeen,veridiaUnlocked;
-        public int records,brassRoute,brassEvidence,outposts;
+        public int records,brassRoute,brassEvidence,outposts,veridiaApexFlags,veridiaApexOutcome;
     }
     static readonly Vector3 RootwardenFloor=new(15300,24,-15300),
         UnderkeepFloor=new(15400,18,-15300), IronDockFloor=new(16000,36,-15000);
@@ -24,7 +24,7 @@ namespace Aeloria {
         Mathf.Abs(p.x-center.x)<x&&Mathf.Abs(p.z-center.z)<z&&p.y>center.y-lower&&p.y<center.y+higher;
     static bool InArcOneRootwarden(Vector3 p)=>MeridianWithin(p,RootwardenFloor,28,30,9,22);
     static bool InArcOneUnderkeep(Vector3 p)=>MeridianWithin(p,UnderkeepFloor,24,26,10,21);
-    static bool InVeridiaApproach(Vector3 p)=>MeridianWithin(p,IronDockFloor,94,100,10,95)||InFoundryRing(p);
+    static bool InVeridiaApproach(Vector3 p)=>MeridianWithin(p,IronDockFloor,94,100,10,95)||InFoundryRing(p)||InVeridiaApex(p);
     static bool IsMeridianPocket(Vector3 p)=>InArcOneRootwarden(p)||InArcOneUnderkeep(p)||InVeridiaApproach(p);
     static bool NearMeridian(Vector3 p,Vector3 spot,float radius=3.3f)=>Mathf.Abs(p.y-spot.y)<3.4f&&FlatDistance(p,spot)<radius;
     static Vector3 SurfaceMeridian(Vector3 location)=>new(location.x,SolHeight(location.x,location.z)+.08f,location.z);
@@ -41,12 +41,14 @@ namespace Aeloria {
         HideMeridianAmbushInk();
         if(meridianWreck)meridianWreck.gameObject.SetActive(arcOne.veridiaUnlocked);
         ResetFoundryRingClue();
+        ResetApexChronicle();
     }
     Vector3 MeridianRestore(Vector3 p){
         if(InArcOneRootwarden(p))return stage>=2&&rootFate>0?RootwardenDoor:SurfaceMeridian(Dock);
         if(InArcOneUnderkeep(p))return arcOne.rootwarden?UnderkeepDoor:SurfaceMeridian(Dock);
         if(InVeridiaApproach(p)){
             if(!arcOne.veridiaUnlocked)return SurfaceMeridian(Dock);
+            if(ApexAdmitted&&TryApexSurface(p,out var apex))return apex;
             if(FoundryRingAdmitted&&TryFoundryRingSurface(p,out var foundry))return foundry;
             return VeridiaArrival;
         }
@@ -57,6 +59,7 @@ namespace Aeloria {
         if(InArcOneRootwarden(p))return RootwardenDoor;
         if(InArcOneUnderkeep(p))return UnderkeepDoor;
         if(InVeridiaApproach(p)){
+            if(ApexAdmitted&&TryApexSurface(p,out var apex))return apex;
             if(FoundryRingAdmitted&&TryFoundryRingSurface(p,out var foundry))return foundry;
             return VeridiaArrival;
         }
@@ -80,7 +83,7 @@ namespace Aeloria {
     string ArcOneObjective(){
         if(ArcOneFinished){
             if(!arcOne.veridiaUnlocked)return "The skiff at Solvath's dock is ready for descent.";
-            if(arcOne.brassRoute>=4)return "A way into the Foundry Ring is open. Recover at the landing or speak with Marrow.";
+            if(arcOne.brassRoute>=4)return ApexObjective()??"The Pump House in the Foundry Ring has a relief bypass.";
             if((arcOne.brassEvidence&1)!=0)return "Take the manifest to Marrow, or give it to the Foundry foreman.";
             if(arcOne.brassRoute>=2)return "Look for the Soul-Stoking manifest near the old pump yard.";
             return "Speak to Inspector Kaelen or find the scrappers' path beneath the inspection gallery.";
@@ -170,7 +173,7 @@ namespace Aeloria {
         AelHudGauge(x+18,65,444,8,widow.health/Mathf.Max(1,widow.max),aelBlood,false);
     }
     void DrawMeridianObjective(float x,float y,float w){
-        AelLabel(x,y,w,22,arcOne.veridiaUnlocked?"VERIDIA / ENTRY":"JOURNAL / ARC I",13,aelGold,true);
+        AelLabel(x,y,w,22,arcOne.veridiaUnlocked?"JOURNAL / VERIDIA":"JOURNAL / ARC I",13,aelGold,true);
         AelLabel(x,y+29,w,78,ArcOneObjective(),14,aelBone);
     }
     bool MeridianOutpostWasResolved(int id)=>id>=0&&id<3&&(arcOne.outposts&(1<<id))!=0;
@@ -184,6 +187,8 @@ namespace Aeloria {
     }
     bool TryMeridianFallRecovery(){
         var p=walker.position;
+        if(meridianArena==3&&ApexAdmitted&&ApexBounds.Contains(MiniXZ(p))&&p.y<ApexFloor(p.x,p.z)-6f)
+        {EnterMeridian(ApexEntry,90);return true;}
         if(meridianArena==3&&p.y<IronDockFloor.y-11f){EnterMeridian(VeridiaArrival,0);return true;}
         if(meridianArena==2&&p.y<UnderkeepFloor.y-10f){EnterMeridian(UnderkeepDoor,0);return true;}
         if(meridianArena==1&&p.y<RootwardenFloor.y-10f){EnterMeridian(RootwardenDoor,0);return true;}

@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     const int ArcOneRootwardenType=3;
-    const float RootwardenMaxHp=468;
-    enum RootwardenMove { None, StoneSweep, Shackle, RootEruption, BriarCharge, CageBloom, AmberVolley }
+    const float RootwardenMaxHp=640;
+    enum RootwardenMove { None, StoneSweep, Shackle, RootEruption, BriarCharge, CageBloom, AmberVolley, KeystoneDrop, AmberFault }
     static readonly Color WardGold=new(.95f,.66f,.24f),WardWhite=new(1f,.88f,.57f);
     static readonly Color WardPurple=new(.51f,.34f,.81f),WardBlue=new(.59f,.77f,.86f);
     static readonly Vector3 WardBox=new(32,1,42);
@@ -19,7 +19,7 @@ namespace Aeloria {
     LineRenderer wardSweep,wardChain;
     Vector3 wardCenter,wardAxis,wardFrom;
     RootwardenMove wardMove;
-    float wardWind,wardWindMax,wardRecover,wardRelease,wardGait;
+    float wardWind,wardWindMax,wardRecover,wardRelease,wardGait,wardShiftLeft;
     bool wardWon,wardActive,wardSecond,wardRootHit,wardRiposte;
     System.Action ArcOneRootwardenReward { get; set; }
 
@@ -142,7 +142,7 @@ namespace Aeloria {
 
     void ResetArcOneRootwarden(bool defeated){
         wardWon=defeated;wardActive=wardSecond=wardRiposte=false;
-        wardMove=RootwardenMove.None;wardWind=wardRelease=wardGait=0f;wardRecover=1.16f;wardLastMove=RootwardenMove.None;wardReleaseSpan=.33f;
+        wardMove=RootwardenMove.None;wardWind=wardRelease=wardGait=wardShiftLeft=0f;wardRecover=1.16f;wardLastMove=RootwardenMove.None;wardReleaseSpan=.33f;
         ClearWardStrokes();
         if(widow==wardBoss)widow=null;
         if(wardBoss?.root){
@@ -152,7 +152,7 @@ namespace Aeloria {
         wardBoss=null;
     }
     void ClearWardStrokes(){
-        ClearExtraWard();
+        ClearExtraWard();ClearWardFractureStrokes();
         if(wardSweep)wardSweep.enabled=false;
         if(wardChain)wardChain.enabled=false;
         foreach(var line in wardStakes)if(line)line.enabled=false;
@@ -162,8 +162,12 @@ namespace Aeloria {
         // Swallow stale hits from a previously destroyed proxy, allies, or weapons at the safe lip.
         if(foe!=wardBoss||screen!=Screen.Play||wardWon||!wardActive||!WardCombatZone(walker.position,wardCenter)||!foe.root)return true;
         float factor=wardMove==RootwardenMove.Shackle&&wardWind>0&&magic==AeloriaEcho.Magic.Unmarked?.80f:1f;
-        foe.health=Mathf.Max(0,foe.health-Mathf.Max(0,strength)*factor);foe.hit=.22f;
+        float threshold=foe.max*WardFractureThreshold;
+        float floor=!wardSecond||wardShiftLeft>0f?threshold:0f;
+        foe.health=Mathf.Max(Mathf.Min(foe.health,floor),foe.health-Mathf.Max(0,strength)*factor);foe.hit=.22f;
         if(foe.health<=0){
+            if(wardMove==RootwardenMove.KeystoneDrop&&foe.root)
+                foe.root.position=new Vector3(foe.root.position.x,wardFrom.y,foe.root.position.z);
             wardWon=true;wardActive=false;wardMove=RootwardenMove.None;
             foe.down=true;foe.pending=false;
             ClearWardStrokes();
@@ -204,16 +208,22 @@ namespace Aeloria {
             wardActive=true;wardRecover=1.05f;
             StoryNote("Rootwarden, the First Key. The chamber was built to keep something in.");
         }
-        if(!wardSecond&&foe.health<=foe.max*.50f){
+        if(!wardSecond&&foe.health<=foe.max*WardFractureThreshold){
             wardSecond=true;AbortWardMove(foe);
             if(wardFracture)wardFracture.gameObject.SetActive(true);
-            wardRecover=.93f;
+            wardShiftLeft=.86f;wardRecover=1.24f;
+            BossBurst(foe.root.position+Vector3.up*2.04f,0,BossInk.Root,.79f,26,foe.root.forward);
             AeloriaCoreSound(true);
-            StoryNote("Amber splits the keystone. Watch the roots rise and move into the gaps.");
+            StoryNote("The Rootwarden fractures. Phase II: watch the landing mark and follow the gap between the seams.");
         }
         foe.hit=Mathf.Max(0,foe.hit-dt);
         wardRelease=Mathf.Max(0,wardRelease-dt);
         wardRecover=Mathf.Max(0,wardRecover-dt);
+        if(wardShiftLeft>0){
+            wardShiftLeft=Mathf.Max(0,wardShiftLeft-dt);
+            PoseWard(foe,0,0);
+            return;
+        }
         if(foe.guardStagger>0){
             foe.guardStagger=Mathf.Max(0,foe.guardStagger-dt);
             if(!wardRiposte){
@@ -237,7 +247,7 @@ namespace Aeloria {
         }
         if(wardRelease>0){
             float elapsed=wardReleaseSpan-wardRelease;
-            if(!TickExtraWard(foe,elapsed,dt)){
+            if(!TickWardFractureMove(foe,elapsed)&&!TickExtraWard(foe,elapsed,dt)){
                 PaintWardWarning(elapsed/wardReleaseSpan,true);
                 if(wardMove==RootwardenMove.RootEruption)TryWardRootHit(foe,elapsed/wardReleaseSpan);
             }
@@ -274,7 +284,7 @@ namespace Aeloria {
         foe.root.rotation=Quaternion.LookRotation(heading,Vector3.up);
         foe.pending=true;
         wardMove=move;wardRootHit=false;wardRelease=0f;wardReleaseSpan=.33f;
-        if(StartExtraWard(move,heading))return;
+        if(StartWardFractureMove(move,heading)||StartExtraWard(move,heading))return;
         wardWind=wardWindMax=move==RootwardenMove.RootEruption?1.23f:move==RootwardenMove.Shackle?1.02f:wardSecond?.71f:.94f;
         if(move==RootwardenMove.RootEruption){
             Vector3 aim=walker.position;
@@ -292,6 +302,8 @@ namespace Aeloria {
         PaintWardWarning(0,false);
     }
     void AbortWardMove(Adversary foe){
+        if(wardMove==RootwardenMove.KeystoneDrop&&foe.root)
+            foe.root.position=new Vector3(foe.root.position.x,wardFrom.y,foe.root.position.z);
         foe.pending=false;wardWind=wardRelease=0;wardRecover=Mathf.Max(wardRecover,.67f);wardMove=RootwardenMove.None;
         ClearWardStrokes();
     }
@@ -308,7 +320,7 @@ namespace Aeloria {
     void ReleaseWard(Adversary foe){
         foe.pending=false;
         PaintRootwardenImpact();
-        if(ReleaseExtraWard())return;
+        if(ReleaseWardFractureMove()||ReleaseExtraWard())return;
         wardRelease=wardReleaseSpan=.33f;
         wardRecover=wardMove==RootwardenMove.RootEruption?1.46f:1.2f;
         if(wardMove==RootwardenMove.RootEruption){AeloriaCastSound(0);return;}
@@ -344,7 +356,7 @@ namespace Aeloria {
     }
 
     void PaintWardWarning(float amount,bool release){
-        if(wardMove==RootwardenMove.None||PaintExtraWard(amount,release))return;
+        if(wardMove==RootwardenMove.None||PaintWardFractureMove(amount,release)||PaintExtraWard(amount,release))return;
         float t=Mathf.Clamp01(amount);
         Vector3 side=Vector3.Cross(Vector3.up,wardAxis);
         if(wardMove==RootwardenMove.StoneSweep){
@@ -390,9 +402,12 @@ namespace Aeloria {
         if(!wardActive||wardWon||wardBoss==null||screen!=Screen.Play||Event.current.type!=EventType.Repaint)return;
         float w=422,x=(aelW-w)*.5f;
         AelHudPlate(x,22,w,63,aelHudEdge);
-        AelLabel(x+15,24,w-30,23,"ROOTWARDEN  /  THE FIRST KEY",16,aelBone,true,TextAnchor.MiddleCenter);
+        AelLabel(x+15,24,w-30,23,wardSecond?"ROOTWARDEN  /  FRACTURED KEY":"ROOTWARDEN  /  THE FIRST KEY",16,aelBone,true,TextAnchor.MiddleCenter);
         AelHudGauge(x+15,49,w-30,7,wardBoss.health/wardBoss.max,wardSecond?WardPurple:WardGold,true);
-        string tell=wardBoss.guardStagger>0?"OFF BALANCE  /  STRIKE":
+        string tell=wardShiftLeft>0?"PHASE II  /  THE KEYSTONE BREAKS":
+            wardMove==RootwardenMove.KeystoneDrop?"KEYSTONE DROP  /  CLEAR THE LANDING":
+            wardMove==RootwardenMove.AmberFault?"AMBER FAULT  /  FIND THE GAP":
+            wardBoss.guardStagger>0?"OFF BALANCE  /  STRIKE":
             wardMove==RootwardenMove.BriarCharge?"BRIAR CHARGE  /  STEP ASIDE OR PARRY":
             wardMove==RootwardenMove.CageBloom?"CAGE BLOOM  /  MOVE BETWEEN THE ROOTS":
             wardMove==RootwardenMove.AmberVolley?"AMBER VOLLEY  /  KEEP MOVING ACROSS THE SHOTS":

@@ -1,8 +1,8 @@
 # Aeloria: Story, goals, and ideas
 
-**Current public build:** [v0.4.4](https://github.com/Sumo4767/Aeloria/releases/tag/v0.4.4) includes the playable end of Arc I and Veridia's Ash-Trenches and Foundry Ring. The later acts, regions, and endings below are plans unless marked playable. Full campaign spoilers follow.
+**Current public build:** [v0.5.0](https://github.com/Sumo4767/Aeloria/releases/tag/v0.5.0) includes the playable end of Arc I and Veridia's Ash-Trenches, Foundry Ring, and Gilded Apex evidence chapter. The later acts, regions, and endings below are plans unless marked playable. Full campaign spoilers follow.
 
-**Current development focus:** Solvath only. The Pilgrim Road opens up Cedarfell Bellcourt, Hollowglass Gorge, Lantern Refuge, and the High Lantern Overlook. The north has cool valleys, warm light, weathered shelves, amber trees, and a rideable refuge horse. The clearing is an uninterrupted playable vista. Reedwater terraces, Lamplighter Falls, Lantern Arches, and the outer River Gate court are walkable and rideable. The city has five connected districts and the upper castle court. Outside the western passes a 96 km² streamed frontier has six small cultures, linked roads, and optional monuments and activities. Charterlight teaches seven optional runes; five more come from outdoor grimoires without needing school. The Three Horizons are future work.
+**Current development focus:** Solvath and Veridia. The Pilgrim Road opens up Cedarfell Bellcourt, Hollowglass Gorge, Lantern Refuge, and the High Lantern Overlook. The north has cool valleys, warm light, weathered shelves, amber trees, and a rideable refuge horse. The clearing is an uninterrupted playable vista. Reedwater terraces, Lamplighter Falls, Lantern Arches, and the outer River Gate court are walkable and rideable. The city has five connected districts and the upper castle court. Outside the western passes a 96 km² streamed frontier has six small cultures, linked roads, and optional monuments and activities. Charterlight teaches seven optional runes; five more come from outdoor grimoires without needing school. The other two Horizons, Khar-Vex and the Drift, are future work.
 
 ## Current Arc I development
 
@@ -12,7 +12,7 @@ Solvath is a floating landmass. The authored windswept edge above the cloud sea 
 
 **Arc II entry: Veridia, The Iron-Spire.** Use the skiff to descend to the Ash-Trenches below the open sky edge. Inspector Kaelen impounds the skiff. The player can take an inspection writ or slip below through the scrappers’ route; Soul-Stoking evidence can go to Marrow or to the Directorate and is per-chronicle. The Crown of Brass is deliberately vertical: sulfurous Ash-Trenches, the factory and tenements of the Foundry Ring, then the Gilded Apex’s glass observatories and airship docks. The Iron-Spire survived only because its cage and valves support it using the Conclave’s Soul-Stoking furnaces.
 
-**Future Veridia work, not part of the landing:** Directorate promotions, rival engineer scars, the Foundry Rebellion, the Clockwork Gala/Apex Heist, and Grand Artificer Thorne’s finale. The future Veridia choices are Repair for Conclave control, Shatter for the Hollow at the cost of the upper tiers, or Siphon to gain the furnace’s gravity magic. Khar-Vex and the Gale-Spire remain later Arc II routes.
+**Future Veridia work, after the playable Apex evidence chapter:** Directorate promotions, rival engineer scars, the Foundry Rebellion, the Clockwork Gala/Apex Heist, and Grand Artificer Thorne’s finale. The future Veridia choices are Repair for Conclave control, Shatter for the Hollow at the cost of the upper tiers, or Siphon to gain the furnace’s gravity magic. Khar-Vex and the Gale-Spire remain later Arc II routes.
 
 ## The main story
 

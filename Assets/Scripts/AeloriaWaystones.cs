@@ -42,6 +42,7 @@ namespace Aeloria
                 new("Impound Pier",BrassSite(2.9f,-34)-Vector3.up*.13f,1),
                 new("Ash-Trenches",BrassSite(-22,15)-Vector3.up*.13f,2),
                 new("Foundry Ring",FoundryRingWorld(96,110)-Vector3.up*.12f,3),
+                new("Gilded Apex",GildedApexWorld(165,88)-Vector3.up*.13f,4),
             };
         }
         sealed class WaystoneArt
@@ -74,6 +75,7 @@ namespace Aeloria
             1=>arcOne.veridiaUnlocked,
             2=>arcOne.veridiaUnlocked&&arcOne.brassRoute>=2,
             3=>FoundryRingAdmitted,
+            4=>ApexAdmitted,
             _=>false
         };
         void DelayWaystoneTravel()=>waystoneCombatUntil=Time.unscaledTime+6f;

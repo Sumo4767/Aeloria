@@ -49,6 +49,7 @@ namespace Aeloria {
                 case Screen.SwordSkills:DrawSwordSkillTree();break;
                 case Screen.ArcFlight:DrawMeridianFlight();break;
                 case Screen.BrassTalk:DrawBrassDialogue();break;
+                case Screen.ApexTalk:DrawApexDialogue();break;
                 case Screen.Tutorial:DrawControlTutorial();break;
             }
         }finally{GUI.matrix=old;GUI.depth=depth;}
@@ -239,10 +240,14 @@ namespace Aeloria {
         if(!VaelenVisible||vaelenMax<=0||vaelenHp<=0||rival==null)return;
         float w=390,x=(aelW-w)*.5f,y=22;
         string foot=rival.returning?"Adapts to "+echo.lastDefeatMagic+"  /  Counter: "+echo.CounterMagic:"THE SUNDERED CHOIR";
+        var phase=VaelenSpecials(rival);
         Color cue=rival.returning?aelGold:aelDull;
-        if(rival.guardStagger>0){foot="STAGGERED  /  OPEN TO ATTACK";cue=aelHudMint;}
+        if(phase.shiftLeft>0){foot="THE SEAL BREAKS";cue=aelGold;}
+        else if(rival.guardStagger>0){foot="STAGGERED  /  OPEN TO ATTACK";cue=aelHudMint;}
         else if(rival.pending){
             foot=VaelenMotionSpecial(rival) switch{
+                VaelenSpecial.Guillotine=>"CROSS GUILLOTINE  /  SIDESTEP OR PARRY",
+                VaelenSpecial.AshenToll=>"ASHEN TOLL  /  LEAVE THE BRACKETS",
                 VaelenSpecial.EmberSteps=>"EMBER STEPS  /  LEAVE THE CRACKS",
                 VaelenSpecial.Gravehook=>"GRAVEHOOK  /  STEP OUT OR PARRY",
                 VaelenSpecial.PaleVespers=>"PALE VESPERS  /  MOVE BETWEEN THE NEEDLES",
@@ -252,8 +257,9 @@ namespace Aeloria {
         }
         else if(rival.guardLeft>0){foot="GUARD UP  /  FLANK OR CAST";cue=aelGold;}
         AelHudPlate(x,y,w,60,aelHudEdge);
-        AelLabel(x+30,y+2,w-60,21,echo.DisplayName,16,aelBone,true,TextAnchor.MiddleCenter);
-        AelHudGauge(x+16,y+26,w-32,8,vaelenHp/vaelenMax,aelBlood,true);
+        AelLabel(x+30,y+2,w-60,21,echo.DisplayName+(phase.secondPhase?"  /  PHASE II":"  /  PHASE I"),16,aelBone,true,TextAnchor.MiddleCenter);
+        AelHudGauge(x+16,y+26,w-32,8,vaelenHp/vaelenMax,phase.secondPhase?new Color(.89f,.34f,.18f):aelBlood,true);
+        if(!phase.secondPhase)AelFill(x+16+(w-32)*VaelenSecondThreshold,y+25,2,10,aelGold);
         AelLabel(x+12,y+36,w-24,21,foot,11,cue,true,TextAnchor.MiddleCenter);
     }
 

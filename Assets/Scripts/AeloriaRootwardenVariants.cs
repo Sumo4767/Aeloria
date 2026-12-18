@@ -25,13 +25,13 @@ namespace Aeloria {
     static RootwardenMove ChooseWardMove(float distance,bool second,RootwardenMove last,float sample,float runway){
         if(float.IsNaN(distance)||distance<0)return RootwardenMove.None;
         float total=0;
-        for(int i=1;i<=6;i++){
+        for(int i=1;i<=(int)RootwardenMove.AmberFault;i++){
             var move=(RootwardenMove)i;
             if(move!=last)total+=WardMoveWeight(move,distance,second,runway);
         }
         if(total<=0)return RootwardenMove.None;
         float pick=Mathf.Clamp(sample,0,.999999f)*total;
-        for(int i=1;i<=6;i++){
+        for(int i=1;i<=(int)RootwardenMove.AmberFault;i++){
             var move=(RootwardenMove)i;
             if(move==last)continue;
             float weight=WardMoveWeight(move,distance,second,runway);
@@ -49,6 +49,8 @@ namespace Aeloria {
             case RootwardenMove.BriarCharge: return d>=3.6f&&d<=10.05f&&runway>=Mathf.Min(d+.35f,7.95f)?(d>=5.2f?4.15f:2.4f):0;
             case RootwardenMove.CageBloom: return second&&d>=2.8f&&d<=10.6f?(d<=7.4f?3.75f:2.75f):0;
             case RootwardenMove.AmberVolley: return d>=(second?4.9f:6.55f)&&d<=15.2f?(d>=8.5f?4.1f:2.55f):0;
+            case RootwardenMove.KeystoneDrop: return second&&d>=3.9f&&d<=8.55f&&runway>=d-.18f?3.85f:0;
+            case RootwardenMove.AmberFault: return second&&d>=3.25f&&d<=12.50f?(d>=6.8f?4.2f:2.95f):0;
             default: return 0;
         }
     }

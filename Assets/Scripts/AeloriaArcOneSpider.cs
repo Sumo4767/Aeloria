@@ -5,9 +5,9 @@ namespace Aeloria
 {
     public sealed partial class AeloriaCampaign
     {
-        const float ArcOneSpiderMax=184f;
+        const float ArcOneSpiderMax=288f;
         const string ArcOneSpiderName="The Threadwidow";
-        enum ThreadwidowAttack { None, TwinNeedle, Shear, CastWeb, SkitterLunge, SpindleFan, Loomfall }
+        enum ThreadwidowAttack { None, TwinNeedle, Shear, CastWeb, SkitterLunge, SpindleFan, Loomfall, ReaperDrop, WebRake }
         Transform arcOneSpiderArena, arcOneSpiderBook;
         Vector3 arcOneSpiderFloor, arcOneSpiderAim, arcOneSpiderWebAt, arcOneSpiderWebVelocity, arcOneSpiderLootAt, arcOneSpiderLootFrom, arcOneSpiderBladeContact;
         Adversary arcOneSpider;
@@ -48,7 +48,7 @@ namespace Aeloria
             if(arcOneSpider?.root){arcOneSpider.root.gameObject.SetActive(false);Destroy(arcOneSpider.root.gameObject);}
             if(widow==arcOneSpider)widow=null;
             arcOneSpider=null;arcOneSpiderArt=null;arcOneSpiderFighting=false;
-            arcOneSpiderFall=0;ResetThreadwidowLimbState();
+            arcOneSpiderFall=0;arcOneSpiderPhaseTwo=false;arcOneSpiderPhaseIntro=0;ResetThreadwidowLimbState();
             RestoreArcOneSpiderLootAtAltar();
             ClearArcOneSpiderAttack();
             RefreshArcOneSpiderBook();
@@ -79,6 +79,7 @@ namespace Aeloria
             arcOneSpider.hit=arcOneSpider.tetherChillLeft=arcOneSpider.tetherRootLeft=arcOneSpider.tetherChillGap=arcOneSpider.tetherRootGap=0;
             arcOneSpider.guardStagger=0;arcOneSpider.recover=.80f;
             arcOneSpiderFighting=true;arcOneSpiderAge=arcOneSpiderFall=0;arcOneSpiderAttacks=0;widow=arcOneSpider;
+            arcOneSpiderPhaseTwo=false;arcOneSpiderPhaseIntro=0;
             ClearArcOneSpiderAttack();ResetArcOneSpiderTactics();PoseArcOneSpider(0,0,0,0);
             StoryNote("Cut the legs to lower its torso, or lock on and aim magic at its body.");
         }
@@ -119,6 +120,23 @@ namespace Aeloria
             TickTetherStatuses(foe,dt);
             foe.recover=Mathf.Max(0,foe.recover-dt);
             arcOneSpiderLand=Mathf.Max(0,arcOneSpiderLand-dt);
+            if(!arcOneSpiderPhaseTwo&&foe.health<=foe.max*.53f)
+            {
+                // No heal, immunity, or forced player control loss at the threshold.
+                ClearArcOneSpiderAttack();
+                arcOneSpiderPhaseTwo=true;arcOneSpiderPhaseIntro=1.18f;
+                arcOneSpiderLast=arcOneSpiderPrevious=ThreadwidowAttack.None;
+                foe.recover=Mathf.Max(foe.recover,1.47f);
+                BossBurst(foe.root.position+Vector3.up*.35f,0f,BossInk.Ichor,.75f,30);
+                StoryNote("Phase II: The Brood Unbound. Watch the ground: the Threadwidow anchors its jumps with silk.");
+            }
+            if(arcOneSpiderPhaseIntro>0)
+            {
+                arcOneSpiderPhaseIntro=Mathf.Max(0,arcOneSpiderPhaseIntro-dt);
+                float roar=Mathf.Sin(Mathf.PI*(1-arcOneSpiderPhaseIntro/1.18f));
+                PoseArcOneSpider(0,roar*.66f,0,0);
+                return;
+            }
             MeasureArcOneSpiderSpacing(p,dt);
             TickArcOneSpiderWeb(dt);
             if(!foe.root||!InArcOneSpiderChamber(walker.position)||widow!=foe)return; // player may have fallen
@@ -126,7 +144,7 @@ namespace Aeloria
             {
                 foe.guardStagger=Mathf.Max(0,foe.guardStagger-dt);
                 arcOneSpiderMove=ThreadwidowAttack.None;arcOneSpiderWind=0;
-                arcOneSpiderActive=arcOneSpiderHop=0;
+                arcOneSpiderActive=arcOneSpiderHop=arcOneSpiderSidestep=0;
                 ClearArcOneSpiderTell();
                 PoseArcOneSpider(0,0,0,Mathf.Sin(foe.guardStagger*4.15f)*.32f);return;
             }
@@ -137,11 +155,13 @@ namespace Aeloria
                 arcOneSpiderWind=Mathf.Max(0,arcOneSpiderWind-dt);
                 float ready=1f-arcOneSpiderWind/arcOneSpiderWindMax;
                 if(ArcOneSpiderUsesSilk(arcOneSpiderMove))DrawArcOneSpiderStrain(ready);
+                DrawWidowPhaseTell(ready);
                 PoseArcOneSpider(0,ready,0,0);
                 if(arcOneSpiderWind<=0)ReleaseArcOneSpiderAttack();
                 return;
             }
-            if(arcOneSpiderActive>0){TickArcOneSpiderTravelStrike(dt);return;}
+            if(arcOneSpiderActive>0){if(arcOneSpiderMove==ThreadwidowAttack.WebRake)TickWidowRake(dt);else TickArcOneSpiderTravelStrike(dt);return;}
+            if(arcOneSpiderSidestep>0){TickWidowReposition(dt);return;}
             if(d>.04f)
                 foe.root.rotation=Quaternion.Slerp(foe.root.rotation,Quaternion.LookRotation(to),1-Mathf.Exp(-dt*5.8f));
             if(foe.recover<=0&&d>=.05f&&d<=17.4f&&!ArcOneSpiderSilkInFlight)
@@ -169,6 +189,7 @@ namespace Aeloria
             if(facing.sqrMagnitude>.015f)arcOneSpider.root.rotation=Quaternion.LookRotation(facing);
             arcOneSpiderPaceLeft=0;
             arcOneSpiderWind=arcOneSpiderWindMax=ArcOneSpiderWindTime(move);
+            PrepareWidowPhaseTell(move);
             PoseArcOneSpider(0,.03f,0,0);
         }
 
@@ -178,7 +199,8 @@ namespace Aeloria
             var foe=arcOneSpider;
             var move=arcOneSpiderMove;
             ClearArcOneSpiderTell();
-            if(move is ThreadwidowAttack.SkitterLunge or ThreadwidowAttack.Loomfall)
+            if(move==ThreadwidowAttack.WebRake){BeginWidowRake();return;}
+            if(move is ThreadwidowAttack.SkitterLunge or ThreadwidowAttack.Loomfall or ThreadwidowAttack.ReaperDrop)
             {
                 BeginArcOneSpiderTravelStrike(move);return;
             }
@@ -284,9 +306,10 @@ namespace Aeloria
             if(!arcOneSpiderFighting||arcOneSpiderDefeated||arcOneSpider==null||!arcOneSpider.root)return;
             float x=(aelW-460f)*.5f,y=aelH-90f;
             AelFrame(x,y,460,46,aelPlate);
-            AelLabel(x+17,y+3,408,22,"THE THREADWIDOW  /  UNDERKEEP I",16,aelBone,true);
+            AelLabel(x+17,y+3,408,22,arcOneSpiderPhaseTwo?"THE THREADWIDOW  /  II: THE BROOD UNBOUND":"THE THREADWIDOW  /  I: THE SILK KEEPER",16,aelBone,true);
             AelFill(x+18,y+30,424,5,aelBorder);
-            AelFill(x+18,y+30,424*Mathf.Clamp01(arcOneSpider.health/arcOneSpider.max),5,new Color(.66f,.25f,.38f));
+            AelFill(x+18,y+30,424*Mathf.Clamp01(arcOneSpider.health/arcOneSpider.max),5,arcOneSpiderPhaseTwo?new Color(.82f,.35f,.51f):new Color(.66f,.25f,.38f));
+            AelFill(x+18+424*.53f,y+26,2,12,aelBone);
         }
     }
 }

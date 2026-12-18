@@ -128,3 +128,10 @@ The six stats cap at 100, preserving existing ranks. Combat and the three-target
 ## Sumo - 2026-12-18
 
 Execution finishing blows in 0.4.4 emit directional pixel blood or creature/spectral pigment at contact, with original positional steel, staff and echo foley. Isolated Unity verified the one-shot effect in the execution renderer, positional volume and mute, and unchanged Vaelen choice, timing and save behavior.
+
+
+## Sumo - 2026-12-18
+
+0.5.0 adds the Gilded Apex beyond the Foundry Ring. After the relief bypass, read the Night Bunks roster and take the Maintenance Vista lift. Both Marrow and Directorate routes can investigate the observatory and dock tally. The routing desk gives a persistent choice between evacuation and a public audit; the dock confirmation closes this chapter. The Iron-Spire finale is still planned. The atlas and a new attunable waystone cover the Apex. Native Unity route, legacy save, choice persistence, and deck collision tests passed.
+
+Vaelen, Rootwarden, and Threadwidow gain more health, distinct second phases, and additional attacks. Threadwidow now hops and changes position before marked attacks; existing rewards, leg damage, and Vaelen surrender/Execute remain. Native tests verified the three phase changes and the Vaelen camera. Inventory, stats, and sword skills have original Gothic metalwork, glyphs, and path colors, without changing controls.

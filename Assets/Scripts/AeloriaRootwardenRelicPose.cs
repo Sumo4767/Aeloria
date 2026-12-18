@@ -13,6 +13,9 @@ namespace Aeloria {
         float kick=volley&&reach>0?Mathf.Max(WardVolleyRecoil(elapsed,WardPulseAt[0]),Mathf.Max(WardVolleyRecoil(elapsed,WardPulseAt[1]),WardVolleyRecoil(elapsed,WardPulseAt[2]))):0;
         float advance=charge&&reach>0?Mathf.Sin((1-reach)*Mathf.PI):0f;
         float plant=bloom&&reach>0?Mathf.Sin((1-reach)*Mathf.PI):0f;
+        bool drop=wardMove==RootwardenMove.KeystoneDrop,fault=wardMove==RootwardenMove.AmberFault;
+        float landing=drop&&reach>0?WardVolleyRecoil(elapsed,WardDropImpact):0f;
+        float split=fault&&reach>0?WardVolleyRecoil(elapsed,WardFaultImpact):0f;
         float stoneLean=0,twist=0;
         if(wardMove==RootwardenMove.StoneSweep){
             twist=wind>0?wind*36f:-reach*34f;
@@ -22,6 +25,9 @@ namespace Aeloria {
         else if(charge){stoneLean=wind*21+advance*24;twist=-wind*15+advance*6;}
         else if(bloom)stoneLean=-wind*15+plant*20;
         else if(volley){stoneLean=wind*13+reach*8-kick*14;twist=-wind*10-reach*7;}
+        if(drop)stoneLean=-25f*wind+20f*reach+30f*landing;
+        if(fault){stoneLean=12f*wind+18f*split;twist=wind*19f-split*32f;}
+        if(wardShiftLeft>0)stoneLean=-20f*Mathf.Sin(wardShiftLeft/.86f*Mathf.PI);
         float breath=Mathf.Sin(combatClock*(wardSecond?3.8f:1.68f));
         wardChest.localPosition=new(0,2.047f+gait*Mathf.Abs(arc)*.047f+breath*.023f-(charge?wind*.12f:0)-plant*.075f,0);
         wardChest.localRotation=Quaternion.Euler(stoneLean-stagger*16f+gait*6f+breath*(wardSecond?2.8f:1.35f),
@@ -65,6 +71,9 @@ namespace Aeloria {
                 around=side*(i==1?-22f:-31f);roll=-side*(i==1?9f:14f);
                 elbow=i==1?-14f-7*wind-17*reach-32*kick:-46f-29*wind;
             }
+            if(drop){pitch=-135f*wind-56f*reach+65f*landing; roll=side*(13+29*wind); elbow=-25f-30f*wind;}
+            if(fault){pitch=-32f-80f*wind+23*split;around=side*(14+37*wind);roll=side*(11+18f*split);}
+            if(wardShiftLeft>0){pitch=-35f-Mathf.Sin(wardShiftLeft/.86f*Mathf.PI)*83;roll=side*31;}
             wardShoulders[i].localRotation=Quaternion.Euler(pitch-stagger*13,around,roll);
             wardElbows[i].localRotation=Quaternion.Euler(elbow,0,side*2f);
         }

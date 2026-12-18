@@ -429,9 +429,10 @@ namespace Aeloria
             if(Near(ringRecordAt))
             {
                 nearbyText=InteractHint("Read the night-shift roster");
-                if(pressed)StoryNote(foundryFeedBypassed
-                    ?"The same names appear in the amber quota, not the wage ledger. The miners are listed as fuel."
-                    :"The roster pairs each worker with an amber quota. Compare it with the pressure gauge in the pump house.");
+                if(pressed){
+                    if(foundryFeedBypassed)RecordApexRoster();
+                    else StoryNote("The roster pairs each worker with an amber quota. Compare it with the pressure gauge in the pump house.");
+                }
                 return true;
             }
             return false;

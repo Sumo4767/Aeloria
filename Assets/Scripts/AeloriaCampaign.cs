@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Aeloria {
  public sealed partial class AeloriaCampaign : MonoBehaviour {
-    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk,SwordSkills,Tutorial,EncounterFate,VaelenExecution }
+    enum Screen { Title,Intro,Play,Pause,Choices,SpireDecision,VaelenYield,Settings,Civic,Designer,Inventory,Map,ArcOneEnding,ArcFlight,BrassTalk,SwordSkills,Tutorial,EncounterFate,VaelenExecution,ApexTalk }
     [Serializable] sealed class StorySave {
         public int stage,rootFate,solvathMapVersion,solvathRest,waystones;
         public Vector3 position;
@@ -198,6 +198,7 @@ namespace Aeloria {
         if(TickMeridianFlight(k))return;
         if(TickEncounterFates(k))return;
         if(screen==Screen.BrassTalk){if(escapePressed)CloseBrassDialogue();return;}
+        if(screen==Screen.ApexTalk){if(escapePressed)CloseApexDialogue();return;}
         if(TickDesignerInput(k)||TickAeloriaBigMap(k)||TickAeloriaInventory(k)||TickSwordSkillTree(k))return;
         if(!escapePressed)TickCivicClock(Time.deltaTime);
         TickUpperSolvathLight();TickSolvathCivicLight();TickCivicCrowd(Time.deltaTime);
@@ -426,7 +427,7 @@ namespace Aeloria {
         if(e==null||e.down||e.ally)return;
         float factor=e.type==Vaelen&&e.returning?echo.DamageMultiplier(magic):1f;
         float guardFactor=VaelenGuardFactor(e,magic);
-        e.health=Mathf.Max(0,e.health-strength*factor*guardFactor);e.hit=.22f;DelayWaystoneTravel();RecordGearCombat(healthBefore-e.health);
+        e.health=VaelenPhaseHealth(e,Mathf.Max(0,e.health-strength*factor*guardFactor));e.hit=.22f;DelayWaystoneTravel();RecordGearCombat(healthBefore-e.health);
         if(guardFactor<1)StoryNote("Vaelen caught your blade. Change your angle or use a Tether.");
         if(e.type==Vaelen){
             vaelenHp=e.health;
@@ -481,7 +482,7 @@ namespace Aeloria {
             if(type==Vaelen)BuildVaelenPilgrim(e);
             else HumanArt(e.rig,true,type==Scout,out e.arm,out e.forelimb);
         }
-        e.max=e.health=type==Thread?154:type==Vaelen?returned?154:105:48+echo.scoutRank*19;
+        e.max=e.health=type==Thread?154:type==Vaelen?VaelenEncounterHealth(returned):48+echo.scoutRank*19;
         if(type==Vaelen){e.guardGap=1.55f;e.manaGap=returned?1.4f:2.25f;vaelenHp=e.health;vaelenMax=e.max;}
         return e;
     }

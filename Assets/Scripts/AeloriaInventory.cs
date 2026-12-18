@@ -247,25 +247,26 @@ namespace Aeloria {
     }
 
     void DrawAeloriaInventory(){
-        AelDialog(1050,611,out float x,out float y);
+        GothicDialog(1050,611,out float x,out float y);
         AelLabel(x+26,y+16,622,21,"A E L O R I A   /   C H R O N I C L E  "+(selectedSlot+1),13,aelGold,true);
         AelLabel(x+24,y+40,600,52,"Inventory & character",35,aelBone,true);
-        if(AelAction(x+873,y+19,149,39,"Esc  Close")){CloseAeloriaInventory();return;}
-        if(AelAction(x+347,y+100,178,35,"Equipment [1]",!gearShowStats))gearShowStats=false;
-        if(AelAction(x+537,y+100,182,35,"Stats [2]",gearShowStats))gearShowStats=true;
+        if(GothicAction(x+873,y+19,149,39,"Esc  Close")){CloseAeloriaInventory();return;}
+        if(GothicAction(x+347,y+100,178,35,"Equipment [1]",!gearShowStats))gearShowStats=false;
+        if(GothicAction(x+537,y+100,182,35,"Stats [2]",gearShowStats))gearShowStats=true;
+        GothicSeal(x+746,y+117,11,gothicGold);
         AelLabel(x+759,y+100,261,35,gear.points+" unspent stat point"+(gear.points==1?"":"s"),16,aelGold,true,TextAnchor.MiddleRight);
         AelLabel(x+26,y+100,299,35,"LEVEL "+AeloriaCharacterLevel+"   /   BIND STRENGTH "+BindStrength,14,aelGold,true);
-        AelFill(x+25,y+148,1000,1,aelBorder);
+        GothicDivider(x+25,y+149,1000,gothicSteel);
         DrawEquippedTraveler(x+25,y+165);
         if(gearShowStats)DrawGearStats(x+347,y+165);
         else DrawGearRack(x+347,y+165);
-        AelFill(x+25,y+557,1000,1,aelBorder);
+        GothicDivider(x+25,y+557,1000,gothicSteel);
         AelLabel(x+27,y+564,997,33,string.IsNullOrEmpty(gearNotice)?
             "Arrows  Browse     Enter  Confirm     "+BoundName(Binding.Save)+"  Save chronicle":gearNotice,15,
             string.IsNullOrEmpty(gearNotice)?aelDull:aelGold);
     }
     void DrawEquippedTraveler(float x,float y){
-        AelFrame(x,y,291,379,new Color(.067f,.064f,.091f,.98f));
+        GothicCard(x,y,291,379); GothicSeal(x+145.5f,y+153,99,GothicFade(gothicViolet,.38f),1);
         AelLabel(x+15,y+9,261,29,"Your Tether-Walker",17,aelGold,true,TextAnchor.MiddleCenter);
         if(walkerPixelFrames!=null&&walkerPixelAtlas){
             var frame=walkerPixelFrames[Mathf.Clamp(gearPreviewAngle,0,4)*pixelFrames+pxIdleStart];
@@ -275,27 +276,28 @@ namespace Aeloria {
                 GUI.DrawTextureWithTexCoords(new Rect(x+9,y+44,273,220),walkerPixelAtlas,uv,true);
             }
         }else AelLabel(x+20,y+87,250,123,"Character portrait unavailable on this renderer.",15,aelDull,false,TextAnchor.MiddleCenter);
-        if(AelAction(x+21,y+267,58,28,"<"))gearPreviewAngle=(gearPreviewAngle+4)%5;
-        if(AelAction(x+212,y+267,58,28,">"))gearPreviewAngle=(gearPreviewAngle+1)%5;
+        if(GothicAction(x+21,y+267,58,28,"<"))gearPreviewAngle=(gearPreviewAngle+4)%5;
+        if(GothicAction(x+212,y+267,58,28,">"))gearPreviewAngle=(gearPreviewAngle+1)%5;
         AelLabel(x+82,y+267,127,28,"Turn view",13,aelDull,false,TextAnchor.MiddleCenter);
         AelLabel(x+16,y+305,262,22,gearItems[gear.weapon].name,14,aelBone,true,TextAnchor.MiddleCenter);
         AelLabel(x+16,y+327,262,19,gearItems[gear.armor].name,13,aelDull,false,TextAnchor.MiddleCenter);
         AelLabel(x+12,y+347,267,19,gear.book<0?"No grimoire equipped":gearItems[gear.book].name,13,aelDull,false,TextAnchor.MiddleCenter);
     }
     void DrawGearRack(float x,float y){
-        if(AelAction(x,y,204,36,"Swords & staffs",gearFilter==GearSlot.Weapon))SetGearFilter(GearSlot.Weapon);
-        if(AelAction(x+215,y,201,36,"Armor",gearFilter==GearSlot.Armor))SetGearFilter(GearSlot.Armor);
-        if(AelAction(x+427,y,249,36,"Grimoires",gearFilter==GearSlot.Grimoire))SetGearFilter(GearSlot.Grimoire);
+        if(GothicAction(x,y,204,36,"Swords & staffs",gearFilter==GearSlot.Weapon))SetGearFilter(GearSlot.Weapon);
+        if(GothicAction(x+215,y,201,36,"Armor",gearFilter==GearSlot.Armor))SetGearFilter(GearSlot.Armor);
+        if(GothicAction(x+427,y,249,36,"Grimoires",gearFilter==GearSlot.Grimoire))SetGearFilter(GearSlot.Grimoire);
         int slot=0;
         for(int i=0;i<gearItems.Length;i++){
             if(!GearSlotMatches(i,gearFilter))continue;
             bool worn=EquippedGear(gearFilter)==i;
-            if(AelAction(x,y+53+slot*41,326,36,gearItems[i].name,gearSelected==i))gearSelected=i;
+            if(GothicAction(x,y+53+slot*41,326,36,gearItems[i].name,gearSelected==i))gearSelected=i;
             if(worn)AelLabel(x+338,y+53+slot*41,69,36,"ON",13,aelGold,true);
             slot++;
         }
         if(slot==0)AelLabel(x,y+59,336,84,"Nothing carried yet. Search chests or visit the merchants in Solvath.",16,aelDull);
         AelFill(x+400,y+51,1,235,aelBorder);
+        GothicCard(x+406,y+45,270,303);
         if(gearSelected>=0&&OwnGear(gearSelected)){
             var item=gearItems[gearSelected];
             AelLabel(x+414,y+54,257,55,item.name,20,aelBone,true);
@@ -303,9 +305,9 @@ namespace Aeloria {
             AelLabel(x+415,y+168,255,43,item.slot==GearSlot.Grimoire?EquippedGrimoireSpellList(gearSelected):GearEffect(item),15,aelGold,true);
             AelLabel(x+415,y+214,255,36,item.source,14,aelDull);
             bool selected=EquippedGear(item.slot)==gearSelected;
-            if(AelAction(x+414,y+259,260,40,selected?"Equipped":"Equip  [Enter]",!selected,!selected))EquipAeloriaGear(gearSelected);
+            if(GothicAction(x+414,y+259,260,40,selected?"Equipped":"Equip  [Enter]",!selected,!selected))EquipAeloriaGear(gearSelected);
         }
-        if(gearFilter==GearSlot.Grimoire&&gear.book>=0&&AelAction(x+414,y+307,260,35,"Stow grimoire"))ClearAeloriaBook();
+        if(gearFilter==GearSlot.Grimoire&&gear.book>=0&&GothicAction(x+414,y+307,260,35,"Stow grimoire"))ClearAeloriaBook();
     }
     void DrawGearStats(float x,float y){
         AelLabel(x,y,675,36,"Spend points to grow your character",21,aelBone,true);
@@ -313,11 +315,11 @@ namespace Aeloria {
         AelLabel(x,y+65,675,24,"Combat training: "+Mathf.FloorToInt(gear.training)+" / "+(int)GearTrainingTarget,13,aelGold);
         for(int i=0;i<GearStatCount;i++){
             float col=x+i%2*344,row=y+95+i/2*91;int rank=GearRank(i);
-            AelFrame(col,row,331,79,i==gearStatCursor?new Color(.13f,.106f,.14f):new Color(.076f,.070f,.103f));
+            GothicCard(col,row,331,79,i==gearStatCursor);
             AelLabel(col+11,row+5,183,26,gearStatNames[i],18,aelBone,true);
             AelLabel(col+209,row+5,111,26,rank+" / "+GearStatMax,15,aelGold,true,TextAnchor.MiddleRight);
             AelLabel(col+11,row+38,199,27,GearStatEffect(i),13,aelDull);
-            if(AelAction(col+219,row+37,101,29,rank==GearStatMax?"Max rank":"+1 point",
+            if(GothicAction(col+219,row+37,101,29,rank==GearStatMax?"Max rank":"+1 point",
                 i==gearStatCursor,gear.points>0&&rank<GearStatMax&&!InBossPractice)){gearStatCursor=i;SpendAeloriaStat(i);}
         }
     }

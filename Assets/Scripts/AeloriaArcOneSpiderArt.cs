@@ -171,7 +171,8 @@ namespace Aeloria
             var a=arcOneSpiderArt;if(a==null||!a.root)return;
             float pulse=Mathf.Sin(arcOneSpiderAge*3.4f),raise=Mathf.SmoothStep(0,1,wind);
             bool sheer=arcOneSpiderMove==ThreadwidowAttack.Shear,web=ArcOneSpiderUsesSilk(arcOneSpiderMove);
-            bool lunge=arcOneSpiderMove==ThreadwidowAttack.SkitterLunge,vault=arcOneSpiderMove==ThreadwidowAttack.Loomfall;
+            bool lunge=arcOneSpiderMove==ThreadwidowAttack.SkitterLunge,
+                vault=(arcOneSpiderMove is ThreadwidowAttack.Loomfall or ThreadwidowAttack.ReaperDrop) || arcOneSpiderSidestep>0;
             float strike=web?0:land;
             float slump=Mathf.SmoothStep(0,1,collapse);
             float coil=raise*(lunge?1:vault?1.26f:0);

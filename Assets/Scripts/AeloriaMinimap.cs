@@ -245,6 +245,7 @@ namespace Aeloria
         void MiniSample(float x,float z,out float y,out byte kind)
         {
             float dockX=x-IronDockFloor.x,dockZ=z-IronDockFloor.z;
+            if(ApexBounds.Contains(new Vector2(x,z))){y=ApexFloor(x,z)-IronDockFloor.y;kind=4;return;}
             if(FoundryRingBounds.Contains(new Vector2(x,z))||(dockX>=38&&dockX<=65&&Mathf.Abs(dockZ-42)<=3))
             {y=FoundryRingFloor(x,z)-IronDockFloor.y;kind=4;return;}
             if(dockX>=-49&&dockX<=49&&dockZ>=-59&&dockZ<=54&&

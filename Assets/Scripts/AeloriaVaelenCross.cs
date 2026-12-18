@@ -38,6 +38,13 @@ namespace Aeloria
     {
         bool thrust=move==VaelenSpecial.StaffThrust,ember=move==VaelenSpecial.EmberSteps;
         bool hook=move==VaelenSpecial.Gravehook,choir=move==VaelenSpecial.PaleVespers;
+        if(move==VaelenSpecial.Guillotine){
+            float t=release>0?VaelenEase(release):VaelenEase((wind-.70f)/.30f);
+            var up=Relic(.18f,1.91f,.14f,-.03f,.90f,-.40f);
+            var cut=Relic(.16f,1.09f,.48f,.08f,-.66f,.75f);
+            return release>0?RelicMix(cut,relicRest,t):wind<.32f?RelicMix(relicRest,up,VaelenEase(wind/.32f)):RelicMix(up,cut,t);
+        }
+        choir=choir||move==VaelenSpecial.AshenToll;
         var load=hook?relicHookLoad:choir?relicChoirLoad:magic?relicCastLoad:ember?relicEmberLoad:thrust?relicPull:relicRaise;
         var impact=hook?relicHookEdge:choir?relicChoirHit:magic?relicCastHit:ember?relicEmberHit:thrust?relicDrive:relicStrike;
         var follow=hook?relicHookFollow:choir?relicChoirLoad:magic?relicCastLoad:ember?relicEmberHit:thrust?relicThrustSettle:relicCarry;

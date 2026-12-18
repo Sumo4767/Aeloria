@@ -31,6 +31,15 @@ namespace Aeloria {
         MiniChartAddLandmark("Foundry Hoist",MiniXZ(FoundryRingEntry),2);
         MiniChartAddLandmark("Gauge Court",MiniXZ(FoundryRingPumpHouse),3);
         MiniChartAddLandmark("Shift Row",MiniXZ(FoundryRingShiftRow),2);
+        MiniChartAddLandmark("Apex Lift",MiniXZ(IronDockFloor+new Vector3(114,ringUpperY,81.7f)),3);
+        MiniChartAddOutdoor(ApexBounds,"VERIDIA / GILDED APEX",ApexFloor);
+        MiniChartAddRoute(new[]{ApexEntry,GildedApexWorld(174,82),GildedApexWorld(200,82),GildedApexWorld(219,82),GildedApexWorld(222,101)},4.6f);
+        MiniChartAddRoute(new[]{GildedApexWorld(200,82),GildedApexWorld(204,71)},3.5f);
+        MiniChartAddRoute(new[]{GildedApexWorld(174,82),GildedApexWorld(179,105),GildedApexWorld(179,118)},3.8f);
+        MiniChartAddLandmark("Gilded Apex",MiniXZ(GildedApexWorld(175,82)),3);
+        MiniChartAddLandmark("Observatory",MiniXZ(GildedApexWorld(204,71)),2);
+        MiniChartAddLandmark("Conclave Boardroom",MiniXZ(GildedApexWorld(222,101)),2);
+        MiniChartAddLandmark("Apex Docks",MiniXZ(GildedApexWorld(179,118)),2);
     }
 
     Material meridianSky,previousMeridianSky;
@@ -58,7 +67,9 @@ namespace Aeloria {
     void EnsureVeridia(){
         if(veridiaBuilt)return;
         BuildVeridiaIronDock(IronDockFloor);
+        BuildVeridiaApex();
         BuildBrassCast();
+        BuildApexCast();
         if(arcOne.veridiaUnlocked)ShowMeridianWreck();
         veridiaBuilt=true;
     }
@@ -205,6 +216,7 @@ namespace Aeloria {
     }
     bool TryVeridiaContext(Vector3 p,bool pressed){
         if(!arcOne.veridiaUnlocked||!InVeridiaApproach(p))return false;
+        if(TryApexContext(p,pressed))return true;
         if(NearMeridian(p,BrassKaelen)){
             nearbyText=InteractHint("Speak with Inspector Kaelen");if(pressed)OpenBrassDialogue(BrassDialogue.Kaelen);return true;
         }

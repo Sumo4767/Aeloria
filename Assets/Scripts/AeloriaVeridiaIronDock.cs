@@ -387,7 +387,7 @@ namespace Aeloria {
                 // The east half bends behind the actual Foundry Ring so no veil
                 // intersects a room as the camera moves. Keep the west sky intact.
                 float beyond=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.89f,t));
-                return new(165f*Mathf.Sin(t)+38f*beyond,y,27+111f*Mathf.Cos(t)+40f*beyond);
+                return new(165f*Mathf.Sin(t)+112f*beyond,y,27+111f*Mathf.Cos(t)+78f*beyond);
             }
             b.Quad(ViSmog,At(a,-25),At(c,-25),At(c,101),At(a,101));
         }

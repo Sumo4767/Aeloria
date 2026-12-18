@@ -7,7 +7,7 @@ namespace Aeloria
     {
         enum WidowPace { Wait, Approach, SideBurst, Recoil }
         System.Random arcOneSpiderTactics;
-        readonly float[] arcOneSpiderWeights=new float[7];
+        readonly float[] arcOneSpiderWeights=new float[9];
         ThreadwidowAttack arcOneSpiderLast,arcOneSpiderPrevious;
         WidowPace arcOneSpiderPace;
         Vector3 arcOneSpiderStep,arcOneSpiderPreviousWalker,arcOneSpiderAttackOrigin,arcOneSpiderAttackGoal;
@@ -17,11 +17,12 @@ namespace Aeloria
         readonly Vector3[] arcOneSpiderFlankAt=new Vector3[2],arcOneSpiderFlankVel=new Vector3[2];
         readonly float[] arcOneSpiderFlankLeft=new float[2];
 
-        bool ArcOneSpiderWounded=>arcOneSpider!=null&&arcOneSpider.health<=arcOneSpider.max*.48f;
+        bool ArcOneSpiderWounded=>arcOneSpiderPhaseTwo;
         float SpiderRandom(float min,float max)=>(float)arcOneSpiderTactics.NextDouble()*(max-min)+min;
 
         void BuildArcOneSpiderAttackSilk()
         {
+            BuildWidowPhaseSilk();
             var ink=new Color(.77f,.65f,.92f,.85f);
             for(int i=0;i<2;i++)
             {
@@ -41,7 +42,7 @@ namespace Aeloria
         void ResetArcOneSpiderMotion()
         {
             arcOneSpiderPace=WidowPace.Wait;arcOneSpiderPaceLeft=0;arcOneSpiderStep=Vector3.zero;
-            arcOneSpiderActive=arcOneSpiderActiveDuration=arcOneSpiderHop=0;
+            arcOneSpiderActive=arcOneSpiderActiveDuration=arcOneSpiderHop=arcOneSpiderSidestep=0;
             arcOneSpiderActionContact=arcOneSpiderVolleyTouched=false;
             for(int i=0;i<2;i++)
             {
@@ -72,6 +73,10 @@ namespace Aeloria
             w[(int)ThreadwidowAttack.SkitterLunge]=d is >=3.45f and <=11.0f?(d>6?7.3f:3.35f)+(wounded?2.4f:0):0;
             w[(int)ThreadwidowAttack.SpindleFan]=d is >=5.15f and <=16.65f?(d>9?6.4f:3.3f)+(wounded?4.6f:0):0;
             w[(int)ThreadwidowAttack.Loomfall]=d is >=1.45f and <=9.5f?(wounded?9.4f:2.9f)+(d<4.8f?2.2f:0):0;
+            if(wounded){
+                w[(int)ThreadwidowAttack.ReaperDrop]=d is >=2.15f and <=13.2f&&arcOneSpiderSeveredCount<4&&arcOneSpider.tetherRootLeft<=0?12.6f:0;
+                w[(int)ThreadwidowAttack.WebRake]=d is >=1.2f and <=14f?11.4f:0;
+            }
             if(arcOneSpiderOutward>1.35f)
             {
                 w[(int)ThreadwidowAttack.TwinNeedle]*=.63f;
@@ -120,6 +125,7 @@ namespace Aeloria
         {
             ThreadwidowAttack.TwinNeedle=>1.08f,ThreadwidowAttack.Shear=>.91f,ThreadwidowAttack.CastWeb=>1.12f,
             ThreadwidowAttack.SkitterLunge=>1.02f,ThreadwidowAttack.SpindleFan=>1.24f,ThreadwidowAttack.Loomfall=>1.27f,
+            ThreadwidowAttack.ReaperDrop=>1.19f,ThreadwidowAttack.WebRake=>1.10f,
             _=>1.1f
         };
         float ArcOneSpiderRecovery(ThreadwidowAttack move)=>move switch
@@ -130,6 +136,8 @@ namespace Aeloria
             ThreadwidowAttack.SpindleFan=>SpiderRandom(1.58f,2.02f),
             ThreadwidowAttack.SkitterLunge=>SpiderRandom(1.23f,1.72f),
             ThreadwidowAttack.Loomfall=>SpiderRandom(1.52f,1.92f),
+            ThreadwidowAttack.ReaperDrop=>SpiderRandom(1.68f,2.10f),
+            ThreadwidowAttack.WebRake=>SpiderRandom(1.35f,1.74f),
             _=>1.22f
         };
 
@@ -171,6 +179,8 @@ namespace Aeloria
                 else
                 {arcOneSpiderPace=WidowPace.Wait;arcOneSpiderStep=Vector3.zero;arcOneSpiderPaceLeft=SpiderRandom(.22f,.60f);}
             }
+            if((arcOneSpiderPace is WidowPace.SideBurst or WidowPace.Recoil)&&
+                arcOneSpiderSeveredCount<4&&f.tetherChillLeft<=0&&TryWidowReposition())return .12f;
             float speed=arcOneSpiderPace switch{WidowPace.Approach=>3.12f,WidowPace.SideBurst=>5.35f,
                 WidowPace.Recoil=>4.25f,_=>0};
             if(speed<=0)return 0;
@@ -185,10 +195,12 @@ namespace Aeloria
         {
             var f=arcOneSpider;
             arcOneSpiderAttackOrigin=f.root.position;
-            arcOneSpiderAttackGoal=ArcOneSpiderTravelGoal(f,move);
+            // Reaper Drop commits to the indicated landing point during its windup.
+            arcOneSpiderAttackGoal=move==ThreadwidowAttack.ReaperDrop?arcOneSpiderLockedDrop:ArcOneSpiderTravelGoal(f,move);
             if(move==ThreadwidowAttack.SkitterLunge)
                 BossBurst(f.root.position+f.root.forward*.65f,0f,BossInk.Silk,.59f,23,f.root.forward,40f);
-            arcOneSpiderActive=arcOneSpiderActiveDuration=move==ThreadwidowAttack.SkitterLunge?.39f:.61f;
+            arcOneSpiderActive=arcOneSpiderActiveDuration=move switch{
+                ThreadwidowAttack.ReaperDrop=>.86f,ThreadwidowAttack.SkitterLunge=>.45f,_=>.61f};
             arcOneSpiderActionContact=false;arcOneSpiderHop=0;
         }
 
@@ -199,7 +211,7 @@ namespace Aeloria
             float range=direction.magnitude;
             if(range<.03f)direction=f.root.forward;else direction/=range;
             float travel=move==ThreadwidowAttack.SkitterLunge?Mathf.Clamp(range-1.25f,2.4f,6.5f):
-                Mathf.Clamp(range-1.65f,0,4.8f);
+                Mathf.Clamp(range-1.65f,0,move==ThreadwidowAttack.ReaperDrop?8.3f:4.8f);
             if(Physics.SphereCast(origin+Vector3.up*.74f,.33f,direction,out var wall,travel+.09f,
                 Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))travel=Mathf.Min(travel,Mathf.Max(0f,wall.distance-.12f));
             Vector3 goal=origin+direction*travel;
@@ -212,14 +224,18 @@ namespace Aeloria
         {
             var f=arcOneSpider;
             var move=arcOneSpiderMove;
-            bool vault=move==ThreadwidowAttack.Loomfall;
+            bool reaper=move==ThreadwidowAttack.ReaperDrop;
+            bool vault=reaper||move==ThreadwidowAttack.Loomfall;
             Vector3 old=f.root.position;
             arcOneSpiderActive=Mathf.Max(0,arcOneSpiderActive-dt);
             float t=1f-arcOneSpiderActive/arcOneSpiderActiveDuration;
             float route=vault?Mathf.SmoothStep(0,1,t):1-Mathf.Pow(1-t,1.30f);
             var toward=Vector3.Lerp(arcOneSpiderAttackOrigin,arcOneSpiderAttackGoal,route)-old;
             if(f.tetherRootLeft<=0)TryStepArcOneSpider(toward);
-            arcOneSpiderHop=vault?Mathf.Sin(Mathf.PI*t)*1.82f:0;
+            float lift=reaper?2.65f:vault?1.82f:.68f;
+            if(arcOneSpiderSeveredCount>=4)lift*=.40f;
+            arcOneSpiderHop=Mathf.Sin(Mathf.PI*t)*lift;
+            if(reaper&&arcOneSpiderActive>0)DrawWidowPhaseTell(.92f);
             PoseArcOneSpider(vault?0:.96f,vault?.38f:.17f,0,0);
             if(!vault&&!arcOneSpiderActionContact&&t>=.09f)
             {
@@ -238,13 +254,18 @@ namespace Aeloria
             arcOneSpiderHop=0;arcOneSpiderLand=.28f;
             f.recover=ArcOneSpiderRecovery(move);
             if(!vault)return;
-            BossBurst(f.root.position,WidowLoomRadius,BossInk.Silk,1.83f,54);
+            ClearWidowPhaseTell();
+            if(reaper&&(f.tetherRootLeft>0||FlatDistance(f.root.position,arcOneSpiderLockedDrop)>.95f)){
+                PoseArcOneSpider(0,0,1,0);return;
+            }
+            float landingRadius=reaper?WidowReaperRadius:WidowLoomRadius;
+            BossBurst(f.root.position,landingRadius,reaper?BossInk.Ichor:BossInk.Silk,reaper?1.97f:1.83f,54);
             if(Mathf.Abs(walker.position.y-f.root.position.y)<1.55f&&
-                FlatDistance(walker.position,f.root.position)<=WidowLoomRadius&&
+                FlatDistance(walker.position,f.root.position)<=landingRadius&&
                 TetherWorldClear(f.root.position+Vector3.up*.9f,walker.position+Vector3.up*.9f))
             {
                 // An impact on the ground isn't a blade: it can be dodged, not parried.
-                ApplyWalkerHarm(f,26,false);
+                ApplyWalkerHarm(f,reaper?30:26,false);
             }
             PoseArcOneSpider(0,0,1,0);
         }
@@ -319,6 +340,7 @@ namespace Aeloria
         {
             if(arcOneSpiderThreat)arcOneSpiderThreat.enabled=false;
             foreach(var tell in arcOneSpiderFlankTell)if(tell)tell.enabled=false;
+            ClearWidowPhaseTell();
         }
 
         bool ArcOneSpiderSilkInFlight=>arcOneSpiderWebLeft>0||arcOneSpiderFlankLeft[0]>0||arcOneSpiderFlankLeft[1]>0;
