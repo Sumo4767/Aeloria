@@ -44,8 +44,11 @@ namespace Aeloria {
         MiniChartAddRoute(new[]{GildedApexWorld(221,71),UpperApexWorld(275,71),UpperApexWorld(298,71),UpperApexWorld(336,71)},4.1f);
         MiniChartAddRoute(new[]{GildedApexWorld(221,122),UpperApexWorld(275,122),UpperApexWorld(298,122),UpperApexWorld(335,122)},4.1f);
         MiniChartAddRoute(new[]{UpperApexWorld(298,54),UpperApexWorld(298,71),UpperApexWorld(298,95),UpperApexWorld(298,122),UpperApexWorld(298,139)},4.6f);
+        MiniChartAddLandmark("Iron-Spire",MiniXZ(IronHeart),2);
+        MiniChartAddLandmark("East Lookout",MiniXZ(IronScholar),2);
         MiniChartAddLandmark("Rivetwright Row",MiniXZ(UpperApexWorld(282,94)),2);
         MiniChartAddLandmark("Airframe Works",MiniXZ(UpperApexWorld(314,94)),2);
+        MiniChartAddLandmark("Pressure Guild",MiniXZ(UpperApexWorld(282,132)),2);
         MiniChartAddLandmark("Signal Exchange",MiniXZ(UpperApexWorld(328,121)),2);
     }
 

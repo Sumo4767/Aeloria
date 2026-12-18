@@ -15,6 +15,7 @@ namespace Aeloria {
         float blend=mode==3?1f:mode==0&&arcOneFlight?CrownApproachColor(arcOneFlightTime):0f;
         meridianSky.SetFloat(MeridianSkyFlavor,mode);
         meridianSky.SetFloat(MeridianCrownBlend,blend);
+        meridianSky.SetFloat("_IronEnding",(float)iron.ending);
         if(blend<=.001f){RestoreCrownAtmosphere();return;}
         if(!crownWeatherApplied){
             crownWeatherApplied=true;
@@ -23,8 +24,12 @@ namespace Aeloria {
             crownSavedFogNear=RenderSettings.fogStartDistance;
             crownSavedFogFar=RenderSettings.fogEndDistance;
         }
-        RenderSettings.fogColor=Color.Lerp(crownSavedFog,CrownFogRed,blend);
-        RenderSettings.ambientLight=Color.Lerp(crownSavedAmbient,CrownAmbientRed,blend);
+        Color fog=iron.ending switch {
+            IronEnding.Repair=>new Color(.67f,.49f,.30f),IronEnding.Shatter=>new Color(.14f,.32f,.26f),
+            IronEnding.Siphon=>new Color(.12f,.09f,.22f),_=>CrownFogRed
+        };
+        RenderSettings.fogColor=Color.Lerp(crownSavedFog,fog,blend);
+        RenderSettings.ambientLight=Color.Lerp(crownSavedAmbient,iron.ending==IronEnding.None?CrownAmbientRed:Color.Lerp(CrownAmbientRed,fog,.65f),blend);
         RenderSettings.fogStartDistance=Mathf.Lerp(crownSavedFogNear,50f,blend);
         RenderSettings.fogEndDistance=Mathf.Lerp(crownSavedFogFar,233f,blend);
     }

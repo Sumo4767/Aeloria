@@ -18,6 +18,7 @@ namespace Aeloria {
     LineRenderer executionArc,executionEdge;
 
     Adversary EnemyForExecution(int id)=>id switch {
+        FateRusk=>ironRusk,FateThorne=>ironThorne,
         FateRootwarden=>wardBoss,FateThreadwidow=>arcOneSpider,FateScout=>scout,FateGrove=>widow,
         _=>id>=FateFirstGuard&&id-FateFirstGuard<meridianGuards.Length?meridianGuards[id-FateFirstGuard]:null
     };

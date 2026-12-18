@@ -65,8 +65,8 @@ namespace Aeloria {
     float GearFocusBonus=>1-(1-Mathf.Min(gear.focus,5)*.04f)*(1-.31f*GearAdvancedRank(gear.focus));
     float MaxHealth=>100f+gear.vitality;
     float GuardCapacity=>BaseGuardCapacity+gear.endurance*.6f;
-    float GearGuardRegen=>29f+gear.endurance*.075f;
-    float GearFootSpeed=>1f+gear.agility*.0018f;
+    float GearGuardRegen=>29f+gear.endurance*.075f+(iron.ending==IronEnding.Repair?8:0);
+    float GearFootSpeed=>1f+gear.agility*.0018f+(iron.ending==IronEnding.Shatter?.06f:0);
     float GearMelee(float baseDamage)=>Mathf.Max(1,baseDamage+gearItems[gear.weapon].melee+GearMightBonus);
     float GearHarm(float baseDamage)=>baseDamage*Mathf.Max(.53f,1-gearItems[gear.armor].armor-GearGuardBonus);
     float GearMana(float baseCost){

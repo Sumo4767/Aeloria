@@ -2,6 +2,7 @@ Shader "Aeloria/MeridianSky"
 {
  Properties {
   [HideInInspector] _Flavor("Arc sky flavor",Float)=0
+  [HideInInspector] _IronEnding("Furnace outcome",Float)=0
   [HideInInspector] _CrownBlend("Crown weather blend",Float)=0
  }
  SubShader {
@@ -16,6 +17,7 @@ Shader "Aeloria/MeridianSky"
    CBUFFER_START(UnityPerMaterial)
     float _Flavor;
     float _CrownBlend;
+    float _IronEnding;
    CBUFFER_END
    struct In { float4 vertex:POSITION; };
    struct Out { float4 position:SV_POSITION; float3 ray:TEXCOORD0; };
@@ -75,7 +77,19 @@ Shader "Aeloria/MeridianSky"
     float gas=smoothstep(.42,.89,thread)*(1-smoothstep(.28,.79,h));
     sky=lerp(sky,sky*float3(1.29,1.02,.88)+float3(.024,.018,.016),gas*.49);
     float red=_Flavor>2.5?1:saturate(_CrownBlend);
-    if(red>0.001)sky=lerp(sky,AeloriaCrownSky(d),red);
+    if(red>0.001){
+       float3 crown=AeloriaCrownSky(d);
+       if(_IronEnding>0.5 && _IronEnding<1.5){
+          float sun=saturate(dot(d,normalize(float3(-.38,.29,-.85))));
+          crown=lerp(float3(.93,.61,.34),float3(.13,.34,.59),sqrt(h)) + gas*.09;
+          crown+=float3(1,.78,.4)*(pow(sun,34)*.36+step(.997,sun));
+       }else if(_IronEnding>1.5 && _IronEnding<2.5){
+          crown=crown.gbr*float3(.7,1.4,.46)+float3(.028,.16,.12)*(1-h);
+       }else if(_IronEnding>2.5){
+          crown=crown.bgr*float3(.52,.41,.65)+float3(.035,.012,.072);
+       }
+       sky=lerp(sky,crown,red);
+    }
     float3 view=AeloriaBelowVista(d,sky,iron?.76:.43,iron?.83:.25,1);
     if(red>0.001){
        float depth=smoothstep(.16,.49,-d.y);

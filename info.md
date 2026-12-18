@@ -142,3 +142,9 @@ Vaelen, Rootwarden, and Threadwidow gain more health, distinct second phases, an
 0.5.1 expands the Crown above the Gilded Apex with a larger staffed deck, two sloped crossings, three connected work buildings, a new keel and a waystone. The Maintenance Vista lift rides both ways in 5.35 seconds; skipping arrives safely, and a save made in motion resumes at the departure platform. The Crown sky and local haze are now crimson, while Solvath and the Act I boss chambers retain their palettes.
 
 The Conclave boardroom now has council and clerk stations, a raised dais and a clear path to the original routing desk. Enterable home and business rooms use six distinct plans; the Foundry Pump House, Night Bunks, Tool Library and all five named Charterlight rooms received purpose-specific furnishings. Native Unity verified both Veridia routes, lift motion and save behavior, upper crossings, boardroom circulation, six room categories at four sizes, special-room doorways and weather restoration.
+
+## Sumo - 2026-12-18
+
+0.6.0 adds The Last Furnace after Iven. Speak with Mira at the East Lookout. The south court hosts Rusk, his armoured return and Grand Artificer Thorne. Nia and Iri can help independently. The Iron-Spire outcome changes the sky, the engine and a persistent gameplay effect. The tablet is recorded for future chapters. The larger faction campaigns and the Glass Wastes reveal remain future work.
+
+Unity Play Mode checks covered both route fixtures, old save defaults, all three decisions, reloads, promotion, resistance, combat warnings, phase transition and both errands. The Windows player reached the title. Run Tools/IronSpire/Test.ps1 with -Unity pointing to the 6000.7.0f1 editor for an isolated test copy. Next, playtest encounter timing and difficulty with early and late gear.

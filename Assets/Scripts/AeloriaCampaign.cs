@@ -428,6 +428,7 @@ namespace Aeloria {
             RecordGearCombat(healthBefore-(e?.health??0));return;
         }
         if(e==null||e.down||e.ally)return;
+        if(e==ironFoe){HitIronDuel(magic,strength);return;}
         float factor=e.type==Vaelen&&e.returning?echo.DamageMultiplier(magic):1f;
         float guardFactor=VaelenGuardFactor(e,magic);
         e.health=VaelenPhaseHealth(e,Mathf.Max(0,e.health-strength*factor*guardFactor));e.hit=.22f;DelayWaystoneTravel();RecordGearCombat(healthBefore-e.health);
@@ -563,6 +564,7 @@ namespace Aeloria {
             }
         }
         if(hp>0)return;if(InBossPractice){FinishBossPractice("Practice ended. Your chronicle is unchanged.");return;}
+        if(source!=null&&source==ironFoe){LoseIronDuel();return;}
         bool promoted=source!=null&&source.type==Scout&&echo.RecordPlayerDeath();
         hp=MaxHealth;energy=100;attack=dodge=0;CancelBladeFeedback();ResetDefense(true);ResetAeloriaHorseAfterFall();ClearSchoolEffects();ClearTetherArts();SetWalker(SolvathRespawnPosition());
         ResetAdversaries();RefreshAdversaries();

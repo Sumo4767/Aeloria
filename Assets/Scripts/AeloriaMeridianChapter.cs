@@ -6,6 +6,7 @@ namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     [Serializable] sealed class MeridianChronicle {
         public bool rootwarden,threadwidow,nightweft,endingSeen,veridiaUnlocked;
+        public IronMemory iron=new();
         public int records,brassRoute,brassEvidence,outposts,veridiaApexFlags,veridiaApexOutcome;
     }
     static readonly Vector3 RootwardenFloor=new(15300,24,-15300),
@@ -41,7 +42,7 @@ namespace Aeloria {
         HideMeridianAmbushInk();
         if(meridianWreck)meridianWreck.gameObject.SetActive(arcOne.veridiaUnlocked);
         ResetFoundryRingClue();
-        ResetApexLiftRide();ResetApexChronicle();
+        ResetApexLiftRide();ResetApexChronicle();LoadIronMemory();
     }
     Vector3 MeridianRestore(Vector3 p){
         if(InArcOneRootwarden(p))return stage>=2&&rootFate>0?RootwardenDoor:SurfaceMeridian(Dock);
@@ -146,6 +147,7 @@ namespace Aeloria {
         if(area==meridianArena)return;
         if(meridianArena==1)ResetArcOneRootwarden(arcOne.rootwarden);
         if(meridianArena==2)ResetArcOneSpider(arcOne.threadwidow,arcOne.nightweft);
+        if(meridianArena==3)StopIronDuel();
         meridianArena=area;
         if(area==1){
             ResetArcOneRootwarden(arcOne.rootwarden&&bossPractice!=1);
@@ -163,9 +165,10 @@ namespace Aeloria {
         else if(meridianArena==2){
             TickArcOneSpider(dt);
             if(ArcOneSpiderDefeated&&!arcOne.threadwidow)OnArcOneSpiderDefeated();
-        }else if(meridianArena==3)TickFoundryRing(dt);
+        }else if(meridianArena==3){TickFoundryRing(dt);TickIronDuel(dt);}
     }
     void DrawMeridianBoss(){
+        if(meridianArena==3){DrawIronDuel();return;}
         if(meridianArena==1){DrawArcOneRootwardenHud();return;}
         if(meridianArena!=2||widow==null||widow.down||!widow.root||!widow.root.gameObject.activeInHierarchy)return;
         float x=(aelW-480)*.5f;
@@ -174,6 +177,11 @@ namespace Aeloria {
         AelHudGauge(x+18,65,444,8,widow.health/Mathf.Max(1,widow.max),aelBlood,false);
     }
     void DrawMeridianObjective(float x,float y,float w){
+        if(IronOpen){
+            if(AelAction(x,y,w,25,ironReportOpen?"Back to journal":"Echoes and contacts"))ironReportOpen=!ironReportOpen;
+            AelLabel(x,y+27,w,82,ironReportOpen?IronReport:ArcOneObjective(),ironReportOpen?11:14,aelBone);
+            return;
+        }
         AelLabel(x,y,w,22,arcOne.veridiaUnlocked?"JOURNAL / VERIDIA":"JOURNAL / ARC I",13,aelGold,true);
         AelLabel(x,y+29,w,78,ArcOneObjective(),14,aelBone);
     }

@@ -11,7 +11,7 @@ namespace Aeloria
         static Vector3 ApexObservatory=>GildedApexWorld(204,71);
         static Vector3 ApexDockWatch=>GildedApexWorld(179,118);
         static Vector3 ApexBoardroom=>GildedApexWorld(222,101);
-        enum ApexTalk { None,Clerk,Watch,Boardroom }
+        enum ApexTalk { None,Clerk,Watch,Boardroom,Scholar,Challenge,Heart,Trade }
         ApexTalk apexTalk;
         int apexQuestion=-1;
         Transform apexCutterDispatch,apexAuditDispatch;
@@ -133,22 +133,23 @@ namespace Aeloria
             if(!HasApexFlag(ApexWitness))return "Find Dock Watch Iven and obtain a signed witness statement.";
             if(arcOne.veridiaApexOutcome==0)return "Take the register and testimony to the Conclave routing desk.";
             if(!HasApexFlag(ApexDispatch))return "Return to Iven at the docks and make sure the first shift got out.";
-            return arcOne.veridiaApexOutcome==ApexEvacuate?
-                "Gilded Apex complete. The first shift escaped aboard Marrow's cutter.":"Gilded Apex complete. The first shift is under protection and the feed ledger is public.";
+            return IronObjective();
         }
 
         bool TryApexWaypoint(Vector3 here,out StoryWaypoint waypoint)
         {
             waypoint=default;
-            if(!ApexReady)return false;
+            if(!ApexReady||ironFoe!=null)return false;
             if(!ApexAccessible){
                 waypoint=new StoryWaypoint(InFoundryRing(here)?IronDockFloor+ringRecordAt:FoundryRingEntry,
                     InFoundryRing(here)?"Read the Night Bunks roster":"Enter the Foundry Ring");
-            }else if(HasApexFlag(ApexDispatch)){
+            }else if(HasApexFlag(ApexDispatch)&&iron.ending!=IronEnding.None){
                 return false;
             }else if(!InVeridiaApex(here)){
                 waypoint=new StoryWaypoint(InFoundryRing(here)?ApexFoundryLift:FoundryRingEntry,
                     InFoundryRing(here)?"Ride the Maintenance Vista lift":"Enter the Foundry Ring");
+            }else if(HasApexFlag(ApexDispatch)){
+                waypoint=IronWaypoint(here);
             }else if(!HasApexFlag(ApexBadge))waypoint=new StoryWaypoint(ApexClerk,"Speak with Lift Clerk Sella");
             else if(!HasApexFlag(ApexRegister))waypoint=new StoryWaypoint(ApexObservatory,"Copy the Crown feed register");
             else if(!HasApexFlag(ApexWitness))waypoint=new StoryWaypoint(ApexDockWatch,"Get the Dock Watch statement");
@@ -159,6 +160,7 @@ namespace Aeloria
 
         void OpenApexDialogue(ApexTalk talk)
         {
+            ironPreview=IronEnding.None;
             apexTalk=talk;
             apexQuestion=-1;
             SetStoryScreen(Screen.ApexTalk);
@@ -201,6 +203,7 @@ namespace Aeloria
         void DrawApexDialogue()
         {
             if(apexTalk==ApexTalk.None)return;
+            if(apexTalk>=ApexTalk.Scholar){DrawIronDialogue();return;}
             AelDialog(830,586,out float x,out float y);
             AelLabel(x+28,y+16,775,28,"VERIDIA   /   GILDED APEX",14,aelGold,true);
             string title=apexTalk==ApexTalk.Clerk?"Lift Clerk Sella":apexTalk==ApexTalk.Watch?"Dock Watch Iven":"Conclave routing desk";
@@ -254,6 +257,8 @@ namespace Aeloria
                 "Gilded Apex complete. All eighteen workers are aboard Marrow's cutter.":
                 "Gilded Apex complete. All eighteen workers reached the protected dock; the evidence is public.");
             RefreshApexDispatch();
+            RefreshIronCourt();
+            StoryNote("The first shift is safe. Find Scholar Mira at the East Lookout across the bridges.");
         }
     }
 }

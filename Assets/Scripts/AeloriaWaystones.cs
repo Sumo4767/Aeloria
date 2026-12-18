@@ -86,7 +86,7 @@ namespace Aeloria
             bool Threat(Adversary enemy)=>enemy!=null&&!enemy.down&&!enemy.ally&&enemy.root&&
                 enemy.root.gameObject.activeInHierarchy&&Mathf.Abs(p.y-enemy.root.position.y)<5&&
                 FlatDistance(p,enemy.root.position)<13;
-            if(Threat(rival)||Threat(scout)||Threat(widow))return true;
+            if(ironFoe!=null||Threat(rival)||Threat(scout)||Threat(widow))return true;
             foreach(var guard in meridianGuards)if(Threat(guard))return true;
             return false;
         }

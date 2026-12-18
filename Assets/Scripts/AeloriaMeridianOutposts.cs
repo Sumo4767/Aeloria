@@ -12,7 +12,7 @@ namespace Aeloria
         public const int MeridianOutpostCount = 3;
         const int MeridianBandit = 4;
         const int outpostGuardsPerSite = 2;
-        const int MeridianCombatTargetCount = 3 + MeridianOutpostCount * outpostGuardsPerSite;
+        const int MeridianCombatTargetCount = 4 + MeridianOutpostCount * outpostGuardsPerSite;
 
         static readonly Vector2[] outpostSites = { new(39, 155), new(72, 194), new(-244, 477) };
         static readonly string[] outpostNames = { "Briar Toll", "Hollowglass Bell Camp", "Sable Ledger" };
@@ -44,6 +44,7 @@ namespace Aeloria
         Adversary MeridianCombatEnemy(int i) => i switch
         {
             0 => rival, 1 => scout, 2 => widow,
+            MeridianCombatTargetCount - 1 => ironFoe,
             _ => i >= 3 && i < MeridianCombatTargetCount ? meridianGuards[i - 3] : null
         };
 

@@ -2,7 +2,15 @@
 
 A playable dark-fantasy game prototype set above a cloud sea. Explore Solvath as a Tether-Walker, follow Vaelen to the Root-Spire, and decide what its seal becomes.
 
-**Current Unity development preview (0.5.1):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down until the Conclave brings it down. In the Ash-Trenches, work with Marrow or take the Directorate route to open the Foundry Ring, its workshops and service walkway. After opening the relief bypass, reread the Night Bunks roster and take the Maintenance Vista lift to the Gilded Apex. Both approaches reach the glass observatory, rebuilt Conclave boardroom, and docks. The lift is an animated ride in both directions; the bridges on the east side lead up to the larger Upper Crown. The later Iron-Spire finale remains future work. A bridge off Ashwatch adds Vesperglass Reach, with a shrine and clifftop paths. **M** opens the atlas and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
+**Current Unity development preview (0.6.0):** Explore Ashwatch and three bandit outposts. Win the Rootwarden fight, descend to the first floor of the Underkeep, defeat the Threadwidow, and claim its Nightweft Grimoire. The Arc I ending leads back to the dock; steer the wind-skiff down until the Conclave brings it down. In the Ash-Trenches, work with Marrow or take the Directorate route to open the Foundry Ring, its workshops and service walkway. After opening the relief bypass, reread the Night Bunks roster and take the Maintenance Vista lift to the Gilded Apex. Both approaches reach the glass observatory, rebuilt Conclave boardroom, and docks. The lift is an animated ride in both directions; the bridges on the east side lead up to the larger Upper Crown. After confirming the first shift with Iven, cross to the Upper Crown and speak with Scholar Mira by the East Lookout telescope. A bridge off Ashwatch adds Vesperglass Reach, with a shrine and clifftop paths. **M** opens the atlas and the current journal; **M** or **Esc** closes it. Swimming starts automatically in deep inland water.
+
+## The Last Furnace
+
+Both Apex outcomes lead to the Iron-Spire. The covert route supplies healing before each duel. The public audit strips Thorne of his reserve cells. Use **M** and select **Echoes and contacts** to check rivals and optional errands. Visit Nia at the Signal Exchange and Iri at the Pressure Guild for help before entering the southern court.
+
+Interact with the controls after each encounter. Rusk remembers the blow that forced him to withdraw. Switch between steel and spells to counter his plating. Watch the expanding circle during both fights. Parries work against the hammer, and a dash can get you clear of a vent. Leaving the court resets the current duel.
+
+The final choice changes Veridia permanently for this chronicle. Preview the outcomes before confirming. Leaving the panel keeps the decision open.
 
 ## Play on Windows
 
@@ -99,4 +107,4 @@ The v0.3.0 Windows preview adds the walkable Academy campus, furnished buildings
 - Vaelen starts hostile and returns adapted. His headless armor and shoulder-carried oxblood cross are original assets. His text-only surrender leads to Execute, Tether, or Bind. The Threadwidow guards the first floor of the Underkeep.
 - Three independent local chronicle slots, original sound effects, and a three-page title picker with eighteen original tracks. The third page, Afterlight Recordings, adds six pieces for piano, harp, cello, and layered chamber textures.
 
-Early prototype: keyboard and mouse are the supported controls. Veridia is playable through the Ash-Trenches, Foundry Ring, and the Gilded Apex evidence chapter. The Iron-Spire finale, Khar-Vex, and the Drift are planned.
+Early prototype: keyboard and mouse are the supported controls. Veridia is playable through the Ash-Trenches, Foundry Ring, the Gilded Apex and the Iron-Spire decision. Khar-Vex and the Drift are planned.

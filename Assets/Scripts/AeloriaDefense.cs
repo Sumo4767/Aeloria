@@ -60,6 +60,7 @@ namespace Aeloria {
         direction.y=0;
         dashDirection=direction.sqrMagnitude>.001f?direction.normalized:Quaternion.Euler(0,yaw,0)*Vector3.forward;
         walkerArt.rotation=Quaternion.LookRotation(dashDirection);
+        if(iron.ending==IronEnding.Siphon)IronGravityPulse();
         dodge=DashDuration;dashCooldownLeft=DashCooldown;echoDashClock=0;moveVelocity=Vector3.zero;
         PlayDefenseSound(0,walker.position+Vector3.up*.65f);
         return true;

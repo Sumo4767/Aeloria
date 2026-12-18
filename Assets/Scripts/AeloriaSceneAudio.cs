@@ -50,6 +50,7 @@ namespace Aeloria {
             return SceneCue.None;
         }
         if(arcOneSpiderFighting&&!arcOneSpiderDefeated&&arcOneSpider!=null&&!arcOneSpider.down)return SceneCue.Threadwidow;
+        if(ironFoe!=null)return SceneCue.Rootwarden;
         if(wardActive&&!wardWon&&wardBoss!=null&&!wardBoss.down)return SceneCue.Rootwarden;
         if(rival==null||rival.down||rival.ally||!rival.root){sceneVaelenHold=0;return SceneCue.None;}
         float d=(rival.root.position-walker.position).sqrMagnitude;

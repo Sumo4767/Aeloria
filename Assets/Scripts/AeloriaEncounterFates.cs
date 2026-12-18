@@ -6,7 +6,8 @@ namespace Aeloria {
  public sealed partial class AeloriaCampaign {
     // Persistent encounter IDs. Never reorder or reuse them.
     const int FateVaelen=0,FateRootwarden=1,FateThreadwidow=2,FateScout=3,FateGrove=4,FateFirstGuard=5;
-    const int FateCount=FateFirstGuard+MeridianOutpostCount*outpostGuardsPerSite;
+    const int FateRusk=FateFirstGuard+MeridianOutpostCount*outpostGuardsPerSite;
+    const int FateThorne=FateRusk+1,FateCount=FateThorne+1;
     const int FateNone=0,FateAwaiting=1,FateTethered=2,FateExecuted=3,FateBound=4,FateBindBroken=5;
 
     [Serializable] sealed class EncounterFateChronicle {
@@ -62,8 +63,8 @@ namespace Aeloria {
         +(arcOne.rootwarden?2:0)+(arcOne.threadwidow?2:0);
     int BindStrength=>AeloriaCharacterLevel;
     static int CalculateBindChance(int id,int strength){
-        int baseOdds=id==FateVaelen?26:id==FateRootwarden?13:id==FateThreadwidow?18:id==FateGrove?21:id==FateScout?45:55;
-        int cap=id>=FateScout&&id!=FateGrove?98:90;
+        int baseOdds=id==FateThorne?12:id==FateRusk?24:id==FateVaelen?26:id==FateRootwarden?13:id==FateThreadwidow?18:id==FateGrove?21:id==FateScout?45:55;
+        int cap=id<FateRusk&&id>=FateScout&&id!=FateGrove?98:90;
         return Mathf.Clamp(baseOdds+Mathf.Clamp(strength,0,25)*3,5,cap);
     }
     int BindChance(int id)=>CalculateBindChance(id,BindStrength);
@@ -85,6 +86,7 @@ namespace Aeloria {
     }
     string FateName(int id)=>id switch {
         FateVaelen=>echo.DisplayName,FateRootwarden=>"Rootwarden, the First Key",FateThreadwidow=>"The Underkeep Threadwidow",
+        FateRusk=>"Rusk, the Riveter",FateThorne=>"Grand Artificer Thorne",
         FateScout=>echo.ScoutName,FateGrove=>"The Grove Threadwidow",
         _=>outpostNames[(id-FateFirstGuard)/outpostGuardsPerSite]+((id-FateFirstGuard)%outpostGuardsPerSite==0?" lookout":" runner")
     };
@@ -200,12 +202,8 @@ namespace Aeloria {
         if(Time.time<boundFateReadyAt)return;
 
         Adversary target=null;float best=4.8f*4.8f;
-        foreach(Adversary foe in new[]{rival,scout,widow}){
-            if(!TetherTargetable(foe)||!foe.pending&&foe.hit<=0)continue;
-            Consider(foe);
-        }
-        for(int i=0;i<meridianGuards.Length;i++){
-            var foe=meridianGuards[i];
+        for(int i=0;i<MeridianCombatTargetCount;i++){
+            var foe=MeridianCombatEnemy(i);
             if(TetherTargetable(foe)&&(foe.pending||foe.hit>0))Consider(foe);
         }
         if(target==null)return;

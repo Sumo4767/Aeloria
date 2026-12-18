@@ -91,6 +91,7 @@ namespace Aeloria
             VeridiaRender("Upper Crown / braced keel, pumps and perimeter rails",edge);
             BuildUpperCrownRooms();
             BuildUpperApexStaff();
+            BuildIronCourt();
         }
 
         void BuildUpperCrownKeel(SolvathMesh b)
@@ -204,12 +205,13 @@ namespace Aeloria
         bool TryUpperApexContext(Vector3 p,bool pressed)
         {
             if(!ApexAdmitted||!UpperApexBounds.Contains(new Vector2(p.x,p.z)))return false;
+            if(TryIronContext(p,pressed))return true;
             foreach(var worker in upperCrownWorkers){
                 var at=UpperApexWorld(worker.x,worker.z);
                 if(Mathf.Abs(p.y-at.y)>1.45f||FlatDistance(p,at)>2.72f||
                     !TetherWorldClear(p+Vector3.up*1.10f,at+Vector3.up*1.10f))continue;
                 nearbyText=InteractHint("Speak with "+worker.name);
-                if(pressed)StoryNote(worker.name+": "+worker.line);
+                if(pressed&&!IronWorker(worker))StoryNote(worker.name+": "+worker.line);
                 return true;
             }
             return false;

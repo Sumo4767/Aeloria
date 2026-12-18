@@ -405,8 +405,8 @@ namespace Aeloria {
         var outward=Quaternion.Euler(0,yaw,0)*Vector3.back*.19f;
         BuildAreaSign(label,at+outward,yaw,Mathf.Clamp(size*.72f,.036f,.074f),true,ground,veridiaIronDockRoot);
     }
-    void VeridiaRender(string label,SolvathMesh batch){
-        if(batch.vertices.Count==0)return;
+    Transform VeridiaRender(string label,SolvathMesh batch){
+        if(batch.vertices.Count==0)return null;
         var t=new GameObject(label).transform;t.SetParent(veridiaIronDockRoot,false);
         var mesh=new Mesh{name=label,indexFormat=batch.vertices.Count>65535?IndexFormat.UInt32:IndexFormat.UInt16};
         mesh.SetVertices(batch.vertices);mesh.subMeshCount=batch.faces.Count;
@@ -418,6 +418,7 @@ namespace Aeloria {
         var renderer=t.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterials=materials;
         renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
         solvathResources.Add(mesh);
+        return t;
     }
     Material VeridiaPigment(int ink){
         if(veridiaIronDockPaint[ink])return veridiaIronDockPaint[ink];
